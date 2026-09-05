@@ -1,0 +1,332 @@
+<?php
+/**
+ * Block-aware content mutation: edit or remove a link in a post.
+ *
+ * @package DragonBrokenLinks
+ */
+
+namespace DragonBrokenLinks;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Rewrites links inside post content safely.
+ *
+ * Block content stores a URL in two places - the block-comment attributes and
+ * the rendered HTML. parse_blocks() decodes the attributes to a plain array, so
+ * replacing the URL there and in the innerHTML and letting serialize_blocks()
+ * re-encode keeps both in sync and never produces the "invalid content" block
+ * validation error. Classic content arrives as a single freeform block, so one
+ * code path covers both.
+ */
+class Fixer {
+
+	/**
+	 * Replace every occurrence of a URL in a post's content.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $old_url The URL to replace (as stored/rendered).
+	 * @param string $new_url Its replacement.
+	 * @return bool True if a change was written.
+	 */
+	public function replace_url( int $post_id, string $old_url, string $new_url ): bool {
+		if ( '' === $old_url || $old_url === $new_url ) {
+			return false;
+		}
+
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post ) {
+			return false;
+		}
+
+		$count  = 0;
+		$blocks = parse_blocks( $post->post_content );
+		$blocks = $this->replace_in_blocks( $blocks, $old_url, $new_url, $count );
+
+		if ( 0 === $count ) {
+			return false;
+		}
+
+		$this->save( $post_id, serialize_blocks( $blocks ) );
+		$this->after_fix( $post_id, $old_url, 'edit' );
+		return true;
+	}
+
+	/**
+	 * Remove the link around a URL (keep the linked text/image), and scrub any
+	 * block attribute that pointed at it.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $old_url The URL to unlink.
+	 * @return bool True if a change was written.
+	 */
+	public function remove_link( int $post_id, string $old_url ): bool {
+		if ( '' === $old_url ) {
+			return false;
+		}
+
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post ) {
+			return false;
+		}
+
+		$count  = 0;
+		$blocks = parse_blocks( $post->post_content );
+		$blocks = $this->unlink_in_blocks( $blocks, $old_url, $count );
+
+		if ( 0 === $count ) {
+			return false;
+		}
+
+		$this->save( $post_id, serialize_blocks( $blocks ) );
+		$this->after_fix( $post_id, $old_url, 'remove' );
+		return true;
+	}
+
+	/**
+	 * Recursively replace a URL string inside a block tree.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks  Parsed blocks.
+	 * @param string                         $old     Old URL.
+	 * @param string                         $new_url     New URL.
+	 * @param int                            $count   Replacement counter (by reference).
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function replace_in_blocks( array $blocks, string $old, string $new_url, int &$count ): array {
+		// The extractor stores the decoded URL; the rendered HTML holds the entity
+		// form (e.g. a query string's & is &amp;). Handle both so a URL with a
+		// query string is actually replaced rather than silently skipped.
+		$old_enc = htmlspecialchars( $old, ENT_QUOTES );
+		$new_enc = htmlspecialchars( $new_url, ENT_QUOTES );
+
+		foreach ( $blocks as &$block ) {
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				$block['innerBlocks'] = $this->replace_in_blocks( $block['innerBlocks'], $old, $new_url, $count );
+			}
+
+			// Block attributes are decoded values: replace only whole-value matches
+			// (a substring match could rewrite an unrelated longer URL).
+			if ( ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) ) {
+				$block['attrs'] = $this->replace_attr_values( $block['attrs'], $old, $new_url, $count );
+			}
+
+			if ( isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ) {
+				$block['innerHTML'] = $this->replace_html( $block['innerHTML'], $old, $new_url, $old_enc, $new_enc, $count );
+			}
+
+			if ( ! empty( $block['innerContent'] ) && is_array( $block['innerContent'] ) ) {
+				foreach ( $block['innerContent'] as &$chunk ) {
+					if ( is_string( $chunk ) ) {
+						$chunk = $this->replace_html( $chunk, $old, $new_url, $old_enc, $new_enc, $count );
+					}
+				}
+				unset( $chunk );
+			}
+		}
+		unset( $block );
+
+		return $blocks;
+	}
+
+	/**
+	 * Recursively replace whole-value URL matches in an attribute array.
+	 *
+	 * @param array<string,mixed> $attrs   Attributes.
+	 * @param string              $old     Old URL (decoded).
+	 * @param string              $new_url New URL.
+	 * @param int                 $count   Counter (by reference).
+	 * @return array<string,mixed>
+	 */
+	private function replace_attr_values( array $attrs, string $old, string $new_url, int &$count ): array {
+		foreach ( $attrs as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$attrs[ $key ] = $this->replace_attr_values( $value, $old, $new_url, $count );
+			} elseif ( is_string( $value ) && $value === $old ) {
+				$attrs[ $key ] = $new_url;
+				++$count;
+			}
+		}
+		return $attrs;
+	}
+
+	/**
+	 * Replace both the raw and entity-encoded forms of a URL in an HTML chunk.
+	 *
+	 * @param string $subject Subject HTML.
+	 * @param string $old     Old URL (decoded).
+	 * @param string $new_url New URL (decoded).
+	 * @param string $old_enc Old URL, entity-encoded.
+	 * @param string $new_enc New URL, entity-encoded.
+	 * @param int    $count   Counter (by reference).
+	 * @return string
+	 */
+	private function replace_html( string $subject, string $old, string $new_url, string $old_enc, string $new_enc, int &$count ): string {
+		// Only replace inside a full href="..."/src="..." value (bounded by the
+		// closing quote), so a URL that is a prefix of a longer one is not caught,
+		// and only actual links/images are touched. Handle the entity-encoded and
+		// raw forms.
+		$pairs = array( array( $old_enc, $new_enc ) );
+		if ( $old_enc !== $old ) {
+			$pairs[] = array( $old, $new_url );
+		}
+
+		foreach ( $pairs as $pair ) {
+			list( $search, $replace ) = $pair;
+			if ( '' === $search ) {
+				continue;
+			}
+			$pattern = '#(href|src)=(["\'])' . preg_quote( $search, '#' ) . '\2#i';
+			$subject = preg_replace_callback(
+				$pattern,
+				function ( $matches ) use ( $replace, &$count ) {
+					++$count;
+					return $matches[1] . '=' . $matches[2] . $replace . $matches[2];
+				},
+				$subject
+			);
+		}
+
+		return $subject;
+	}
+
+	/**
+	 * Recursively unwrap the anchor around a URL and scrub matching attributes.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
+	 * @param string                         $old    URL to unlink.
+	 * @param int                            $count  Counter (by reference).
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function unlink_in_blocks( array $blocks, string $old, int &$count ): array {
+		// The stored URL is decoded; the HTML may hold its entity-encoded form
+		// (a query string's & is &amp;). Match either.
+		$forms   = array_unique( array( preg_quote( $old, '#' ), preg_quote( htmlspecialchars( $old, ENT_QUOTES ), '#' ) ) );
+		$pattern = '#<a\b[^>]*?href=(["\'])(?:' . implode( '|', $forms ) . ')\1[^>]*>(.*?)</a>#is';
+
+		foreach ( $blocks as &$block ) {
+			if ( ! empty( $block['innerBlocks'] ) ) {
+				$block['innerBlocks'] = $this->unlink_in_blocks( $block['innerBlocks'], $old, $count );
+			}
+
+			$matched = 0;
+			if ( isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ) {
+				$block['innerHTML'] = preg_replace( $pattern, '$2', $block['innerHTML'], -1, $n );
+				$matched           += (int) $n;
+			}
+
+			if ( ! empty( $block['innerContent'] ) && is_array( $block['innerContent'] ) ) {
+				foreach ( $block['innerContent'] as &$chunk ) {
+					if ( is_string( $chunk ) ) {
+						$chunk = preg_replace( $pattern, '$2', $chunk );
+					}
+				}
+				unset( $chunk );
+			}
+
+			// Scrub attributes that pointed at this URL (e.g. an image block's link)
+			// - only on blocks that actually carried it, so unrelated image blocks
+			// keep their own link settings.
+			if ( ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) && ( $matched > 0 || $this->attrs_contain( $block['attrs'], $old ) ) ) {
+				$block['attrs'] = $this->scrub_link_attrs( $block['attrs'], $old );
+			}
+
+			$count += $matched;
+		}
+		unset( $block );
+
+		return $blocks;
+	}
+
+	/**
+	 * Whether any (nested) attribute value equals the URL.
+	 *
+	 * @param array<string,mixed> $attrs Attributes.
+	 * @param string              $old   URL.
+	 * @return bool
+	 */
+	private function attrs_contain( array $attrs, string $old ): bool {
+		foreach ( $attrs as $value ) {
+			if ( is_array( $value ) ? $this->attrs_contain( $value, $old ) : ( is_string( $value ) && $value === $old ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Clear link-related attributes that point at a URL so block validation stays happy.
+	 *
+	 * @param array<string,mixed> $attrs Attributes.
+	 * @param string              $old   URL.
+	 * @return array<string,mixed>
+	 */
+	private function scrub_link_attrs( array $attrs, string $old ): array {
+		foreach ( $attrs as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$attrs[ $key ] = $this->scrub_link_attrs( $value, $old );
+			} elseif ( is_string( $value ) && $value === $old ) {
+				$attrs[ $key ] = '';
+			}
+		}
+		if ( isset( $attrs['linkDestination'] ) ) {
+			$attrs['linkDestination'] = 'none';
+		}
+		return $attrs;
+	}
+
+	/**
+	 * Persist new content through the post API (keeps revisions intact).
+	 *
+	 * The post API expects slashed input and unslashes it before writing;
+	 * serialize_blocks() output carries JSON escapes (\u0026, \u002d, \/) that
+	 * would otherwise lose their backslashes and invalidate every block.
+	 *
+	 * The content was already filtered when the post was originally saved and
+	 * the only change is a URL that passed esc_url_raw(), so kses is lifted for
+	 * this one write: otherwise a save by a user without unfiltered_html
+	 * (multisite admins, WP-CLI, cron) would silently strip iframes, embeds and
+	 * scripts from every other block in the post.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $content New content.
+	 */
+	private function save( int $post_id, string $content ): void {
+		$kses_active = (bool) has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		if ( $kses_active ) {
+			kses_remove_filters();
+		}
+		try {
+			wp_update_post(
+				wp_slash(
+					array(
+						'ID'           => $post_id,
+						'post_content' => $content,
+					)
+				)
+			);
+		} finally {
+			if ( $kses_active ) {
+				kses_init_filters();
+			}
+		}
+	}
+
+	/**
+	 * Fire the fixed action. Re-extraction is handled by save_post (fired by the
+	 * wp_update_post in save()), so it is not repeated here.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $old_url The URL that was fixed.
+	 * @param string $action  edit|remove.
+	 */
+	private function after_fix( int $post_id, string $old_url, string $action ): void {
+		/**
+		 * Fires after a link occurrence is edited or removed.
+		 *
+		 * @param int    $post_id The post.
+		 * @param string $old_url The URL acted on.
+		 * @param string $action  edit|remove.
+		 */
+		do_action( 'dragonbrokenlinks_occurrence_fixed', $post_id, $old_url, $action );
+	}
+}

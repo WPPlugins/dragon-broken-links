@@ -1,0 +1,228 @@
+<?php
+/**
+ * Admin AJAX handlers.
+ *
+ * @package DragonBrokenLinks
+ */
+
+namespace DragonBrokenLinks;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Handles the scan and fix actions from the report screen. Every handler
+ * verifies the nonce and the caller's capability; content-mutating actions
+ * additionally require edit rights on the specific post.
+ */
+class Ajax {
+
+	/**
+	 * Nonce action shared with the admin screen.
+	 */
+	const NONCE = 'dragonbrokenlinks_admin';
+
+	/**
+	 * Register handlers.
+	 */
+	public function init_hooks(): void {
+		add_action( 'wp_ajax_dragonbrokenlinks_scan_tick', array( $this, 'scan_tick' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_recheck', array( $this, 'recheck' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_edit', array( $this, 'edit' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_remove', array( $this, 'remove' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_dismiss', array( $this, 'dismiss' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_restore', array( $this, 'restore' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_create_redirect', array( $this, 'create_redirect' ) );
+	}
+
+	/**
+	 * Verify nonce + capability, or send a JSON error and stop.
+	 */
+	private function guard(): void {
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-broken-links' ) ), 403 );
+		}
+	}
+
+	/**
+	 * Run one scan tick and return progress.
+	 */
+	public function scan_tick(): void {
+		$this->guard();
+
+		$scanner = new Scanner();
+		if ( ! empty( $_POST['start'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in guard().
+			$scanner->begin();
+		}
+
+		// Stay well inside the PHP time limit: one tick is one admin-ajax request.
+		$limit    = (int) ini_get( 'max_execution_time' );
+		$budget   = $limit > 0 ? min( 20, max( 5, $limit - 8 ) ) : 20;
+		$progress = $scanner->tick( 'manual', microtime( true ) + $budget );
+
+		wp_send_json_success( $progress );
+	}
+
+	/**
+	 * Re-check a single URL now.
+	 */
+	public function recheck(): void {
+		$this->guard();
+
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$store  = new Url_Store();
+		$row    = $store->get_url( $url_id );
+		if ( null === $row ) {
+			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		( new Checker( $store ) )->check_url_row( $row );
+		$after = $store->get_url( $url_id );
+
+		wp_send_json_success(
+			array(
+				'state'       => $after['state'],
+				'http_status' => $after['http_status'],
+				'reason'      => $after['reason'],
+			)
+		);
+	}
+
+	/**
+	 * Edit (replace) a link URL in its post.
+	 */
+	public function edit(): void {
+		$this->guard();
+
+		$occurrence_id = isset( $_POST['occurrence_id'] ) ? absint( wp_unslash( $_POST['occurrence_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$new_url       = isset( $_POST['new_url'] ) ? esc_url_raw( wp_unslash( $_POST['new_url'] ), array( 'http', 'https' ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+
+		// esc_url_raw keeps single quotes; a URL written into a single-quoted href
+		// could otherwise break out of the attribute. Percent-encode it.
+		$new_url = str_replace( array( "'", '"' ), array( '%27', '%22' ), $new_url );
+
+		if ( '' === $new_url ) {
+			wp_send_json_error( array( 'message' => __( 'Enter a valid http(s) URL.', 'dragon-broken-links' ) ), 400 );
+		}
+
+		$occurrence = ( new Url_Store() )->get_occurrence( $occurrence_id );
+		if ( null === $occurrence ) {
+			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		$post_id = (int) $occurrence['post_id'];
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'You cannot edit that post.', 'dragon-broken-links' ) ), 403 );
+		}
+
+		$ok = ( new Fixer() )->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
+		if ( ! $ok ) {
+			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been edited in the post.', 'dragon-broken-links' ) ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Link updated.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * Remove (unlink) a link in its post.
+	 */
+	public function remove(): void {
+		$this->guard();
+
+		$occurrence_id = isset( $_POST['occurrence_id'] ) ? absint( wp_unslash( $_POST['occurrence_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$occurrence    = ( new Url_Store() )->get_occurrence( $occurrence_id );
+		if ( null === $occurrence ) {
+			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		$post_id = (int) $occurrence['post_id'];
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'You cannot edit that post.', 'dragon-broken-links' ) ), 403 );
+		}
+
+		$ok = ( new Fixer() )->remove_link( $post_id, (string) $occurrence['raw_url'] );
+		if ( ! $ok ) {
+			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been removed from the post.', 'dragon-broken-links' ) ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Link removed.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * Dismiss (ignore) a URL.
+	 */
+	public function dismiss(): void {
+		$this->guard();
+
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$store  = new Url_Store();
+		if ( null === $store->get_url( $url_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		$store->dismiss_url( $url_id );
+		wp_send_json_success( array( 'message' => __( 'Link dismissed everywhere it appears.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * Undo a dismissal: the URL returns to the report after its next check.
+	 */
+	public function restore(): void {
+		$this->guard();
+
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$store  = new Url_Store();
+		$row    = $store->get_url( $url_id );
+		if ( null === $row ) {
+			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		$store->restore_url( $url_id );
+		( new Checker( $store ) )->check_url_row( $store->get_url( $url_id ) ?? $row );
+		wp_send_json_success( array( 'message' => __( 'Link restored and re-checked.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * Create a redirect for a broken internal link (requires Redirect Manager).
+	 */
+	public function create_redirect(): void {
+		$this->guard();
+
+		if ( ! Redirect_Bridge::available() ) {
+			wp_send_json_error( array( 'message' => __( 'Dragon Redirect Manager is not active.', 'dragon-broken-links' ) ) );
+		}
+
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$target = isset( $_POST['target'] ) ? esc_url_raw( wp_unslash( $_POST['target'] ), array( 'http', 'https' ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+
+		if ( '' === $target ) {
+			wp_send_json_error( array( 'message' => __( 'Enter a valid destination URL.', 'dragon-broken-links' ) ), 400 );
+		}
+
+		$row = ( new Url_Store() )->get_url( $url_id );
+		if ( null === $row ) {
+			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		// Only internal links map to a local path a redirect can catch. An external
+		// URL's path would create a redirect for an unrelated local request.
+		if ( ! in_array( $row['link_type'], array( 'internal', 'image_internal' ), true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Only internal links can be redirected.', 'dragon-broken-links' ) ) );
+		}
+
+		// A redirect rule matches on the path alone: a query-style link (/?p=12)
+		// or the site root would create a rule that catches the homepage.
+		$from_path = (string) wp_parse_url( (string) $row['url'], PHP_URL_PATH );
+		$has_query = '' !== (string) wp_parse_url( (string) $row['url'], PHP_URL_QUERY );
+		if ( $has_query || in_array( rtrim( $from_path, '/' ), array( '', '/index.php' ), true ) ) {
+			wp_send_json_error( array( 'message' => __( 'Only links with their own path (like /old-page/) can be redirected - this one is a query-string link.', 'dragon-broken-links' ) ) );
+		}
+
+		$ok = Redirect_Bridge::create_redirect( $from_path, $target );
+		if ( ! $ok ) {
+			wp_send_json_error( array( 'message' => __( 'Could not create the redirect.', 'dragon-broken-links' ) ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Redirect created.', 'dragon-broken-links' ) ) );
+	}
+}

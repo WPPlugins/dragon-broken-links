@@ -1,0 +1,127 @@
+<?php
+/**
+ * Database schema installer.
+ *
+ * @package DragonBrokenLinks
+ */
+
+namespace DragonBrokenLinks;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Creates and upgrades the plugin's tables.
+ *
+ * Two tables: a deduplicated `urls` table (one row per unique URL, so a URL used
+ * by many posts is checked once) and an `occurrences` table linking URLs to the
+ * posts that contain them.
+ */
+class Installer {
+
+	/**
+	 * Schema version. Bump when the table structure changes.
+	 */
+	const DB_VERSION = '2';
+
+	/**
+	 * Option holding the installed schema version.
+	 */
+	const VERSION_OPTION = 'dragonbrokenlinks_db_version';
+
+	/**
+	 * Fully-qualified name of the urls table.
+	 *
+	 * @param string $prefix The `$wpdb->prefix`.
+	 * @return string
+	 */
+	public static function urls_table_name( string $prefix ): string {
+		return $prefix . 'dragonbrokenlinks_urls';
+	}
+
+	/**
+	 * Fully-qualified name of the occurrences table.
+	 *
+	 * @param string $prefix The `$wpdb->prefix`.
+	 * @return string
+	 */
+	public static function occurrences_table_name( string $prefix ): string {
+		return $prefix . 'dragonbrokenlinks_occurrences';
+	}
+
+	/**
+	 * The CREATE TABLE statements, as an array [urls_sql, occurrences_sql].
+	 *
+	 * Kept pure (takes the prefix and charset, touches no globals) so the schema
+	 * can be asserted in unit tests without a database.
+	 *
+	 * @param string $prefix          The `$wpdb->prefix`.
+	 * @param string $charset_collate The `$wpdb->get_charset_collate()` clause.
+	 * @return array<int,string>
+	 */
+	public static function schema_sql( string $prefix, string $charset_collate = '' ): array {
+		$urls        = self::urls_table_name( $prefix );
+		$occurrences = self::occurrences_table_name( $prefix );
+
+		$urls_sql = "CREATE TABLE {$urls} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			url_hash CHAR(64) NOT NULL,
+			url TEXT NOT NULL,
+			link_type VARCHAR(16) NOT NULL DEFAULT 'external',
+			state VARCHAR(16) NOT NULL DEFAULT 'pending',
+			http_status SMALLINT UNSIGNED NULL,
+			final_url TEXT NULL,
+			reason VARCHAR(40) NULL,
+			retry_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			last_checked_at DATETIME NULL,
+			next_check_at DATETIME NULL,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY url_hash (url_hash),
+			KEY state (state),
+			KEY next_check_at (next_check_at)
+		) {$charset_collate};";
+
+		$occurrences_sql = "CREATE TABLE {$occurrences} (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			url_id BIGINT UNSIGNED NOT NULL,
+			post_id BIGINT UNSIGNED NOT NULL,
+			anchor_text TEXT NULL,
+			context TEXT NULL,
+			raw_url TEXT NOT NULL,
+			dismissed TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL,
+			PRIMARY KEY  (id),
+			KEY url_id (url_id),
+			KEY post_id (post_id)
+		) {$charset_collate};";
+
+		return array( $urls_sql, $occurrences_sql );
+	}
+
+	/**
+	 * Create or upgrade the tables via dbDelta.
+	 */
+	public static function install(): void {
+		global $wpdb;
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		foreach ( self::schema_sql( $wpdb->prefix, $wpdb->get_charset_collate() ) as $sql ) {
+			dbDelta( $sql );
+		}
+
+		update_option( self::VERSION_OPTION, self::DB_VERSION, false );
+	}
+
+	/**
+	 * Run install() when the stored schema version is behind the code, and
+	 * rewind the extraction cursor so content that an older version did not
+	 * scan (every public post type since 1.1.3) is read on the next pass.
+	 */
+	public static function maybe_upgrade(): void {
+		if ( get_option( self::VERSION_OPTION ) !== self::DB_VERSION ) {
+			self::install();
+			delete_option( Scanner::CURSOR_OPTION );
+		}
+	}
+}

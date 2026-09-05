@@ -1,0 +1,62 @@
+.dragonbrokenlinks-wrap .dragonbrokenlinks-scan-status {
+	margin-left: 8px;
+	color: #50575e;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-summary {
+	margin-left: 12px;
+	color: #50575e;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 28px;
+	margin: 10px 0 14px;
+	padding: 0;
+	list-style: none;
+	color: #50575e;
+	font-size: 12px;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-legend li {
+	margin: 0;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-legend .dragon-pill {
+	margin-right: 4px;
+}
+
+.dragonbrokenlinks-wrap .column-url {
+	width: 42%;
+}
+
+.dragonbrokenlinks-wrap .column-url strong a {
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+	word-break: break-all;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-import {
+	margin-top: 16px;
+	max-width: 640px;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-import h2 {
+	margin-top: 0;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-pro {
+	margin-top: 16px;
+	max-width: 640px;
+}
+
+.dragonbrokenlinks-wrap .column-type {
+	white-space: nowrap;
+}
+
+.dragonbrokenlinks-wrap .dragon-pill--dismissed,
+.dragonbrokenlinks-wrap .dragon-pill--pending {
+	background: #f0f0f1;
+	color: #50575e;
+}

@@ -1,0 +1,467 @@
+# Copyright (C) 2026 Dragon Core
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Dragon Broken Links 1.1.3\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-broken-links\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-08-30T16:33:56+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.11.0\n"
+"X-Domain: dragon-broken-links\n"
+
+#. Plugin Name of the plugin
+#: dragon-broken-links.php
+#: admin/views/report.php:25
+#: admin/views/settings.php:22
+#: includes/class-admin.php:39
+msgid "Dragon Broken Links"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: dragon-broken-links.php
+msgid "https://dragoncore.ltd/plugins/dragon-broken-links"
+msgstr ""
+
+#. Description of the plugin
+#: dragon-broken-links.php
+msgid "Find and fix broken internal, external and image links from your own server - no cloud, no credits, no monthly limits."
+msgstr ""
+
+#. Author of the plugin
+#: dragon-broken-links.php
+msgid "Dragon Core"
+msgstr ""
+
+#. Author URI of the plugin
+#: dragon-broken-links.php
+msgid "https://dragoncore.ltd"
+msgstr ""
+
+#: admin/views/report.php:17
+msgid "Needs attention"
+msgstr ""
+
+#: admin/views/report.php:18
+#: admin/views/report.php:78
+#: includes/class-links-table.php:201
+msgid "Broken"
+msgstr ""
+
+#: admin/views/report.php:19
+#: admin/views/report.php:79
+#: includes/class-links-table.php:203
+msgid "Suspected"
+msgstr ""
+
+#: admin/views/report.php:20
+#: admin/views/report.php:80
+#: includes/class-links-table.php:202
+msgid "Needs review"
+msgstr ""
+
+#: admin/views/report.php:21
+#: includes/class-links-table.php:204
+msgid "Dismissed"
+msgstr ""
+
+#: admin/views/report.php:26
+msgid "Local link checking - unlimited, no cloud, no credits."
+msgstr ""
+
+#: admin/views/report.php:29
+#: admin/views/settings.php:25
+msgid "Report"
+msgstr ""
+
+#: admin/views/report.php:30
+#: admin/views/settings.php:26
+msgid "Settings"
+msgstr ""
+
+#: admin/views/report.php:40
+msgid "Scan now"
+msgstr ""
+
+#. translators: 1: broken count, 2: needs-review phrase, 3: scanned posts, 4: total posts.
+#: admin/views/report.php:47
+msgid "%1$d broken · %2$s · scanned %3$d of %4$d posts"
+msgstr ""
+
+#. translators: %d: number of links needing review.
+#: admin/views/report.php:52
+msgid "%d needs review"
+msgid_plural "%d need review"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/views/report.php:74
+msgid "Search URLs"
+msgstr ""
+
+#: admin/views/report.php:77
+msgid "Status key"
+msgstr ""
+
+#: admin/views/report.php:78
+msgid "404, 410 or no such domain - confirmed on three separate checks"
+msgstr ""
+
+#: admin/views/report.php:79
+msgid "failed once - re-checked before it counts"
+msgstr ""
+
+#: admin/views/report.php:80
+msgid "403, 429, timeout or server error - often bot-blocking; dismiss it if it works"
+msgstr ""
+
+#: admin/views/settings.php:15
+msgid "Daily"
+msgstr ""
+
+#: admin/views/settings.php:16
+msgid "Weekly"
+msgstr ""
+
+#: admin/views/settings.php:17
+msgid "Monthly"
+msgstr ""
+
+#: admin/views/settings.php:18
+msgid "Never (only when a post is saved or on Scan now)"
+msgstr ""
+
+#: admin/views/settings.php:39
+msgid "Content scanned"
+msgstr ""
+
+#: admin/views/settings.php:42
+msgid "Post types to scan"
+msgstr ""
+
+#: admin/views/settings.php:51
+msgid "Published content of the ticked types is scanned: links, images, embedded frames and media, including reusable (synced) patterns. Every public post type is scanned until you narrow the list."
+msgstr ""
+
+#: admin/views/settings.php:55
+msgid "Re-check links"
+msgstr ""
+
+#: admin/views/settings.php:62
+msgid "How often every link is re-checked in the background. A post is always re-read when it is saved."
+msgstr ""
+
+#: admin/views/settings.php:66
+msgid "Request timeout"
+msgstr ""
+
+#: admin/views/settings.php:69
+msgid "Seconds to wait for an external link to respond (3–60)."
+msgstr ""
+
+#: admin/views/settings.php:73
+msgid "Delete all data on uninstall"
+msgstr ""
+
+#: admin/views/settings.php:77
+msgid "When the plugin is deleted, remove the link database and settings. Leave off to keep scan results for a future reinstall."
+msgstr ""
+
+#: admin/views/settings.php:87
+msgid "Import from Broken Link Checker"
+msgstr ""
+
+#: admin/views/settings.php:88
+msgid "Carry your dismissed links over so you do not have to re-triage them here. Nothing is removed from Broken Link Checker."
+msgstr ""
+
+#: admin/views/settings.php:92
+msgid "Import dismissed links"
+msgstr ""
+
+#: admin/views/settings.php:98
+msgid "Dragon Broken Links Pro"
+msgstr ""
+
+#: admin/views/settings.php:99
+msgid "Adds email/Slack alerts on new broken links, bulk fixing and site-wide domain find-and-replace, scheduled full scans with history and CSV export, and scanning of links held in custom fields and comments."
+msgstr ""
+
+#: admin/views/settings.php:100
+msgid "Learn more"
+msgstr ""
+
+#: includes/class-admin.php:40
+msgid "Broken Links"
+msgstr ""
+
+#: includes/class-admin.php:87
+msgid "Starting scan…"
+msgstr ""
+
+#. translators: 1: posts scanned so far, 2: total posts.
+#: includes/class-admin.php:89
+msgid "Reading posts %1$d of %2$d…"
+msgstr ""
+
+#. translators: 1: number of links still to check.
+#: includes/class-admin.php:91
+msgid "Checking links - %1$d remaining…"
+msgstr ""
+
+#: includes/class-admin.php:92
+msgid "Another scan is already running (background re-check); waiting for it…"
+msgstr ""
+
+#: includes/class-admin.php:93
+msgid "That took a while - retrying…"
+msgstr ""
+
+#: includes/class-admin.php:94
+msgid "Scan complete."
+msgstr ""
+
+#: includes/class-admin.php:95
+msgid "Replace this link with:"
+msgstr ""
+
+#: includes/class-admin.php:96
+msgid "Redirect this address to:"
+msgstr ""
+
+#: includes/class-admin.php:97
+msgid "Remove this link but keep its text?"
+msgstr ""
+
+#: includes/class-admin.php:98
+msgid "Hide this URL from the report everywhere it appears? You can restore it from the Dismissed view."
+msgstr ""
+
+#: includes/class-admin.php:99
+msgid "Working…"
+msgstr ""
+
+#: includes/class-admin.php:100
+msgid "Something went wrong. Reload the page and try again."
+msgstr ""
+
+#: includes/class-ajax.php:43
+#: includes/class-importer.php:47
+msgid "Permission denied."
+msgstr ""
+
+#: includes/class-ajax.php:76
+#: includes/class-ajax.php:110
+#: includes/class-ajax.php:135
+#: includes/class-ajax.php:160
+#: includes/class-ajax.php:177
+#: includes/class-ajax.php:204
+msgid "Link not found."
+msgstr ""
+
+#: includes/class-ajax.php:105
+msgid "Enter a valid http(s) URL."
+msgstr ""
+
+#: includes/class-ajax.php:115
+#: includes/class-ajax.php:140
+msgid "You cannot edit that post."
+msgstr ""
+
+#: includes/class-ajax.php:120
+msgid "Nothing was changed - the link may already have been edited in the post."
+msgstr ""
+
+#: includes/class-ajax.php:123
+msgid "Link updated."
+msgstr ""
+
+#: includes/class-ajax.php:145
+msgid "Nothing was changed - the link may already have been removed from the post."
+msgstr ""
+
+#: includes/class-ajax.php:148
+msgid "Link removed."
+msgstr ""
+
+#: includes/class-ajax.php:164
+msgid "Link dismissed everywhere it appears."
+msgstr ""
+
+#: includes/class-ajax.php:182
+msgid "Link restored and re-checked."
+msgstr ""
+
+#: includes/class-ajax.php:192
+msgid "Dragon Redirect Manager is not active."
+msgstr ""
+
+#: includes/class-ajax.php:199
+msgid "Enter a valid destination URL."
+msgstr ""
+
+#: includes/class-ajax.php:210
+msgid "Only internal links can be redirected."
+msgstr ""
+
+#: includes/class-ajax.php:218
+msgid "Only links with their own path (like /old-page/) can be redirected - this one is a query-string link."
+msgstr ""
+
+#: includes/class-ajax.php:223
+msgid "Could not create the redirect."
+msgstr ""
+
+#: includes/class-ajax.php:226
+msgid "Redirect created."
+msgstr ""
+
+#: includes/class-cron.php:56
+msgid "Every 15 minutes (Dragon Broken Links)"
+msgstr ""
+
+#. translators: %d: number of dismissed URLs carried over
+#: includes/class-importer.php:56
+msgid "Import finished: %d dismissed URLs carried over from Broken Link Checker. They will stay out of your report."
+msgstr ""
+
+#: includes/class-links-table.php:41
+msgid "URL"
+msgstr ""
+
+#: includes/class-links-table.php:42
+msgid "Status"
+msgstr ""
+
+#: includes/class-links-table.php:43
+msgid "Type"
+msgstr ""
+
+#: includes/class-links-table.php:44
+msgid "Found in"
+msgstr ""
+
+#: includes/class-links-table.php:45
+msgid "Last checked"
+msgstr ""
+
+#: includes/class-links-table.php:63
+msgid "Domain not found"
+msgstr ""
+
+#: includes/class-links-table.php:64
+msgid "Could not connect"
+msgstr ""
+
+#: includes/class-links-table.php:65
+msgid "Timed out"
+msgstr ""
+
+#: includes/class-links-table.php:66
+msgid "Private address, not checked"
+msgstr ""
+
+#: includes/class-links-table.php:67
+msgid "IPv6-only or international domain, not checked"
+msgstr ""
+
+#: includes/class-links-table.php:68
+msgid "Redirect loop"
+msgstr ""
+
+#: includes/class-links-table.php:69
+msgid "Page is trashed, draft or deleted"
+msgstr ""
+
+#: includes/class-links-table.php:70
+msgid "No page with this address"
+msgstr ""
+
+#: includes/class-links-table.php:71
+msgid "File missing from uploads"
+msgstr ""
+
+#: includes/class-links-table.php:72
+msgid "Excluded by a rule"
+msgstr ""
+
+#: includes/class-links-table.php:73
+msgid "No response"
+msgstr ""
+
+#: includes/class-links-table.php:142
+msgid "Restore"
+msgstr ""
+
+#: includes/class-links-table.php:148
+msgid "Re-check"
+msgstr ""
+
+#: includes/class-links-table.php:151
+msgid "Edit URL"
+msgstr ""
+
+#: includes/class-links-table.php:157
+msgid "Remove link"
+msgstr ""
+
+#: includes/class-links-table.php:158
+msgid "Dismiss everywhere"
+msgstr ""
+
+#: includes/class-links-table.php:165
+msgid "Create redirect"
+msgstr ""
+
+#: includes/class-links-table.php:205
+msgid "Not checked yet"
+msgstr ""
+
+#: includes/class-links-table.php:206
+msgid "OK"
+msgstr ""
+
+#: includes/class-links-table.php:208
+msgid "Unknown"
+msgstr ""
+
+#: includes/class-links-table.php:226
+msgid "Internal link"
+msgstr ""
+
+#: includes/class-links-table.php:227
+msgid "External link"
+msgstr ""
+
+#: includes/class-links-table.php:228
+msgid "Internal image"
+msgstr ""
+
+#: includes/class-links-table.php:229
+msgid "External image"
+msgstr ""
+
+#: includes/class-links-table.php:242
+msgid "(no title)"
+msgstr ""
+
+#: includes/class-links-table.php:262
+msgid "Not yet"
+msgstr ""
+
+#. translators: %s: human-readable time difference, e.g. "3 hours".
+#: includes/class-links-table.php:268
+msgid "%s ago"
+msgstr ""
+
+#: includes/class-links-table.php:290
+msgid "Nothing has been scanned yet. Click “Scan now” to check the links and images in your published content."
+msgstr ""
+
+#: includes/class-links-table.php:293
+msgid "No links match this view. Links are re-checked automatically about once a week."
+msgstr ""

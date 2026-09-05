@@ -1,0 +1,85 @@
+<?php
+/**
+ * Broken-links report screen.
+ *
+ * @package DragonBrokenLinks
+ * @var \DragonBrokenLinks\Links_Table $dragonbrokenlinks_table    Prepared list table.
+ * @var array<string,mixed>            $dragonbrokenlinks_progress Progress snapshot.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$dragonbrokenlinks_base   = admin_url( 'tools.php?page=dragon-broken-links' );
+$dragonbrokenlinks_state  = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter.
+$dragonbrokenlinks_counts = isset( $dragonbrokenlinks_progress['urls'] ) ? (array) $dragonbrokenlinks_progress['urls'] : array();
+
+$dragonbrokenlinks_filters = array(
+	''          => array( __( 'Needs attention', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) + (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
+	'broken'    => array( __( 'Broken', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) ),
+	'suspected' => array( __( 'Suspected', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['suspected'] ?? 0 ) ),
+	'warning'   => array( __( 'Needs review', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
+	'dismissed' => array( __( 'Dismissed', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['dismissed'] ?? 0 ) ),
+);
+?>
+<div class="wrap dragon-ui dragonbrokenlinks-wrap">
+	<h1 class="dragon-title"><span class="dragon-mark" aria-hidden="true"></span><?php esc_html_e( 'Dragon Broken Links', 'dragon-broken-links' ); ?></h1>
+	<p class="dragon-sub"><?php esc_html_e( 'Local link checking - unlimited, no cloud, no credits.', 'dragon-broken-links' ); ?></p>
+
+	<nav class="nav-tab-wrapper">
+		<a href="<?php echo esc_url( $dragonbrokenlinks_base ); ?>" class="nav-tab nav-tab-active"><?php esc_html_e( 'Report', 'dragon-broken-links' ); ?></a>
+		<a href="<?php echo esc_url( $dragonbrokenlinks_base . '&tab=settings' ); ?>" class="nav-tab"><?php esc_html_e( 'Settings', 'dragon-broken-links' ); ?></a>
+	</nav>
+
+	<form method="get">
+		<input type="hidden" name="page" value="dragon-broken-links" />
+		<?php if ( '' !== $dragonbrokenlinks_state ) : ?>
+			<input type="hidden" name="state" value="<?php echo esc_attr( $dragonbrokenlinks_state ); ?>" />
+		<?php endif; ?>
+
+		<div class="dragon-toolbar">
+			<button type="button" class="button button-primary" id="dragonbrokenlinks-scan"><?php esc_html_e( 'Scan now', 'dragon-broken-links' ); ?></button>
+			<span class="dragonbrokenlinks-scan-status" id="dragonbrokenlinks-scan-status" aria-live="polite"></span>
+			<span class="dragonbrokenlinks-summary">
+				<?php
+				$dragonbrokenlinks_review_count = (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 );
+				printf(
+					/* translators: 1: broken count, 2: needs-review phrase, 3: scanned posts, 4: total posts. */
+					esc_html__( '%1$d broken · %2$s · scanned %3$d of %4$d posts', 'dragon-broken-links' ),
+					(int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ),
+					esc_html(
+						sprintf(
+							/* translators: %d: number of links needing review. */
+							_n( '%d needs review', '%d need review', $dragonbrokenlinks_review_count, 'dragon-broken-links' ),
+							$dragonbrokenlinks_review_count
+						)
+					),
+					(int) ( $dragonbrokenlinks_progress['posts_scanned'] ?? 0 ),
+					(int) ( $dragonbrokenlinks_progress['posts_total'] ?? 0 )
+				);
+				?>
+			</span>
+
+			<ul class="subsubsub">
+				<?php foreach ( $dragonbrokenlinks_filters as $dragonbrokenlinks_key => $dragonbrokenlinks_filter ) : ?>
+					<?php
+					$dragonbrokenlinks_url = '' === $dragonbrokenlinks_key ? $dragonbrokenlinks_base : add_query_arg( 'state', $dragonbrokenlinks_key, $dragonbrokenlinks_base );
+					$dragonbrokenlinks_cur = $dragonbrokenlinks_state === $dragonbrokenlinks_key ? ' class="current"' : '';
+					?>
+					<li>
+						<a href="<?php echo esc_url( $dragonbrokenlinks_url ); ?>"<?php echo $dragonbrokenlinks_cur; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>><?php echo esc_html( $dragonbrokenlinks_filter[0] ); ?> <span class="count">(<?php echo (int) $dragonbrokenlinks_filter[1]; ?>)</span></a>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+
+			<?php $dragonbrokenlinks_table->search_box( esc_html__( 'Search URLs', 'dragon-broken-links' ), 'dragonbrokenlinks' ); ?>
+		</div>
+
+		<ul class="dragonbrokenlinks-legend" aria-label="<?php esc_attr_e( 'Status key', 'dragon-broken-links' ); ?>">
+			<li><span class="dragon-pill dragon-pill--broken"><?php esc_html_e( 'Broken', 'dragon-broken-links' ); ?></span> <?php esc_html_e( '404, 410 or no such domain - confirmed on three separate checks', 'dragon-broken-links' ); ?></li>
+			<li><span class="dragon-pill dragon-pill--suspected"><?php esc_html_e( 'Suspected', 'dragon-broken-links' ); ?></span> <?php esc_html_e( 'failed once - re-checked before it counts', 'dragon-broken-links' ); ?></li>
+			<li><span class="dragon-pill dragon-pill--warning"><?php esc_html_e( 'Needs review', 'dragon-broken-links' ); ?></span> <?php esc_html_e( '403, 429, timeout or server error - often bot-blocking; dismiss it if it works', 'dragon-broken-links' ); ?></li>
+		</ul>
+
+		<?php $dragonbrokenlinks_table->display(); ?>
+	</form>
+</div>
