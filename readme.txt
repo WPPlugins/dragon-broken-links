@@ -1,18 +1,18 @@
-=== Dragon Broken Links ===
+=== Dragon Broken Links - Broken Link Checker & 404 Fixer ===
 Contributors: dragoncoreltd
-Tags: broken links, link checker, seo, 404, links
+Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Find and fix broken internal, external and image links from your own server - no cloud, no credits, no monthly limits.
+Broken link checker that runs on your own server: find and fix dead internal, external and image links. No cloud, no credits, no monthly limits.
 
 == Description ==
 
-Dragon Broken Links scans your posts, pages and every other public post type (WooCommerce products included) for links, images, embeds and media that no longer work, and lets you fix them without leaving WordPress. The checking runs on your own server - there is no third-party checking service, no account, no per-link credits and no monthly quota.
+Dragon Broken Links is a broken link checker that scans your posts, pages and every other public post type (WooCommerce products included) for links, images, embeds and media that no longer work, and lets you fix them without leaving WordPress. The checking runs on your own server - there is no third-party checking service, no account, no per-link credits and no monthly quota.
 
 = Why this one =
 
@@ -140,6 +140,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.1.4 =
+Adds a one-time WordPress.org review prompt on the Broken Links screen after your first scan or fix. No other changes.
+
 = 1.1.3 =
 Every public post type (products and custom post types included) is now scanned, and the background re-check cadence is yours to choose. Click Scan now once after updating to read the newly covered content.
 
@@ -153,6 +156,10 @@ The report's status key is now visual. If you are on 1.0.x, see the 1.1.0 notes 
 Important: fixes a bug where editing or removing a link could corrupt other blocks in the same post. Also flags deleted pages and missing images properly, keeps your dismissals across edits, and checks links far faster in the background. Update straight away.
 
 == Changelog ==
+
+= 1.1.4 =
+* Asks for a WordPress.org review once, only on the Broken Links screen and only after a scan has finished or a link has been fixed. "Maybe later" snoozes it for a month and "No thanks" is permanent.
+* Listing title, description and tags now say what the plugin does, so it is easier to find in the plugin directory.
 
 = 1.1.3 =
 * New: every public post type is scanned - WooCommerce products and custom post types included - with a checklist under Settings to narrow it down.

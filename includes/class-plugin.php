@@ -51,6 +51,7 @@ final class Plugin {
 		require_once $dir . 'class-fixer.php';
 		require_once $dir . 'class-redirect-bridge.php';
 		require_once $dir . 'class-settings.php';
+		require_once $dir . 'class-review-prompt.php';
 
 		if ( is_admin() ) {
 			require_once $dir . 'class-links-table.php';
@@ -71,6 +72,7 @@ final class Plugin {
 		Settings::apply_policy_filters();
 		( new Scanner() )->init_hooks();
 		( new Cron() )->init_hooks();
+		( new Review_Prompt() )->init_hooks();
 
 		if ( is_admin() ) {
 			( new Admin() )->init_hooks();

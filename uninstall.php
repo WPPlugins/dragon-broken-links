@@ -32,6 +32,7 @@ $dragonbrokenlinks_options = array(
 	'dragonbrokenlinks_settings',
 	'dragonbrokenlinks_scan_cursor',
 	'dragonbrokenlinks_tick_lock',
+	'dragonbrokenlinks_review_prompt',
 	'dragonbrokenlinks_delete_data_on_uninstall',
 );
 foreach ( $dragonbrokenlinks_options as $dragonbrokenlinks_option ) {
