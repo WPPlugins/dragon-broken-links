@@ -464,7 +464,7 @@ class Http_Probe {
 	}
 
 	/**
-	 * Resolve a redirect Location against the current URL.
+	 * Resolve a redirect Location against the current URL (RFC 3986 section 5.2).
 	 *
 	 * @param string $location Location header (absolute or relative).
 	 * @param string $base     Current URL.
@@ -472,7 +472,7 @@ class Http_Probe {
 	 */
 	protected function make_absolute( string $location, string $base ): string {
 		if ( '' !== (string) wp_parse_url( $location, PHP_URL_SCHEME ) ) {
-			return $location;
+			return self::normalize_absolute( $location );
 		}
 
 		$parts  = wp_parse_url( $base );
@@ -482,14 +482,94 @@ class Http_Probe {
 		$origin = $scheme . '://' . $host . $port;
 
 		if ( str_starts_with( $location, '//' ) ) {
-			return $scheme . ':' . $location;
-		}
-		if ( str_starts_with( $location, '/' ) ) {
-			return $origin . $location;
+			return self::normalize_absolute( $scheme . ':' . $location );
 		}
 
-		$path = (string) ( $parts['path'] ?? '/' );
-		$dir  = substr( $path, 0, strrpos( $path, '/' ) + 1 );
-		return $origin . $dir . $location;
+		$ref = wp_parse_url( $location );
+		if ( ! is_array( $ref ) ) {
+			$ref = array( 'path' => $location );
+		}
+
+		$base_path = (string) ( $parts['path'] ?? '' );
+		if ( '' === $base_path ) {
+			$base_path = '/';
+		}
+
+		$ref_path = (string) ( $ref['path'] ?? '' );
+		if ( '' === $ref_path ) {
+			// Query-only or fragment-only reference: keep the base path, and the
+			// base query too unless the reference brings its own.
+			$path  = $base_path;
+			$query = $ref['query'] ?? $parts['query'] ?? null;
+		} elseif ( str_starts_with( $ref_path, '/' ) ) {
+			$path  = $ref_path;
+			$query = $ref['query'] ?? null;
+		} else {
+			$path  = substr( $base_path, 0, strrpos( $base_path, '/' ) + 1 ) . $ref_path;
+			$query = $ref['query'] ?? null;
+		}
+
+		return $origin . self::remove_dot_segments( $path )
+			. ( null !== $query ? '?' . $query : '' )
+			. ( isset( $ref['fragment'] ) ? '#' . $ref['fragment'] : '' );
+	}
+
+	/**
+	 * Remove dot segments from the path of an absolute http(s) URL. Only the
+	 * path bytes are touched; scheme, authority, query and fragment are kept
+	 * exactly as sent, and a URL whose path has no dot segment is returned
+	 * unchanged.
+	 *
+	 * @param string $url Absolute URL.
+	 * @return string
+	 */
+	private static function normalize_absolute( string $url ): string {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), array( 'http', 'https' ), true ) ) {
+			return $url;
+		}
+		if ( ! preg_match( '#(^|/)\\.\\.?(/|$)#', (string) ( $parts['path'] ?? '' ) ) ) {
+			return $url;
+		}
+
+		// Path starts at the first "/", "?" or "#" after "scheme://authority".
+		$authority_start = strlen( $parts['scheme'] ) + 3;
+		$path_start      = $authority_start + strcspn( $url, '/?#', $authority_start );
+		$path_end        = $path_start + strcspn( $url, '?#', $path_start );
+		$path            = substr( $url, $path_start, $path_end - $path_start );
+
+		return substr( $url, 0, $path_start ) . self::remove_dot_segments( $path ) . substr( $url, $path_end );
+	}
+
+	/**
+	 * Collapse "." and ".." segments in an absolute path (RFC 3986 section 5.2.4).
+	 * ".." never climbs above the root.
+	 *
+	 * @param string $path Path starting with "/".
+	 * @return string
+	 */
+	private static function remove_dot_segments( string $path ): string {
+		$segments = explode( '/', $path );
+		$out      = array();
+		foreach ( $segments as $segment ) {
+			if ( '.' === $segment ) {
+				continue;
+			}
+			if ( '..' === $segment ) {
+				if ( count( $out ) > 1 ) {
+					array_pop( $out );
+				}
+				continue;
+			}
+			$out[] = $segment;
+		}
+		$last = end( $segments );
+		if ( '.' === $last || '..' === $last ) {
+			$out[] = '';
+		}
+		if ( ! isset( $out[0] ) || '' !== $out[0] ) {
+			array_unshift( $out, '' );
+		}
+		return implode( '/', $out );
 	}
 }

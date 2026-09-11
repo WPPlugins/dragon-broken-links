@@ -22,6 +22,16 @@ defined( 'ABSPATH' ) || exit;
 class Fixer {
 
 	/**
+	 * Set when PCRE gave up on a chunk during the current fix (a URL long
+	 * enough to exceed the compiled pattern size, or the anchor pattern's
+	 * scan to the closing tag exhausting the backtrack limit). A null result
+	 * must never be written back: it would serialize as an empty block.
+	 *
+	 * @var bool
+	 */
+	private bool $regex_failed = false;
+
+	/**
 	 * Replace every occurrence of a URL in a post's content.
 	 *
 	 * @param int    $post_id Post id.
@@ -33,6 +43,7 @@ class Fixer {
 		if ( '' === $old_url || $old_url === $new_url ) {
 			return false;
 		}
+		$this->regex_failed = false;
 
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post ) {
@@ -43,11 +54,13 @@ class Fixer {
 		$blocks = parse_blocks( $post->post_content );
 		$blocks = $this->replace_in_blocks( $blocks, $old_url, $new_url, $count );
 
-		if ( 0 === $count ) {
+		if ( 0 === $count || $this->regex_failed ) {
 			return false;
 		}
 
-		$this->save( $post_id, serialize_blocks( $blocks ) );
+		if ( ! $this->save( $post_id, serialize_blocks( $blocks ) ) ) {
+			return false;
+		}
 		$this->after_fix( $post_id, $old_url, 'edit' );
 		return true;
 	}
@@ -64,6 +77,7 @@ class Fixer {
 		if ( '' === $old_url ) {
 			return false;
 		}
+		$this->regex_failed = false;
 
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post ) {
@@ -74,11 +88,13 @@ class Fixer {
 		$blocks = parse_blocks( $post->post_content );
 		$blocks = $this->unlink_in_blocks( $blocks, $old_url, $count );
 
-		if ( 0 === $count ) {
+		if ( 0 === $count || $this->regex_failed ) {
 			return false;
 		}
 
-		$this->save( $post_id, serialize_blocks( $blocks ) );
+		if ( ! $this->save( $post_id, serialize_blocks( $blocks ) ) ) {
+			return false;
+		}
 		$this->after_fix( $post_id, $old_url, 'remove' );
 		return true;
 	}
@@ -163,8 +179,11 @@ class Fixer {
 	private function replace_html( string $subject, string $old, string $new_url, string $old_enc, string $new_enc, int &$count ): string {
 		// Only replace inside a full href="..."/src="..." value (bounded by the
 		// closing quote), so a URL that is a prefix of a longer one is not caught,
-		// and only actual links/images are touched. Handle the entity-encoded and
-		// raw forms.
+		// and only actual links/images are touched. The attribute name must not be
+		// the tail of a longer one (data-href, xlink:href), matching what the
+		// extractor reports, and only the name is case-insensitive: URL paths and
+		// query strings are case-sensitive, so the value is matched exactly.
+		// Handle the entity-encoded and raw forms.
 		$pairs = array( array( $old_enc, $new_enc ) );
 		if ( $old_enc !== $old ) {
 			$pairs[] = array( $old, $new_url );
@@ -175,8 +194,9 @@ class Fixer {
 			if ( '' === $search ) {
 				continue;
 			}
-			$pattern = '#(href|src)=(["\'])' . preg_quote( $search, '#' ) . '\2#i';
-			$subject = preg_replace_callback(
+			$pattern = '#(?<![\w:.-])((?i:href|src))=(["\'])' . preg_quote( $search, '#' ) . '\2#';
+			$before  = $count;
+			$result  = preg_replace_callback(
 				$pattern,
 				function ( $matches ) use ( $replace, &$count ) {
 					++$count;
@@ -184,9 +204,37 @@ class Fixer {
 				},
 				$subject
 			);
+			if ( ! is_string( $result ) ) {
+				// PCRE refused (a URL long enough to exceed the pattern size limit,
+				// or a backtrack limit): keep the chunk and abort the whole fix.
+				$this->regex_failed = true;
+				$count              = $before;
+				continue;
+			}
+			$subject = $result;
 		}
 
 		return $subject;
+	}
+
+	/**
+	 * Strip matching anchors from an HTML chunk, keeping it unchanged and
+	 * flagging the failure if PCRE gives up (a null result would otherwise
+	 * serialize as an empty block and the post would lose that content).
+	 *
+	 * @param string $pattern Anchor pattern.
+	 * @param string $subject Subject HTML.
+	 * @param int    $count   Counter (by reference).
+	 * @return string
+	 */
+	private function unlink_html( string $pattern, string $subject, int &$count ): string {
+		$result = preg_replace( $pattern, '$2', $subject, -1, $n );
+		if ( ! is_string( $result ) ) {
+			$this->regex_failed = true;
+			return $subject;
+		}
+		$count += (int) $n;
+		return $result;
 	}
 
 	/**
@@ -199,9 +247,13 @@ class Fixer {
 	 */
 	private function unlink_in_blocks( array $blocks, string $old, int &$count ): array {
 		// The stored URL is decoded; the HTML may hold its entity-encoded form
-		// (a query string's & is &amp;). Match either.
+		// (a query string's & is &amp;). Match either. Same rules as replace_html():
+		// a bare href attribute only, tag/attribute names case-insensitive, the
+		// URL value exact. Other attributes are skipped as whole quoted values so
+		// a ">" or an href= inside one does not end or fake the tag.
 		$forms   = array_unique( array( preg_quote( $old, '#' ), preg_quote( htmlspecialchars( $old, ENT_QUOTES ), '#' ) ) );
-		$pattern = '#<a\b[^>]*?href=(["\'])(?:' . implode( '|', $forms ) . ')\1[^>]*>(.*?)</a>#is';
+		$attrs   = '(?:[^>"\']|"[^"]*"|\'[^\']*\')*?';
+		$pattern = '#<(?i:a)(?=[\s/>])' . $attrs . '(?<![\w:.-])(?i:href)=(["\'])(?:' . implode( '|', $forms ) . ')\1' . $attrs . '>(.*?)</(?i:a)>#s';
 
 		foreach ( $blocks as &$block ) {
 			if ( ! empty( $block['innerBlocks'] ) ) {
@@ -210,14 +262,14 @@ class Fixer {
 
 			$matched = 0;
 			if ( isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ) {
-				$block['innerHTML'] = preg_replace( $pattern, '$2', $block['innerHTML'], -1, $n );
-				$matched           += (int) $n;
+				$block['innerHTML'] = $this->unlink_html( $pattern, $block['innerHTML'], $matched );
 			}
 
 			if ( ! empty( $block['innerContent'] ) && is_array( $block['innerContent'] ) ) {
 				foreach ( $block['innerContent'] as &$chunk ) {
 					if ( is_string( $chunk ) ) {
-						$chunk = preg_replace( $pattern, '$2', $chunk );
+						$unused = 0;
+						$chunk  = $this->unlink_html( $pattern, $chunk, $unused );
 					}
 				}
 				unset( $chunk );
@@ -289,26 +341,29 @@ class Fixer {
 	 *
 	 * @param int    $post_id Post id.
 	 * @param string $content New content.
+	 * @return bool True if the post was written.
 	 */
-	private function save( int $post_id, string $content ): void {
+	private function save( int $post_id, string $content ): bool {
 		$kses_active = (bool) has_filter( 'content_save_pre', 'wp_filter_post_kses' );
 		if ( $kses_active ) {
 			kses_remove_filters();
 		}
 		try {
-			wp_update_post(
+			$result = wp_update_post(
 				wp_slash(
 					array(
 						'ID'           => $post_id,
 						'post_content' => $content,
 					)
-				)
+				),
+				true
 			);
 		} finally {
 			if ( $kses_active ) {
 				kses_init_filters();
 			}
 		}
+		return ! is_wp_error( $result ) && 0 !== (int) $result;
 	}
 
 	/**
