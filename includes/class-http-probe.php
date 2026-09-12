@@ -74,7 +74,18 @@ class Http_Probe {
 			);
 		}
 
-		$current          = $url;
+		// The fragment is never sent to the server, but RFC 9110 section 10.2.2
+		// says a redirect target without one inherits the fragment of the URL
+		// being redirected from, so it is carried separately and re-attached to
+		// the reported final URL.
+		// Split on the first "#" byte rather than with wp_parse_url(), so the
+		// entry URL is handled exactly as each hop below is. parse_url() disagrees
+		// with a byte scan on a URL it cannot parse at all, and it rewrites a
+		// control character in the fragment into an underscore, which would store
+		// a byte the page never contained.
+		$hash_at          = strpos( $url, '#' );
+		$fragment         = false === $hash_at ? '' : substr( $url, $hash_at + 1 );
+		$current          = false === $hash_at ? $url : substr( $url, 0, $hash_at );
 		$method           = 'HEAD';
 		$did_get_fallback = false;
 		$status           = null;
@@ -88,7 +99,7 @@ class Http_Probe {
 			if ( 0 < $hop && $hop_host === $site_host ) {
 				return array(
 					'status'    => $status,
-					'final_url' => $current,
+					'final_url' => self::with_fragment( $current, $fragment ),
 					'error'     => 'internal_redirect',
 				);
 			}
@@ -97,7 +108,7 @@ class Http_Probe {
 			if ( 'ok' !== $safety ) {
 				return array(
 					'status'    => null,
-					'final_url' => $current,
+					'final_url' => self::with_fragment( $current, $fragment ),
 					'error'     => $safety, // 'blocked' (private/internal target) or 'dns' (no such host).
 				);
 			}
@@ -107,7 +118,7 @@ class Http_Probe {
 			if ( is_wp_error( $response ) ) {
 				return array(
 					'status'    => null,
-					'final_url' => $current,
+					'final_url' => self::with_fragment( $current, $fragment ),
 					'error'     => $this->classify_transport_error( $response->get_error_message() ),
 				);
 			}
@@ -129,11 +140,18 @@ class Http_Probe {
 				if ( '' === $location ) {
 					return array(
 						'status'    => $status,
-						'final_url' => $current,
+						'final_url' => self::with_fragment( $current, $fragment ),
 						'error'     => null,
 					);
 				}
-				$current          = $this->make_absolute( $location, $current );
+				$next = $this->make_absolute( $location, $current );
+				// A hop that carries its own "#" (even an empty one) sets the
+				// fragment; a hop without any "#" inherits the carried one.
+				$hash_at = strpos( $next, '#' );
+				if ( false !== $hash_at ) {
+					$fragment = substr( $next, $hash_at + 1 );
+				}
+				$current          = self::strip_fragment( $next );
 				$method           = 'HEAD';
 				$did_get_fallback = false;
 				continue;
@@ -141,14 +159,14 @@ class Http_Probe {
 
 			return array(
 				'status'    => $status,
-				'final_url' => $current,
+				'final_url' => self::with_fragment( $current, $fragment ),
 				'error'     => null,
 			);
 		}
 
 		return array(
 			'status'    => null,
-			'final_url' => $current,
+			'final_url' => self::with_fragment( $current, $fragment ),
 			'error'     => 'too_many_redirects',
 		);
 	}
@@ -539,6 +557,28 @@ class Http_Probe {
 		$path            = substr( $url, $path_start, $path_end - $path_start );
 
 		return substr( $url, 0, $path_start ) . self::remove_dot_segments( $path ) . substr( $url, $path_end );
+	}
+
+	/**
+	 * Drop a URL's fragment (everything from the first "#").
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	private static function strip_fragment( string $url ): string {
+		$pos = strpos( $url, '#' );
+		return false === $pos ? $url : substr( $url, 0, $pos );
+	}
+
+	/**
+	 * Re-attach a carried fragment to a fragment-free URL.
+	 *
+	 * @param string $url      URL without a fragment.
+	 * @param string $fragment Fragment (may be empty).
+	 * @return string
+	 */
+	private static function with_fragment( string $url, string $fragment ): string {
+		return '' === $fragment ? $url : $url . '#' . $fragment;
 	}
 
 	/**

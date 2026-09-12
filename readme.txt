@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.1.6 =
+A redirect target without a #fragment now inherits the fragment of the address it was redirected from (RFC 9110), so the recorded final address of a redirect chain is complete. Reported by Mike Kuketz.
+
 = 1.1.5 =
 Fixes four edge cases in link fixing and redirect following reported by Mike Kuketz: data-href/data-src attributes are no longer rewritten, URL matching is case-sensitive, relative redirect targets resolve per RFC 3986, and a failed save is reported as a failure.
 
@@ -159,6 +162,10 @@ The report's status key is now visual. If you are on 1.0.x, see the 1.1.0 notes 
 Important: fixes a bug where editing or removing a link could corrupt other blocks in the same post. Also flags deleted pages and missing images properly, keeps your dismissals across edits, and checks links far faster in the background. Update straight away.
 
 == Changelog ==
+
+= 1.1.6 =
+* Fixed: when a redirect chain sets a #fragment on one hop and a later hop has none, the fragment is now carried to the final address as RFC 9110 requires (/start redirected to /middle#new and then to /target is recorded as /target#new). Fragments are never sent to the server.
+* Thanks to Mike Kuketz (kuketz-blog.de) for the report.
 
 = 1.1.5 =
 * Fixed: Edit link and Remove link only touch real href and src attributes. Attributes such as data-href, data-src and xlink:href were also matched and could be changed.
