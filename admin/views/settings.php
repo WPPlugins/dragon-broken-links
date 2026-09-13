@@ -94,9 +94,11 @@ $dragonbrokenlinks_cadences   = array(
 		</div>
 	<?php endif; ?>
 
+	<?php if ( ! \DragonBrokenLinks\Pro_Pointer::pro_active() ) : ?>
 	<div class="dragonbrokenlinks-pro card">
 		<h2><?php esc_html_e( 'Dragon Broken Links Pro', 'dragon-broken-links' ); ?></h2>
 		<p><?php esc_html_e( 'Adds email/Slack alerts on new broken links, bulk fixing and site-wide domain find-and-replace, scheduled full scans with history and CSV export, and scanning of links held in custom fields and comments.', 'dragon-broken-links' ); ?></p>
-		<p><a class="button button-secondary" href="https://dragoncore.ltd/plugins/dragon-broken-links-pro" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'dragon-broken-links' ); ?></a></p>
+		<p><a class="button button-secondary" href="https://dragoncore.ltd/plugins/dragon-broken-links-pro?utm_source=plugin&amp;utm_medium=card&amp;utm_campaign=dragon-broken-links" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'dragon-broken-links' ); ?></a></p>
 	</div>
+	<?php endif; ?>
 </div>

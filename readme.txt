@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -162,6 +162,10 @@ The report's status key is now visual. If you are on 1.0.x, see the 1.1.0 notes 
 Important: fixes a bug where editing or removing a link could corrupt other blocks in the same post. Also flags deleted pages and missing images properly, keeps your dismissals across edits, and checks links far faster in the background. Update straight away.
 
 == Changelog ==
+
+= 1.1.7 =
+* An "Upgrade to Pro" link on the Plugins screen, a one-line pointer at the foot of the plugin's own screens, and a single dismissible note once the plugin has done its job. All three disappear when the Pro add-on is active; nothing in the free plugin is locked or changed.
+* The Pro card on the settings screen is hidden once Pro is active.
 
 = 1.1.6 =
 * Fixed: when a redirect chain sets a #fragment on one hop and a later hop has none, the fragment is now carried to the final address as RFC 9110 requires (/start redirected to /middle#new and then to /target is recorded as /target#new). Fragments are never sent to the server.

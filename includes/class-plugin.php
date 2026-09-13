@@ -52,6 +52,7 @@ final class Plugin {
 		require_once $dir . 'class-redirect-bridge.php';
 		require_once $dir . 'class-settings.php';
 		require_once $dir . 'class-review-prompt.php';
+		require_once $dir . 'class-pro-pointer.php';
 
 		if ( is_admin() ) {
 			require_once $dir . 'class-links-table.php';
@@ -73,6 +74,7 @@ final class Plugin {
 		( new Scanner() )->init_hooks();
 		( new Cron() )->init_hooks();
 		( new Review_Prompt() )->init_hooks();
+		( new Pro_Pointer() )->init_hooks();
 
 		if ( is_admin() ) {
 			( new Admin() )->init_hooks();
