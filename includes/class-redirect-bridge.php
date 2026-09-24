@@ -54,7 +54,7 @@ class Redirect_Bridge {
 				'target_url'  => $to,
 				'status_code' => $status,
 				'is_active'   => 1,
-				'note'        => 'Created from Dragon Broken Links',
+				'note'        => __( 'Created from Dragon Broken Links', 'dragon-broken-links' ),
 			)
 		);
 

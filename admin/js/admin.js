@@ -10,23 +10,10 @@
 		return $.post( cfg.ajaxUrl, data );
 	}
 
-	function format( template, values ) {
-		return String( template ).replace( /%(\d)\$d/g, function ( match, index ) {
-			return values[ parseInt( index, 10 ) - 1 ];
-		} );
-	}
-
 	// --- Scan now: drain ticks with a small client-side delay (politeness) ---
 	function runScan( $btn, $status ) {
 		var first   = true;
 		var retried = false;
-
-		function describe( p ) {
-			if ( ( p.posts_scanned || 0 ) < ( p.posts_total || 0 ) ) {
-				return format( i18n.scanningPosts, [ p.posts_scanned || 0, p.posts_total || 0 ] );
-			}
-			return format( i18n.checkingLinks, [ p.due || 0 ] );
-		}
 
 		function tick() {
 			var data = { action: 'dragonbrokenlinks_scan_tick' };
@@ -48,7 +35,7 @@
 						window.setTimeout( tick, 3000 );
 						return;
 					}
-					$status.text( describe( p ) );
+					$status.text( p.message || i18n.scanning );
 					if ( p.done ) {
 						$status.text( i18n.scanDone );
 						window.location.reload();

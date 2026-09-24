@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.8
+Stable tag: 1.1.9
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.1.9 =
+Translation-ready throughout.
+
 = 1.1.8 =
 Readme correction only: Dragon Broken Links Pro is an annual licence. No code changes.
 
@@ -171,6 +174,10 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.1.9 =
+* Every screen, email and alert is now translatable, so community translations from translate.wordpress.org cover the whole plugin. Counts use proper plural forms, and numbers and dates follow your site's language.
+* Scan progress reads naturally in every language.
 
 = 1.1.8 =
 * Corrected the readme: Dragon Broken Links Pro is an annual licence, not a one-time purchase. No code changes.

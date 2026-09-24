@@ -41,20 +41,31 @@ $dragonbrokenlinks_filters = array(
 			<span class="dragonbrokenlinks-scan-status" id="dragonbrokenlinks-scan-status" aria-live="polite"></span>
 			<span class="dragonbrokenlinks-summary">
 				<?php
+				$dragonbrokenlinks_broken_count = (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 );
 				$dragonbrokenlinks_review_count = (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 );
-				printf(
-					/* translators: 1: broken count, 2: needs-review phrase, 3: scanned posts, 4: total posts. */
-					esc_html__( '%1$d broken · %2$s · scanned %3$d of %4$d posts', 'dragon-broken-links' ),
-					(int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ),
-					esc_html(
+				$dragonbrokenlinks_posts_done   = (int) ( $dragonbrokenlinks_progress['posts_scanned'] ?? 0 );
+				$dragonbrokenlinks_posts_total  = (int) ( $dragonbrokenlinks_progress['posts_total'] ?? 0 );
+				echo esc_html(
+					sprintf(
+						/* translators: 1: broken-links phrase, 2: needs-review phrase, 3: scanned-posts phrase. */
+						__( '%1$s · %2$s · %3$s', 'dragon-broken-links' ),
 						sprintf(
-							/* translators: %d: number of links needing review. */
-							_n( '%d needs review', '%d need review', $dragonbrokenlinks_review_count, 'dragon-broken-links' ),
-							$dragonbrokenlinks_review_count
+							/* translators: %s: number of broken links. */
+							_n( '%s broken', '%s broken', $dragonbrokenlinks_broken_count, 'dragon-broken-links' ),
+							number_format_i18n( $dragonbrokenlinks_broken_count )
+						),
+						sprintf(
+							/* translators: %s: number of links needing review. */
+							_n( '%s needs review', '%s need review', $dragonbrokenlinks_review_count, 'dragon-broken-links' ),
+							number_format_i18n( $dragonbrokenlinks_review_count )
+						),
+						sprintf(
+							/* translators: 1: posts scanned, 2: total posts. */
+							_n( 'scanned %1$s of %2$s post', 'scanned %1$s of %2$s posts', $dragonbrokenlinks_posts_total, 'dragon-broken-links' ),
+							number_format_i18n( $dragonbrokenlinks_posts_done ),
+							number_format_i18n( $dragonbrokenlinks_posts_total )
 						)
-					),
-					(int) ( $dragonbrokenlinks_progress['posts_scanned'] ?? 0 ),
-					(int) ( $dragonbrokenlinks_progress['posts_total'] ?? 0 )
+					)
 				);
 				?>
 			</span>
@@ -66,7 +77,7 @@ $dragonbrokenlinks_filters = array(
 					$dragonbrokenlinks_cur = $dragonbrokenlinks_state === $dragonbrokenlinks_key ? ' class="current"' : '';
 					?>
 					<li>
-						<a href="<?php echo esc_url( $dragonbrokenlinks_url ); ?>"<?php echo $dragonbrokenlinks_cur; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>><?php echo esc_html( $dragonbrokenlinks_filter[0] ); ?> <span class="count">(<?php echo (int) $dragonbrokenlinks_filter[1]; ?>)</span></a>
+						<a href="<?php echo esc_url( $dragonbrokenlinks_url ); ?>"<?php echo $dragonbrokenlinks_cur; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>><?php echo esc_html( $dragonbrokenlinks_filter[0] ); ?> <span class="count">(<?php echo esc_html( number_format_i18n( (int) $dragonbrokenlinks_filter[1] ) ); ?>)</span></a>
 					</li>
 				<?php endforeach; ?>
 			</ul>

@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dragon Broken Links 1.1.3\n"
+"Project-Id-Version: Dragon Broken Links 1.1.9\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-broken-links\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-08-30T16:33:56+00:00\n"
+"POT-Creation-Date: 2026-09-24T17:37:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dragon-broken-links\n"
@@ -47,19 +47,19 @@ msgid "Needs attention"
 msgstr ""
 
 #: admin/views/report.php:18
-#: admin/views/report.php:78
+#: admin/views/report.php:89
 #: includes/class-links-table.php:201
 msgid "Broken"
 msgstr ""
 
 #: admin/views/report.php:19
-#: admin/views/report.php:79
+#: admin/views/report.php:90
 #: includes/class-links-table.php:203
 msgid "Suspected"
 msgstr ""
 
 #: admin/views/report.php:20
-#: admin/views/report.php:80
+#: admin/views/report.php:91
 #: includes/class-links-table.php:202
 msgid "Needs review"
 msgstr ""
@@ -87,35 +87,49 @@ msgstr ""
 msgid "Scan now"
 msgstr ""
 
-#. translators: 1: broken count, 2: needs-review phrase, 3: scanned posts, 4: total posts.
-#: admin/views/report.php:47
-msgid "%1$d broken · %2$s · scanned %3$d of %4$d posts"
+#. translators: 1: broken-links phrase, 2: needs-review phrase, 3: scanned-posts phrase.
+#: admin/views/report.php:51
+msgid "%1$s · %2$s · %3$s"
 msgstr ""
 
-#. translators: %d: number of links needing review.
-#: admin/views/report.php:52
-msgid "%d needs review"
-msgid_plural "%d need review"
+#. translators: %s: number of broken links.
+#: admin/views/report.php:54
+msgid "%s broken"
+msgid_plural "%s broken"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/views/report.php:74
+#. translators: %s: number of links needing review.
+#: admin/views/report.php:59
+msgid "%s needs review"
+msgid_plural "%s need review"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: posts scanned, 2: total posts.
+#: admin/views/report.php:64
+msgid "scanned %1$s of %2$s post"
+msgid_plural "scanned %1$s of %2$s posts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/views/report.php:85
 msgid "Search URLs"
 msgstr ""
 
-#: admin/views/report.php:77
+#: admin/views/report.php:88
 msgid "Status key"
 msgstr ""
 
-#: admin/views/report.php:78
+#: admin/views/report.php:89
 msgid "404, 410 or no such domain - confirmed on three separate checks"
 msgstr ""
 
-#: admin/views/report.php:79
+#: admin/views/report.php:90
 msgid "failed once - re-checked before it counts"
 msgstr ""
 
-#: admin/views/report.php:80
+#: admin/views/report.php:91
 msgid "403, 429, timeout or server error - often bot-blocking; dismiss it if it works"
 msgstr ""
 
@@ -183,15 +197,15 @@ msgstr ""
 msgid "Import dismissed links"
 msgstr ""
 
-#: admin/views/settings.php:98
+#: admin/views/settings.php:99
 msgid "Dragon Broken Links Pro"
 msgstr ""
 
-#: admin/views/settings.php:99
+#: admin/views/settings.php:100
 msgid "Adds email/Slack alerts on new broken links, bulk fixing and site-wide domain find-and-replace, scheduled full scans with history and CSV export, and scanning of links held in custom fields and comments."
 msgstr ""
 
-#: admin/views/settings.php:100
+#: admin/views/settings.php:101
 msgid "Learn more"
 msgstr ""
 
@@ -203,120 +217,125 @@ msgstr ""
 msgid "Starting scan…"
 msgstr ""
 
-#. translators: 1: posts scanned so far, 2: total posts.
-#: includes/class-admin.php:89
-msgid "Reading posts %1$d of %2$d…"
-msgstr ""
-
-#. translators: 1: number of links still to check.
-#: includes/class-admin.php:91
-msgid "Checking links - %1$d remaining…"
-msgstr ""
-
-#: includes/class-admin.php:92
+#: includes/class-admin.php:88
 msgid "Another scan is already running (background re-check); waiting for it…"
 msgstr ""
 
-#: includes/class-admin.php:93
+#: includes/class-admin.php:89
 msgid "That took a while - retrying…"
 msgstr ""
 
-#: includes/class-admin.php:94
+#: includes/class-admin.php:90
 msgid "Scan complete."
 msgstr ""
 
-#: includes/class-admin.php:95
+#: includes/class-admin.php:91
 msgid "Replace this link with:"
 msgstr ""
 
-#: includes/class-admin.php:96
+#: includes/class-admin.php:92
 msgid "Redirect this address to:"
 msgstr ""
 
-#: includes/class-admin.php:97
+#: includes/class-admin.php:93
 msgid "Remove this link but keep its text?"
 msgstr ""
 
-#: includes/class-admin.php:98
+#: includes/class-admin.php:94
 msgid "Hide this URL from the report everywhere it appears? You can restore it from the Dismissed view."
 msgstr ""
 
-#: includes/class-admin.php:99
+#: includes/class-admin.php:95
 msgid "Working…"
 msgstr ""
 
-#: includes/class-admin.php:100
+#: includes/class-admin.php:96
 msgid "Something went wrong. Reload the page and try again."
 msgstr ""
 
 #: includes/class-ajax.php:43
 #: includes/class-importer.php:47
+#: includes/class-review-prompt.php:147
 msgid "Permission denied."
 msgstr ""
 
-#: includes/class-ajax.php:76
-#: includes/class-ajax.php:110
-#: includes/class-ajax.php:135
-#: includes/class-ajax.php:160
-#: includes/class-ajax.php:177
+#. translators: 1: posts read so far, 2: total posts.
+#: includes/class-ajax.php:80
+msgid "Reading post %1$s of %2$s…"
+msgid_plural "Reading posts %1$s of %2$s…"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of links still to check.
+#: includes/class-ajax.php:88
+msgid "Checking links - %s remaining…"
+msgid_plural "Checking links - %s remaining…"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/class-ajax.php:103
+#: includes/class-ajax.php:137
+#: includes/class-ajax.php:162
+#: includes/class-ajax.php:187
 #: includes/class-ajax.php:204
+#: includes/class-ajax.php:231
 msgid "Link not found."
 msgstr ""
 
-#: includes/class-ajax.php:105
-msgid "Enter a valid http(s) URL."
+#: includes/class-ajax.php:132
+msgid "Enter a valid http or https URL."
 msgstr ""
 
-#: includes/class-ajax.php:115
-#: includes/class-ajax.php:140
+#: includes/class-ajax.php:142
+#: includes/class-ajax.php:167
 msgid "You cannot edit that post."
 msgstr ""
 
-#: includes/class-ajax.php:120
+#: includes/class-ajax.php:147
 msgid "Nothing was changed - the link may already have been edited in the post."
 msgstr ""
 
-#: includes/class-ajax.php:123
+#: includes/class-ajax.php:150
 msgid "Link updated."
 msgstr ""
 
-#: includes/class-ajax.php:145
+#: includes/class-ajax.php:172
 msgid "Nothing was changed - the link may already have been removed from the post."
 msgstr ""
 
-#: includes/class-ajax.php:148
+#: includes/class-ajax.php:175
 msgid "Link removed."
 msgstr ""
 
-#: includes/class-ajax.php:164
+#: includes/class-ajax.php:191
 msgid "Link dismissed everywhere it appears."
 msgstr ""
 
-#: includes/class-ajax.php:182
+#: includes/class-ajax.php:209
 msgid "Link restored and re-checked."
 msgstr ""
 
-#: includes/class-ajax.php:192
+#: includes/class-ajax.php:219
 msgid "Dragon Redirect Manager is not active."
 msgstr ""
 
-#: includes/class-ajax.php:199
+#: includes/class-ajax.php:226
 msgid "Enter a valid destination URL."
 msgstr ""
 
-#: includes/class-ajax.php:210
+#: includes/class-ajax.php:237
 msgid "Only internal links can be redirected."
 msgstr ""
 
-#: includes/class-ajax.php:218
+#: includes/class-ajax.php:245
 msgid "Only links with their own path (like /old-page/) can be redirected - this one is a query-string link."
 msgstr ""
 
-#: includes/class-ajax.php:223
+#: includes/class-ajax.php:250
 msgid "Could not create the redirect."
 msgstr ""
 
-#: includes/class-ajax.php:226
+#: includes/class-ajax.php:253
 msgid "Redirect created."
 msgstr ""
 
@@ -324,10 +343,12 @@ msgstr ""
 msgid "Every 15 minutes (Dragon Broken Links)"
 msgstr ""
 
-#. translators: %d: number of dismissed URLs carried over
+#. translators: %s: number of dismissed URLs carried over.
 #: includes/class-importer.php:56
-msgid "Import finished: %d dismissed URLs carried over from Broken Link Checker. They will stay out of your report."
-msgstr ""
+msgid "Import finished: %s dismissed URL carried over from Broken Link Checker. It will stay out of your report."
+msgid_plural "Import finished: %s dismissed URLs carried over from Broken Link Checker. They will stay out of your report."
+msgstr[0] ""
+msgstr[1] ""
 
 #: includes/class-links-table.php:41
 msgid "URL"
@@ -449,19 +470,81 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: includes/class-links-table.php:262
+#. translators: %s: the link's anchor text.
+#: includes/class-links-table.php:254
+msgid "“%s”"
+msgstr ""
+
+#: includes/class-links-table.php:271
 msgid "Not yet"
 msgstr ""
 
 #. translators: %s: human-readable time difference, e.g. "3 hours".
-#: includes/class-links-table.php:268
+#: includes/class-links-table.php:277
 msgid "%s ago"
 msgstr ""
 
-#: includes/class-links-table.php:290
+#: includes/class-links-table.php:299
 msgid "Nothing has been scanned yet. Click “Scan now” to check the links and images in your published content."
 msgstr ""
 
-#: includes/class-links-table.php:293
+#: includes/class-links-table.php:302
 msgid "No links match this view. Links are re-checked automatically about once a week."
+msgstr ""
+
+#: includes/class-pro-pointer.php:145
+msgid "Upgrade to Pro"
+msgstr ""
+
+#: includes/class-pro-pointer.php:159
+msgid "Need scheduled scans, bulk fixes and alerts?"
+msgstr ""
+
+#: includes/class-pro-pointer.php:161
+msgid "See Dragon Broken Links Pro"
+msgstr ""
+
+#: includes/class-pro-pointer.php:175
+msgid "Dragon Broken Links is doing its job."
+msgstr ""
+
+#: includes/class-pro-pointer.php:176
+msgid "Dragon Broken Links Pro adds scheduled scans with history, bulk fixes and domain find-and-replace, email and webhook alerts, and deep scans of custom fields and comments."
+msgstr ""
+
+#: includes/class-pro-pointer.php:179
+msgid "See what Pro adds"
+msgstr ""
+
+#: includes/class-pro-pointer.php:180
+msgid "Not now"
+msgstr ""
+
+#: includes/class-pro-pointer.php:181
+#: includes/class-review-prompt.php:136
+msgid "No thanks"
+msgstr ""
+
+#: includes/class-pro-pointer.php:192
+msgid "You are not allowed to do that."
+msgstr ""
+
+#: includes/class-redirect-bridge.php:57
+msgid "Created from Dragon Broken Links"
+msgstr ""
+
+#: includes/class-review-prompt.php:130
+msgid "Is Dragon Broken Links earning its keep?"
+msgstr ""
+
+#: includes/class-review-prompt.php:131
+msgid "A short review on WordPress.org helps other people find it. It takes about a minute, and we read every one."
+msgstr ""
+
+#: includes/class-review-prompt.php:134
+msgid "Leave a review"
+msgstr ""
+
+#: includes/class-review-prompt.php:135
+msgid "Maybe later"
 msgstr ""

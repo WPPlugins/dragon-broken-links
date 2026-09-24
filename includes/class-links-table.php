@@ -90,7 +90,7 @@ class Links_Table extends \WP_List_Table {
 		if ( '' === $reason ) {
 			return '';
 		}
-		return self::reason_labels()[ $reason ] ?? str_replace( '_', ' ', $reason );
+		return self::reason_labels()[ $reason ] ?? $reason;
 	}
 
 	/**
@@ -246,7 +246,16 @@ class Links_Table extends \WP_List_Table {
 			? '<a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a>'
 			: esc_html( $title );
 
-		$anchor = '' !== (string) $item['anchor_text'] ? '<br><span class="description">“' . esc_html( (string) $item['anchor_text'] ) . '”</span>' : '';
+		$anchor = '';
+		if ( '' !== (string) $item['anchor_text'] ) {
+			$anchor = '<br><span class="description">' . esc_html(
+				sprintf(
+					/* translators: %s: the link's anchor text. */
+					__( '“%s”', 'dragon-broken-links' ),
+					(string) $item['anchor_text']
+				)
+			) . '</span>';
+		}
 
 		return $name . $anchor;
 	}

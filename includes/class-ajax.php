@@ -60,7 +60,34 @@ class Ajax {
 		$budget   = $limit > 0 ? min( 20, max( 5, $limit - 8 ) ) : 20;
 		$progress = $scanner->tick( 'manual', microtime( true ) + $budget );
 
+		$progress['message'] = self::progress_message( (array) $progress );
+
 		wp_send_json_success( $progress );
+	}
+
+	/**
+	 * Human progress line for a scan tick.
+	 *
+	 * @param array<string,mixed> $progress Progress snapshot from Scanner::tick().
+	 * @return string
+	 */
+	public static function progress_message( array $progress ): string {
+		$scanned = (int) ( $progress['posts_scanned'] ?? 0 );
+		$total   = (int) ( $progress['posts_total'] ?? 0 );
+		if ( $scanned < $total ) {
+			return sprintf(
+				/* translators: 1: posts read so far, 2: total posts. */
+				_n( 'Reading post %1$s of %2$s…', 'Reading posts %1$s of %2$s…', $total, 'dragon-broken-links' ),
+				number_format_i18n( $scanned ),
+				number_format_i18n( $total )
+			);
+		}
+		$due = (int) ( $progress['due'] ?? 0 );
+		return sprintf(
+			/* translators: %s: number of links still to check. */
+			_n( 'Checking links - %s remaining…', 'Checking links - %s remaining…', $due, 'dragon-broken-links' ),
+			number_format_i18n( $due )
+		);
 	}
 
 	/**
@@ -102,7 +129,7 @@ class Ajax {
 		$new_url = str_replace( array( "'", '"' ), array( '%27', '%22' ), $new_url );
 
 		if ( '' === $new_url ) {
-			wp_send_json_error( array( 'message' => __( 'Enter a valid http(s) URL.', 'dragon-broken-links' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'Enter a valid http or https URL.', 'dragon-broken-links' ) ), 400 );
 		}
 
 		$occurrence = ( new Url_Store() )->get_occurrence( $occurrence_id );

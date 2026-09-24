@@ -85,10 +85,6 @@ class Admin {
 				'homeUrl' => home_url( '/' ),
 				'i18n'    => array(
 					'scanning'       => __( 'Starting scan…', 'dragon-broken-links' ),
-					/* translators: 1: posts scanned so far, 2: total posts. */
-					'scanningPosts'  => __( 'Reading posts %1$d of %2$d…', 'dragon-broken-links' ),
-					/* translators: 1: number of links still to check. */
-					'checkingLinks'  => __( 'Checking links - %1$d remaining…', 'dragon-broken-links' ),
 					'scanBusy'       => __( 'Another scan is already running (background re-check); waiting for it…', 'dragon-broken-links' ),
 					'retrying'       => __( 'That took a while - retrying…', 'dragon-broken-links' ),
 					'scanDone'       => __( 'Scan complete.', 'dragon-broken-links' ),

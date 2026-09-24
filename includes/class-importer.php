@@ -52,9 +52,14 @@ class Importer {
 		set_transient(
 			'dragonbrokenlinks_import_notice',
 			sprintf(
-				/* translators: %d: number of dismissed URLs carried over */
-				__( 'Import finished: %d dismissed URLs carried over from Broken Link Checker. They will stay out of your report.', 'dragon-broken-links' ),
-				$imported
+				/* translators: %s: number of dismissed URLs carried over. */
+				_n(
+					'Import finished: %s dismissed URL carried over from Broken Link Checker. It will stay out of your report.',
+					'Import finished: %s dismissed URLs carried over from Broken Link Checker. They will stay out of your report.',
+					$imported,
+					'dragon-broken-links'
+				),
+				number_format_i18n( $imported )
 			),
 			60
 		);
