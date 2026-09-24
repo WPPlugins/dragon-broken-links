@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.7
+Stable tag: 1.1.8
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,12 +53,14 @@ Everything above is free, fully functional and unlimited - no link cap, no cloud
 
 = Dragon Broken Links Pro =
 
-[Dragon Broken Links Pro](https://dragoncore.ltd/plugins/dragon-broken-links-pro) adds, for a one-time price:
+[Dragon Broken Links Pro](https://dragoncore.ltd/plugins/dragon-broken-links-pro) is an optional annual add-on that adds:
 
-* Email, Slack and signed-webhook alerts on newly broken links.
+* Email and signed-webhook alerts (Slack-compatible) on newly broken links.
 * Bulk fixing and site-wide domain find-and-replace.
 * Scheduled monitoring with history and CSV export.
 * Scanning of links held in custom fields and comments.
+
+Nothing in this plugin is locked or limited without it.
 
 = Multisite =
 
@@ -140,6 +142,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.1.8 =
+Readme correction only: Dragon Broken Links Pro is an annual licence. No code changes.
+
 = 1.1.6 =
 A redirect target without a #fragment now inherits the fragment of the address it was redirected from (RFC 9110), so the recorded final address of a redirect chain is complete. Reported by Mike Kuketz.
 
@@ -161,7 +166,14 @@ The report's status key is now visual. If you are on 1.0.x, see the 1.1.0 notes 
 = 1.1.0 =
 Important: fixes a bug where editing or removing a link could corrupt other blocks in the same post. Also flags deleted pages and missing images properly, keeps your dismissals across edits, and checks links far faster in the background. Update straight away.
 
+== Credits ==
+
+The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
+
 == Changelog ==
+
+= 1.1.8 =
+* Corrected the readme: Dragon Broken Links Pro is an annual licence, not a one-time purchase. No code changes.
 
 = 1.1.7 =
 * An "Upgrade to Pro" link on the Plugins screen, a one-line pointer at the foot of the plugin's own screens, and a single dismissible note once the plugin has done its job. All three disappear when the Pro add-on is active; nothing in the free plugin is locked or changed.
