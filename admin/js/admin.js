@@ -103,7 +103,8 @@
 					if ( ! res || ! res.success ) {
 						var msg = ( res && res.data && res.data.message ) || i18n.genericErr;
 						if ( res && res.data && res.data.edit_url ) {
-							if ( window.confirm( msg + '\n\n' + i18n.openPattern ) ) {
+							var ask = 'post' === res.data.open ? i18n.openPost : i18n.openPattern;
+							if ( window.confirm( msg + '\n\n' + ask ) ) {
 								window.location.href = res.data.edit_url;
 								return;
 							}

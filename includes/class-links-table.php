@@ -70,6 +70,7 @@ class Links_Table extends \WP_List_Table {
 			'not_found'          => __( 'No page with this address', 'dragon-broken-links' ),
 			'file_missing'       => __( 'File missing from uploads', 'dragon-broken-links' ),
 			'excluded'           => __( 'Excluded by a rule', 'dragon-broken-links' ),
+			'redirected'         => __( 'Redirected', 'dragon-broken-links' ),
 			'unknown'            => __( 'No response', 'dragon-broken-links' ),
 		);
 	}

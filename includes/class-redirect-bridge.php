@@ -26,6 +26,34 @@ class Redirect_Bridge {
 	}
 
 	/**
+	 * Whether an active Redirect Manager rule catches a request path, looked
+	 * up the way its router does: exact rules by normalized path, then its
+	 * prefix and regex rules.
+	 *
+	 * @param string $path Request path (e.g. /old-page/).
+	 * @return bool
+	 */
+	public static function has_redirect( string $path ): bool {
+		if ( '' === trim( $path ) || ! self::available() || ! class_exists( '\DragonRedirectManager\Normalizer' ) ) {
+			return false;
+		}
+		if ( ! method_exists( '\DragonRedirectManager\Normalizer', 'for_match' ) || ! method_exists( '\DragonRedirectManager\Redirect_Store', 'find_exact' ) ) {
+			return false;
+		}
+
+		$norm = \DragonRedirectManager\Normalizer::for_match( $path );
+		if ( null !== \DragonRedirectManager\Redirect_Store::find_exact( $norm ) ) {
+			return true;
+		}
+
+		if ( class_exists( '\DragonRedirectManager\Resolver' ) && method_exists( '\DragonRedirectManager\Resolver', 'match_dynamic' ) && method_exists( '\DragonRedirectManager\Redirect_Store', 'dynamic_rules' ) ) {
+			return null !== \DragonRedirectManager\Resolver::match_dynamic( \DragonRedirectManager\Redirect_Store::dynamic_rules(), $norm );
+		}
+
+		return false;
+	}
+
+	/**
 	 * Create an exact-match redirect from a path to a target URL.
 	 *
 	 * @param string $from_path Source request path (e.g. /old-page).

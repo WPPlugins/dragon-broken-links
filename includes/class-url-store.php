@@ -63,9 +63,29 @@ class Url_Store {
 		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table; id lookup by unique hash.
-		return (int) $wpdb->get_var(
-			$wpdb->prepare( 'SELECT id FROM %i WHERE url_hash = %s', $this->urls(), $hash )
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT id, link_type FROM %i WHERE url_hash = %s', $this->urls(), $hash ),
+			ARRAY_A
 		);
+		if ( ! is_array( $row ) ) {
+			return 0;
+		}
+
+		$url_id = (int) $row['id'];
+
+		// A kept row is reclassified against the current site (a moved domain
+		// turns internal links external and back) and checked again soon.
+		if ( (string) $row['link_type'] !== $link_type ) {
+			$this->set_state(
+				$url_id,
+				array(
+					'link_type'     => $link_type,
+					'next_check_at' => $now,
+				)
+			);
+		}
+
+		return $url_id;
 	}
 
 	/**
@@ -105,6 +125,19 @@ class Url_Store {
 	 * @param int $post_id Post id.
 	 */
 	public function clear_post_occurrences( int $post_id ): void {
+		$this->purge_orphan_urls( $this->remove_post_occurrences( $post_id ) );
+	}
+
+	/**
+	 * Remove a post's occurrences but keep their URL rows, so a re-read of the
+	 * post can re-link the same URLs with their check state and history
+	 * intact. The caller passes the returned ids to purge_orphan_urls() once
+	 * the new occurrences are recorded.
+	 *
+	 * @param int $post_id Post id.
+	 * @return array<int,int> The URL ids the post referenced.
+	 */
+	public function remove_post_occurrences( int $post_id ): array {
 		global $wpdb;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table read.
@@ -113,7 +146,7 @@ class Url_Store {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table delete.
 		$wpdb->delete( $this->occurrences(), array( 'post_id' => $post_id ), array( '%d' ) );
 
-		$this->purge_orphan_urls( $url_ids );
+		return $url_ids;
 	}
 
 	/**
@@ -473,19 +506,50 @@ class Url_Store {
 
 		list( $where, $params ) = $this->report_where( $filters );
 
-		$sql     = 'SELECT COUNT(*) FROM %i o JOIN %i u ON u.id = o.url_id WHERE ' . $where;
-		$ordered = array_merge( array( $this->occurrences(), $this->urls() ), $params );
+		$sql     = 'SELECT COUNT(*) FROM %i o JOIN %i u ON u.id = o.url_id JOIN %i p ON p.ID = o.post_id WHERE ' . $where;
+		$ordered = array_merge( array( $this->occurrences(), $this->urls(), $wpdb->posts ), $params );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Placeholders built above; values parameterized.
 		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $ordered ) );
 	}
 
 	/**
-	 * Count URLs grouped by state (for the scan progress + report tabs).
+	 * Count report rows grouped by state, for the report's filter tabs.
 	 *
-	 * Counted with the report's own join - a URL counts only while a post
-	 * that still exists links to it through a non-dismissed occurrence - so
-	 * every tab count matches the rows the report lists, whatever the state.
+	 * The report lists one row per place a link appears, so a dead link used
+	 * in two posts is two rows; these counts use report_rows()'s own join so
+	 * each tab shows the number of rows it lists.
+	 *
+	 * @return array<string,int>
+	 */
+	public function report_state_counts(): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table aggregate.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT u.state, COUNT(*) AS n FROM %i o JOIN %i u ON u.id = o.url_id JOIN %i p ON p.ID = o.post_id WHERE o.dismissed = 0 GROUP BY u.state',
+				$this->occurrences(),
+				$this->urls(),
+				$wpdb->posts
+			),
+			ARRAY_A
+		);
+
+		$counts = array();
+		foreach ( (array) $rows as $row ) {
+			$counts[ (string) $row['state'] ] = (int) $row['n'];
+		}
+
+		return $counts;
+	}
+
+	/**
+	 * Count URLs grouped by state (for the scan progress and its hooks).
+	 *
+	 * A URL counts only while a post that still exists links to it through a
+	 * non-dismissed occurrence. Each URL counts once however many posts use
+	 * it; the report tabs count rows instead (report_state_counts()).
 	 *
 	 * @return array<string,int>
 	 */

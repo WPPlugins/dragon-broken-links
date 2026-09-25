@@ -219,7 +219,12 @@ class Checker {
 
 		$upload = $this->uploads_file_state( $url );
 		if ( null !== $upload ) {
-			return $upload;
+			return $this->unless_redirected( $upload, $url );
+		}
+
+		if ( $this->belongs_to_another_site( $url ) ) {
+			/** This filter is documented below. */
+			return (array) apply_filters( 'dragonbrokenlinks_internal_verdict', self::verdict( 'ok' ), $url, 0 );
 		}
 
 		$post_id = url_to_postid( $url );
@@ -245,6 +250,8 @@ class Checker {
 			$verdict = self::verdict( 'ok' );
 		}
 
+		$verdict = $this->unless_redirected( $verdict, $url );
+
 		/**
 		 * Filter the verdict for an internal URL. Lets a site whose routes live
 		 * outside WordPress (a reverse-proxied app, a multilingual plugin's
@@ -257,6 +264,48 @@ class Checker {
 		 * @param int                                 $post_id The resolved post id, or 0.
 		 */
 		return (array) apply_filters( 'dragonbrokenlinks_internal_verdict', $verdict, $url, $post_id );
+	}
+
+	/**
+	 * A broken verdict becomes ok (reason "redirected") when a Redirect Manager
+	 * rule catches the URL's path, since visitors following the link land on
+	 * the redirect target instead of an error.
+	 *
+	 * @param array{state:string,reason:?string} $verdict Verdict so far.
+	 * @param string                              $url     Normalized internal URL.
+	 * @return array{state:string,reason:?string}
+	 */
+	protected function unless_redirected( array $verdict, string $url ): array {
+		if ( 'broken' !== ( $verdict['state'] ?? '' ) ) {
+			return $verdict;
+		}
+		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+		if ( '' === trim( $path, '/' ) || ! class_exists( Redirect_Bridge::class ) || ! Redirect_Bridge::has_redirect( $path ) ) {
+			return $verdict;
+		}
+		return self::verdict( 'ok', 'redirected' );
+	}
+
+	/**
+	 * Whether an internal URL is served by something other than this site:
+	 * a path outside the home path (WordPress in a subfolder), or on a
+	 * subdirectory multisite, a path that belongs to another site of the
+	 * network. Neither can be resolved against this site's posts.
+	 *
+	 * @param string $url Normalized internal URL.
+	 * @return bool
+	 */
+	protected function belongs_to_another_site( string $url ): bool {
+		if ( Url_Tools::outside_home_path( $url, home_url() ) ) {
+			return true;
+		}
+		if ( ! function_exists( 'is_multisite' ) || ! is_multisite() || is_subdomain_install() ) {
+			return false;
+		}
+		$host = (string) wp_parse_url( $url, PHP_URL_HOST );
+		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+		$site = get_site_by_path( $host, '' === $path ? '/' : $path );
+		return is_object( $site ) && get_current_blog_id() !== (int) $site->blog_id;
 	}
 
 	/**

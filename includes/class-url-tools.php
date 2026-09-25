@@ -101,6 +101,25 @@ class Url_Tools {
 	}
 
 	/**
+	 * Whether a URL's path lies outside the site's home path. A site at
+	 * https://example.test/blog does not own /shop/ on the same host, so
+	 * it cannot judge that path against its own posts. Paths compare
+	 * case-sensitively.
+	 *
+	 * @param string $url      A URL returned by normalize().
+	 * @param string $home_url The site's home URL.
+	 * @return bool
+	 */
+	public static function outside_home_path( string $url, string $home_url ): bool {
+		$home = trim( (string) wp_parse_url( $home_url, PHP_URL_PATH ), '/' );
+		if ( '' === $home ) {
+			return false;
+		}
+		$path = trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' );
+		return $path !== $home && ! str_starts_with( $path, $home . '/' );
+	}
+
+	/**
 	 * SHA-256 of a normalized URL, for a fixed-width unique index.
 	 *
 	 * @param string $normalized A URL returned by normalize().

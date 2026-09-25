@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.10
+Stable tag: 1.1.11
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.1.11 =
+Confirmed broken links stay confirmed, and upgrades no longer stop with an error.
+
 = 1.1.10 =
 Faster internal link checking and more accurate reports.
 
@@ -177,6 +180,14 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.1.11 =
+* Fixed: re-reading a post no longer resets its links' history, so confirmed broken links stay broken and alerts do not repeat.
+* Fixed: a one-time error on the first request after some upgrades.
+* Links caught by a redirect show as redirected, and Create redirect re-checks the link straight away.
+* A link whose host changes (for example after moving from staging) is re-classified and checked again.
+* Tab counts match the listed rows. On subdirectory multisite, links to sibling sites are no longer reported as broken.
+* Uninstall runs per site on multisite.
 
 = 1.1.10 =
 * Internal links and images are no longer held to the per-host limit meant for external sites, so large sites are checked much faster.

@@ -128,6 +128,60 @@ class Fixer {
 	}
 
 	/**
+	 * Whether a recorded link is missing from the post's own content (synced
+	 * patterns included), so it was found in another source an add-on scans,
+	 * such as a custom field or a comment. The fixer only edits post content,
+	 * so such a link has to be fixed where it is stored.
+	 *
+	 * @param string         $content   The post's content.
+	 * @param string         $raw_url   The link exactly as the scan recorded it.
+	 * @param Extractor|null $extractor Extractor (injected for tests).
+	 * @return bool
+	 */
+	public function found_outside_content( string $content, string $raw_url, ?Extractor $extractor = null ): bool {
+		if ( '' === $raw_url ) {
+			return false;
+		}
+		$extractor = $extractor ?? new Extractor();
+		$base_url  = home_url();
+		$site_host = (string) wp_parse_url( $base_url, PHP_URL_HOST );
+
+		foreach ( $extractor->extract_links( $extractor->expand_synced_patterns( $content ), $base_url, $site_host ) as $link ) {
+			if ( $raw_url === $link['raw'] ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Where a recorded link is now: 'content' when it is in the post's own
+	 * content (synced patterns included), 'elsewhere' when only another source
+	 * an add-on scans holds it (a custom field or a comment), and 'missing'
+	 * when neither does, so the report is out of date.
+	 *
+	 * @param \WP_Post       $post      The post the link was recorded in.
+	 * @param string         $raw_url   The link exactly as the scan recorded it.
+	 * @param Extractor|null $extractor Extractor (injected for tests).
+	 * @return string content|elsewhere|missing
+	 */
+	public function link_location( \WP_Post $post, string $raw_url, ?Extractor $extractor = null ): string {
+		$extractor = $extractor ?? new Extractor();
+		if ( ! $this->found_outside_content( (string) $post->post_content, $raw_url, $extractor ) ) {
+			return 'content';
+		}
+
+		$base_url  = home_url();
+		$site_host = (string) wp_parse_url( $base_url, PHP_URL_HOST );
+		foreach ( $extractor->extract_links( $extractor->other_sources_content( $post ), $base_url, $site_host ) as $link ) {
+			if ( $raw_url === $link['raw'] ) {
+				return 'elsewhere';
+			}
+		}
+		return 'missing';
+	}
+
+	/**
 	 * Recursively replace a URL string inside a block tree.
 	 *
 	 * @param array<int,array<string,mixed>> $blocks  Parsed blocks.

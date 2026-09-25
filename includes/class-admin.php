@@ -95,6 +95,7 @@ class Admin {
 					'working'        => __( 'Working…', 'dragon-broken-links' ),
 					'genericErr'     => __( 'Something went wrong. Reload the page and try again.', 'dragon-broken-links' ),
 					'openPattern'    => __( 'Open the pattern in the editor now?', 'dragon-broken-links' ),
+					'openPost'       => __( 'Open the post in the editor now?', 'dragon-broken-links' ),
 				),
 			)
 		);
@@ -117,7 +118,8 @@ class Admin {
 
 		$dragonbrokenlinks_table = new Links_Table();
 		$dragonbrokenlinks_table->prepare_items();
-		$dragonbrokenlinks_progress = ( new Scanner() )->progress();
+		$dragonbrokenlinks_progress   = ( new Scanner() )->progress();
+		$dragonbrokenlinks_tab_counts = ( new Url_Store() )->report_state_counts();
 
 		require DRAGONBROKENLINKS_PLUGIN_DIR . 'admin/views/report.php';
 	}

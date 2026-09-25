@@ -34,6 +34,19 @@ class Installer {
 	const EXCLUDED_REARM_OPTION = 'dragonbrokenlinks_excluded_rearmed';
 
 	/**
+	 * Schema version whose extraction-cursor rewind has run. Kept apart from
+	 * VERSION_OPTION so a request that stored the version but failed before
+	 * the rewind still rewinds on a later request.
+	 */
+	const REWOUND_OPTION = 'dragonbrokenlinks_cursor_rewound';
+
+	/**
+	 * The scanner's extraction cursor (Scanner::CURSOR_OPTION). Named here so
+	 * the upgrade does not need the Scanner class loaded.
+	 */
+	const CURSOR_OPTION = 'dragonbrokenlinks_scan_cursor';
+
+	/**
 	 * Fully-qualified name of the urls table.
 	 *
 	 * @param string $prefix The `$wpdb->prefix`.
@@ -104,18 +117,48 @@ class Installer {
 	}
 
 	/**
-	 * Create or upgrade the tables via dbDelta.
+	 * Create or upgrade the tables via dbDelta. The schema version is stored
+	 * only once both tables are confirmed to exist (one retry in the same
+	 * request), so a failed create is attempted again on the next request.
+	 *
+	 * @return bool Whether both tables exist.
 	 */
-	public static function install(): void {
+	public static function install(): bool {
 		global $wpdb;
 
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-
-		foreach ( self::schema_sql( $wpdb->prefix, $wpdb->get_charset_collate() ) as $sql ) {
-			dbDelta( $sql );
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		}
 
-		update_option( self::VERSION_OPTION, self::DB_VERSION, false );
+		for ( $attempt = 0; $attempt < 2; $attempt++ ) {
+			foreach ( self::schema_sql( $wpdb->prefix, $wpdb->get_charset_collate() ) as $sql ) {
+				dbDelta( $sql );
+			}
+			if ( self::tables_exist() ) {
+				update_option( self::VERSION_OPTION, self::DB_VERSION, false );
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether both plugin tables exist on the current site.
+	 *
+	 * @return bool
+	 */
+	public static function tables_exist(): bool {
+		global $wpdb;
+
+		foreach ( array( self::urls_table_name( $wpdb->prefix ), self::occurrences_table_name( $wpdb->prefix ) ) as $table ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema check right after dbDelta; must not be cached.
+			$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+			if ( $found !== $table ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -126,7 +169,10 @@ class Installer {
 	public static function maybe_upgrade(): void {
 		if ( get_option( self::VERSION_OPTION ) !== self::DB_VERSION ) {
 			self::install();
-			delete_option( Scanner::CURSOR_OPTION );
+		}
+		if ( get_option( self::REWOUND_OPTION ) !== self::DB_VERSION ) {
+			delete_option( self::CURSOR_OPTION );
+			update_option( self::REWOUND_OPTION, self::DB_VERSION, false );
 		}
 	}
 

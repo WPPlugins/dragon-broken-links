@@ -5,13 +5,14 @@
  * @package DragonBrokenLinks
  * @var \DragonBrokenLinks\Links_Table $dragonbrokenlinks_table    Prepared list table.
  * @var array<string,mixed>            $dragonbrokenlinks_progress Progress snapshot.
+ * @var array<string,int>              $dragonbrokenlinks_tab_counts Report rows per state.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 $dragonbrokenlinks_base   = admin_url( 'tools.php?page=dragon-broken-links' );
 $dragonbrokenlinks_state  = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter.
-$dragonbrokenlinks_counts = isset( $dragonbrokenlinks_progress['urls'] ) ? (array) $dragonbrokenlinks_progress['urls'] : array();
+$dragonbrokenlinks_counts = isset( $dragonbrokenlinks_tab_counts ) ? (array) $dragonbrokenlinks_tab_counts : array();
 
 $dragonbrokenlinks_filters = array(
 	''          => array( __( 'Needs attention', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) + (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),

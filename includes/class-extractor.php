@@ -218,6 +218,36 @@ class Extractor {
 	}
 
 	/**
+	 * The content sources scanned for a post.
+	 *
+	 * @param \WP_Post $post The post.
+	 * @return array<int,string>
+	 */
+	private function scan_sources( \WP_Post $post ): array {
+		/**
+		 * Filter which content sources are scanned for a post. Free scans the
+		 * rendered content; Pro adds custom fields and comments.
+		 *
+		 * @param array<int,string> $sources Source keys.
+		 * @param \WP_Post          $post    The post.
+		 */
+		return (array) apply_filters( 'dragonbrokenlinks_scan_sources', array( 'content' ), $post );
+	}
+
+	/**
+	 * The HTML the scan reads from a post's other sources (what add-ons append
+	 * through dragonbrokenlinks_scan_content: custom fields, comments), without
+	 * the post content itself.
+	 *
+	 * @param \WP_Post $post The post.
+	 * @return string
+	 */
+	public function other_sources_content( \WP_Post $post ): string {
+		/** This filter is documented in includes/class-extractor.php */
+		return (string) apply_filters( 'dragonbrokenlinks_scan_content', '', $post, $this->scan_sources( $post ) );
+	}
+
+	/**
 	 * Extract a post's links into the store, replacing its previous occurrences.
 	 *
 	 * @param int $post_id Post id.
@@ -229,20 +259,13 @@ class Extractor {
 			return 0;
 		}
 
-		$store = new Url_Store();
-		$store->clear_post_occurrences( $post_id );
+		$store    = new Url_Store();
+		$previous = $store->remove_post_occurrences( $post_id );
 
 		$base_url  = home_url();
 		$site_host = (string) wp_parse_url( $base_url, PHP_URL_HOST );
 
-		/**
-		 * Filter which content sources are scanned for a post. Free scans the
-		 * rendered content; Pro adds custom fields and comments.
-		 *
-		 * @param array<int,string> $sources Source keys.
-		 * @param \WP_Post          $post    The post.
-		 */
-		$sources = apply_filters( 'dragonbrokenlinks_scan_sources', array( 'content' ), $post );
+		$sources = $this->scan_sources( $post );
 
 		$content = '';
 		if ( in_array( 'content', $sources, true ) ) {
@@ -266,6 +289,10 @@ class Extractor {
 			$store->add_occurrence( $url_id, $post_id, $link['raw'], (string) $link['anchor'], (string) $link['context'] );
 			++$count;
 		}
+
+		// Only now drop the URLs this post no longer links to (and no other
+		// post does): a URL still in the post kept its row, state and history.
+		$store->purge_orphan_urls( $previous );
 
 		return $count;
 	}

@@ -146,6 +146,7 @@ class Ajax {
 		$ok    = $fixer->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
 		if ( ! $ok ) {
 			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
+			$this->send_elsewhere_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been edited in the post.', 'dragon-broken-links' ) ) );
 		}
 
@@ -173,6 +174,7 @@ class Ajax {
 		$ok    = $fixer->remove_link( $post_id, (string) $occurrence['raw_url'] );
 		if ( ! $ok ) {
 			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
+			$this->send_elsewhere_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been removed from the post.', 'dragon-broken-links' ) ) );
 		}
 
@@ -204,6 +206,44 @@ class Ajax {
 		);
 		if ( current_user_can( 'edit_post', $pattern_id ) ) {
 			$data['edit_url'] = (string) get_edit_post_link( $pattern_id, 'raw' );
+		}
+		wp_send_json_error( $data );
+	}
+
+	/**
+	 * When a fix changed nothing because the link is not in the post's content,
+	 * say where it is: in another source an add-on scans (a custom field or a
+	 * comment), or nowhere any more, so the report needs a fresh scan. Returns
+	 * without sending when the link is still in the content.
+	 *
+	 * @param Fixer  $fixer   Fixer.
+	 * @param int    $post_id Post the link was found in.
+	 * @param string $raw_url The link as recorded.
+	 */
+	private function send_elsewhere_error( Fixer $fixer, int $post_id, string $raw_url ): void {
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post || '' === $raw_url ) {
+			return;
+		}
+
+		$location = $fixer->link_location( $post, $raw_url );
+		if ( 'missing' === $location ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Nothing was changed - this link is no longer in the post, so the report is out of date. Click "Scan now" to refresh it.', 'dragon-broken-links' ),
+				)
+			);
+		}
+		if ( 'elsewhere' !== $location ) {
+			return;
+		}
+
+		$data = array(
+			'message' => __( 'This link is not in the post content. It was found in another part of the post, such as a custom field or a comment, which cannot be changed from here. Fix it in place, where it is stored.', 'dragon-broken-links' ),
+		);
+		if ( current_user_can( 'edit_post', $post_id ) ) {
+			$data['edit_url'] = (string) get_edit_post_link( $post_id, 'raw' );
+			$data['open']     = 'post';
 		}
 		wp_send_json_error( $data );
 	}
@@ -283,6 +323,42 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Could not create the redirect.', 'dragon-broken-links' ) ) );
 		}
 
+		$store = new Url_Store();
+		self::settle_redirected( $store, new Checker( $store ), $url_id );
+
 		wp_send_json_success( array( 'message' => __( 'Redirect created.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * After a redirect is created for a URL, re-check it so the report stops
+	 * listing it as broken. When the check still says broken (a Redirect
+	 * Manager too old to be looked up), the row is marked redirected directly.
+	 *
+	 * @param Url_Store $store   Store.
+	 * @param Checker   $checker Checker.
+	 * @param int       $url_id  URL id.
+	 */
+	public static function settle_redirected( Url_Store $store, Checker $checker, int $url_id ): void {
+		$row = $store->get_url( $url_id );
+		if ( null === $row ) {
+			return;
+		}
+
+		$checker->check_url_row( $row );
+
+		$after = $store->get_url( $url_id );
+		if ( null === $after || 'broken' !== (string) $after['state'] ) {
+			return;
+		}
+		$store->set_state(
+			$url_id,
+			array(
+				'state'           => 'ok',
+				'reason'          => 'redirected',
+				'http_status'     => null,
+				'retry_count'     => 0,
+				'last_checked_at' => current_time( 'mysql', true ),
+			)
+		);
 	}
 }
