@@ -299,7 +299,7 @@ class Links_Table extends \WP_List_Table {
 			esc_html_e( 'Nothing has been scanned yet. Click “Scan now” to check the links and images in your published content.', 'dragon-broken-links' );
 			return;
 		}
-		esc_html_e( 'No links match this view. Links are re-checked automatically about once a week.', 'dragon-broken-links' );
+		echo esc_html( __( 'No links match this view.', 'dragon-broken-links' ) . ' ' . Settings::recheck_note( Checker::recheck_interval() ) );
 	}
 
 	/**

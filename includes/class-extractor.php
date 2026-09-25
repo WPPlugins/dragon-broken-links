@@ -66,34 +66,125 @@ class Extractor {
 	}
 
 	/**
-	 * Expand synced patterns (core/block references) so the links inside them
-	 * are scanned as part of every post that uses them. Bounded so a pattern
-	 * that references itself cannot recurse.
+	 * Deepest chain of synced patterns followed (a pattern inside a pattern
+	 * inside a pattern). Bounds a pattern that references itself.
+	 */
+	const MAX_PATTERN_DEPTH = 3;
+
+	/**
+	 * Patterns followed by the current expansion, by id (see synced_patterns_in()).
+	 *
+	 * @var array<int,string>
+	 */
+	private array $followed = array();
+
+	/**
+	 * Every published synced pattern a piece of content renders, directly or
+	 * through another pattern, found with the same walk the scan uses.
 	 *
 	 * @param string $content Post content.
-	 * @param int    $depth   Current nesting depth.
+	 * @return array<int,string> Pattern content by pattern post id.
+	 */
+	public function synced_patterns_in( string $content ): array {
+		$this->followed = array();
+		$this->expand_synced_patterns( $content );
+		$found          = $this->followed;
+		$this->followed = array();
+		return $found;
+	}
+
+	/**
+	 * Expand synced patterns (core/block references) so the links inside them
+	 * are scanned as part of every post that uses them, wherever they sit in
+	 * the block tree (inside a Group, Columns and the like, too). Only
+	 * following a reference counts against the depth bound, so layout nesting
+	 * never stops a pattern from being expanded.
+	 *
+	 * @param string $content Post content.
+	 * @param int    $depth   Current pattern nesting depth.
 	 * @return string
 	 */
 	public function expand_synced_patterns( string $content, int $depth = 0 ): string {
-		if ( $depth > 2 || ! str_contains( $content, '<!-- wp:block ' ) || ! function_exists( 'parse_blocks' ) ) {
+		if ( $depth >= self::MAX_PATTERN_DEPTH || ! str_contains( $content, '<!-- wp:block ' ) || ! $this->can_parse_blocks() ) {
 			return $content;
 		}
 
 		$out = '';
-		foreach ( parse_blocks( $content ) as $block ) {
-			if ( 'core/block' !== ( $block['blockName'] ?? '' ) ) {
-				$out .= isset( $block['innerHTML'] ) && '' !== $block['innerHTML'] ? serialize_block( $block ) : (string) implode( '', array_filter( (array) ( $block['innerContent'] ?? array() ), 'is_string' ) );
-				continue;
-			}
-			$ref     = (int) ( $block['attrs']['ref'] ?? 0 );
-			$pattern = $ref > 0 ? get_post( $ref ) : null;
-			// Only a published pattern renders on the front end.
-			if ( ! $pattern instanceof \WP_Post || 'wp_block' !== $pattern->post_type || 'publish' !== $pattern->post_status ) {
-				continue;
-			}
-			$out .= $this->expand_synced_patterns( (string) $pattern->post_content, $depth + 1 );
+		foreach ( $this->parse_content_blocks( $content ) as $block ) {
+			$out .= $this->render_block_html( $block, $depth );
 		}
 		return $out;
+	}
+
+	/**
+	 * The HTML of one parsed block with every synced pattern inside it
+	 * expanded. Block delimiters are dropped: only the markup matters for link
+	 * extraction.
+	 *
+	 * @param array<string,mixed> $block Parsed block.
+	 * @param int                 $depth Current pattern nesting depth.
+	 * @return string
+	 */
+	private function render_block_html( array $block, int $depth ): string {
+		if ( 'core/block' === ( $block['blockName'] ?? '' ) ) {
+			$ref     = (int) ( $block['attrs']['ref'] ?? 0 );
+			$pattern = $this->synced_pattern_content( $ref );
+			if ( null === $pattern ) {
+				return '';
+			}
+			$this->followed[ $ref ] = $pattern;
+			return $this->expand_synced_patterns( $pattern, $depth + 1 );
+		}
+
+		$inner = array_values( (array) ( $block['innerBlocks'] ?? array() ) );
+		$html  = '';
+		$next  = 0;
+		foreach ( (array) ( $block['innerContent'] ?? array() ) as $chunk ) {
+			if ( is_string( $chunk ) ) {
+				$html .= $chunk;
+			} elseif ( isset( $inner[ $next ] ) && is_array( $inner[ $next ] ) ) {
+				$html .= $this->render_block_html( $inner[ $next ], $depth );
+				++$next;
+			}
+		}
+		if ( '' === $html && empty( $block['innerContent'] ) && isset( $block['innerHTML'] ) ) {
+			$html = (string) $block['innerHTML'];
+		}
+		return $html;
+	}
+
+	/**
+	 * Whether the block parser is available.
+	 *
+	 * @return bool
+	 */
+	protected function can_parse_blocks(): bool {
+		return function_exists( 'parse_blocks' );
+	}
+
+	/**
+	 * Parse content into blocks.
+	 *
+	 * @param string $content Content.
+	 * @return array<int,array<string,mixed>>
+	 */
+	protected function parse_content_blocks( string $content ): array {
+		return parse_blocks( $content );
+	}
+
+	/**
+	 * The content of a published synced pattern, or null when the reference
+	 * does not point at one (only a published pattern renders on the front end).
+	 *
+	 * @param int $ref Pattern post id.
+	 * @return string|null
+	 */
+	protected function synced_pattern_content( int $ref ): ?string {
+		$pattern = $ref > 0 ? get_post( $ref ) : null;
+		if ( ! $pattern instanceof \WP_Post || 'wp_block' !== $pattern->post_type || 'publish' !== $pattern->post_status ) {
+			return null;
+		}
+		return (string) $pattern->post_content;
 	}
 
 	/**

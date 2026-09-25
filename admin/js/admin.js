@@ -101,7 +101,15 @@
 			post( data )
 				.done( function ( res ) {
 					if ( ! res || ! res.success ) {
-						window.alert( ( res && res.data && res.data.message ) || i18n.genericErr );
+						var msg = ( res && res.data && res.data.message ) || i18n.genericErr;
+						if ( res && res.data && res.data.edit_url ) {
+							if ( window.confirm( msg + '\n\n' + i18n.openPattern ) ) {
+								window.location.href = res.data.edit_url;
+								return;
+							}
+						} else {
+							window.alert( msg );
+						}
 					}
 					window.location.reload();
 				} )

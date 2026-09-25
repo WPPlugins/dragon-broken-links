@@ -78,6 +78,42 @@ class Settings {
 	}
 
 	/**
+	 * A plain-language note on how often links are re-checked, for an interval
+	 * in seconds (Checker::recheck_interval(), so a Pro schedule is reflected).
+	 *
+	 * @param int $seconds Re-check interval; 0 or the "never" sentinel means off.
+	 * @return string
+	 */
+	public static function recheck_note( int $seconds ): string {
+		if ( $seconds <= 0 || $seconds >= Checker::NEVER_SECONDS ) {
+			return __( 'Links are not re-checked automatically. Click "Scan now" to check them again, or choose a re-check cadence under Settings.', 'dragon-broken-links' );
+		}
+		if ( DAY_IN_SECONDS === $seconds ) {
+			return __( 'Links are re-checked automatically about once a day.', 'dragon-broken-links' );
+		}
+		if ( WEEK_IN_SECONDS === $seconds ) {
+			return __( 'Links are re-checked automatically about once a week.', 'dragon-broken-links' );
+		}
+		if ( 30 * DAY_IN_SECONDS === $seconds ) {
+			return __( 'Links are re-checked automatically about once a month.', 'dragon-broken-links' );
+		}
+		$days = max( 1, (int) round( $seconds / DAY_IN_SECONDS ) );
+		if ( $seconds < DAY_IN_SECONDS ) {
+			$hours = max( 1, (int) round( $seconds / HOUR_IN_SECONDS ) );
+			return sprintf(
+				/* translators: %s: number of hours. */
+				_n( 'Links are re-checked automatically about every %s hour.', 'Links are re-checked automatically about every %s hours.', $hours, 'dragon-broken-links' ),
+				number_format_i18n( $hours )
+			);
+		}
+		return sprintf(
+			/* translators: %s: number of days. */
+			_n( 'Links are re-checked automatically about every %s day.', 'Links are re-checked automatically about every %s days.', $days, 'dragon-broken-links' ),
+			number_format_i18n( $days )
+		);
+	}
+
+	/**
 	 * Every public post type that holds scannable content (attachments are
 	 * files, not content, and are reached through the posts that embed them).
 	 *

@@ -182,6 +182,32 @@ class Url_Store {
 	}
 
 	/**
+	 * Delete one URL when no occurrence references it, whatever its state.
+	 *
+	 * Used when an excluded URL comes up for review: purge_orphan_urls() keeps
+	 * excluded rows, but one no post links to any more must not go back into
+	 * the check queue.
+	 *
+	 * @param int $url_id URL id.
+	 * @return bool True when the row was deleted.
+	 */
+	public function delete_if_orphaned( int $url_id ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table cleanup.
+		$deleted = $wpdb->query(
+			$wpdb->prepare(
+				'DELETE u FROM %i u LEFT JOIN %i o ON o.url_id = u.id WHERE o.id IS NULL AND u.id = %d',
+				$this->urls(),
+				$this->occurrences(),
+				$url_id
+			)
+		);
+
+		return is_int( $deleted ) && $deleted > 0;
+	}
+
+	/**
 	 * Update a URL row's check state fields.
 	 *
 	 * @param int                  $url_id URL id.
@@ -289,6 +315,49 @@ class Url_Store {
 				$this->urls(),
 				$latest,
 				$latest
+			)
+		);
+	}
+
+	/**
+	 * Excluded URLs whose review is due (see Checker::reconsider_excluded()).
+	 *
+	 * @param int $limit Max rows.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function due_excluded( int $limit ): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table read.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM %i WHERE state = 'excluded' AND ( next_check_at IS NULL OR next_check_at <= %s ) ORDER BY next_check_at ASC LIMIT %d",
+				$this->urls(),
+				current_time( 'mysql', true ),
+				$limit
+			),
+			ARRAY_A
+		);
+
+		return $rows ? $rows : array();
+	}
+
+	/**
+	 * Make every excluded URL due for review now, so a fresh scan notices an
+	 * exclusion rule that has been lifted (including rows parked at "never"
+	 * before excluded URLs were reviewed on the re-check cadence).
+	 *
+	 * @return bool False when the update failed.
+	 */
+	public function rearm_excluded(): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table bulk update.
+		return false !== $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE %i SET next_check_at = %s WHERE state = 'excluded'",
+				$this->urls(),
+				current_time( 'mysql', true )
 			)
 		);
 	}
@@ -414,6 +483,10 @@ class Url_Store {
 	/**
 	 * Count URLs grouped by state (for the scan progress + report tabs).
 	 *
+	 * Counted with the report's own join - a URL counts only while a post
+	 * that still exists links to it through a non-dismissed occurrence - so
+	 * every tab count matches the rows the report lists, whatever the state.
+	 *
 	 * @return array<string,int>
 	 */
 	public function state_counts(): array {
@@ -421,7 +494,12 @@ class Url_Store {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table aggregate.
 		$rows = $wpdb->get_results(
-			$wpdb->prepare( 'SELECT state, COUNT(*) AS n FROM %i GROUP BY state', $this->urls() ),
+			$wpdb->prepare(
+				'SELECT u.state, COUNT(*) AS n FROM %i u WHERE EXISTS ( SELECT 1 FROM %i o JOIN %i p ON p.ID = o.post_id WHERE o.url_id = u.id AND o.dismissed = 0 ) GROUP BY u.state',
+				$this->urls(),
+				$this->occurrences(),
+				$wpdb->posts
+			),
 			ARRAY_A
 		);
 
@@ -429,6 +507,7 @@ class Url_Store {
 		foreach ( (array) $rows as $row ) {
 			$counts[ (string) $row['state'] ] = (int) $row['n'];
 		}
+
 		return $counts;
 	}
 }

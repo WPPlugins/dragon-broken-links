@@ -3,7 +3,7 @@
  * Plugin Name: Dragon Broken Links
  * Plugin URI: https://dragoncore.ltd/plugins/dragon-broken-links
  * Description: Find and fix broken internal, external and image links from your own server - no cloud, no credits, no monthly limits.
- * Version: 1.1.9
+ * Version: 1.1.10
  * Requires at least: 6.2
  * Requires PHP: 8.0
  * Author: Dragon Core
@@ -20,7 +20,7 @@ namespace DragonBrokenLinks;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DRAGONBROKENLINKS_VERSION', '1.1.9' );
+define( 'DRAGONBROKENLINKS_VERSION', '1.1.10' );
 define( 'DRAGONBROKENLINKS_PLUGIN_FILE', __FILE__ );
 define( 'DRAGONBROKENLINKS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRAGONBROKENLINKS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -55,5 +55,6 @@ register_deactivation_hook( __FILE__, __NAMESPACE__ . '\dragonbrokenlinks_deacti
 function dragonbrokenlinks_init(): void {
 	Installer::maybe_upgrade();
 	Plugin::instance();
+	Installer::maybe_rearm_excluded( new Url_Store() );
 }
 add_action( 'plugins_loaded', __NAMESPACE__ . '\dragonbrokenlinks_init' );

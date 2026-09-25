@@ -142,8 +142,10 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'You cannot edit that post.', 'dragon-broken-links' ) ), 403 );
 		}
 
-		$ok = ( new Fixer() )->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
+		$fixer = new Fixer();
+		$ok    = $fixer->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
 		if ( ! $ok ) {
+			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been edited in the post.', 'dragon-broken-links' ) ) );
 		}
 
@@ -167,12 +169,43 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'You cannot edit that post.', 'dragon-broken-links' ) ), 403 );
 		}
 
-		$ok = ( new Fixer() )->remove_link( $post_id, (string) $occurrence['raw_url'] );
+		$fixer = new Fixer();
+		$ok    = $fixer->remove_link( $post_id, (string) $occurrence['raw_url'] );
 		if ( ! $ok ) {
+			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been removed from the post.', 'dragon-broken-links' ) ) );
 		}
 
 		wp_send_json_success( array( 'message' => __( 'Link removed.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * When a fix changed nothing because the link lives in a synced pattern,
+	 * say so (and where to edit it) instead of suggesting it was already fixed.
+	 * Returns without sending when the link is not in a pattern.
+	 *
+	 * @param Fixer  $fixer   Fixer.
+	 * @param int    $post_id Post the link was found in.
+	 * @param string $raw_url The link as recorded.
+	 */
+	private function send_pattern_error( Fixer $fixer, int $post_id, string $raw_url ): void {
+		$post       = get_post( $post_id );
+		$pattern_id = $post instanceof \WP_Post ? $fixer->synced_pattern_holding( (string) $post->post_content, $raw_url ) : 0;
+		if ( $pattern_id <= 0 ) {
+			return;
+		}
+
+		$data = array(
+			'message' => sprintf(
+				/* translators: %s: synced pattern title. */
+				__( 'This link is inside the synced pattern "%s", so it cannot be changed from this post. Edit the pattern to fix it everywhere the pattern is used.', 'dragon-broken-links' ),
+				wp_strip_all_tags( get_the_title( $pattern_id ) )
+			),
+		);
+		if ( current_user_can( 'edit_post', $pattern_id ) ) {
+			$data['edit_url'] = (string) get_edit_post_link( $pattern_id, 'raw' );
+		}
+		wp_send_json_error( $data );
 	}
 
 	/**

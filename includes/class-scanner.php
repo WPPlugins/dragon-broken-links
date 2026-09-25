@@ -21,6 +21,19 @@ class Scanner {
 	const CURSOR_OPTION = 'dragonbrokenlinks_scan_cursor';
 
 	/**
+	 * Option holding post ids waiting to be re-read because a synced pattern
+	 * they show was edited, unpublished or deleted.
+	 */
+	const REEXTRACT_OPTION = 'dragonbrokenlinks_reextract_queue';
+
+	/**
+	 * Option holding synced pattern ids whose posts still have to be looked
+	 * up. The lookup is an unindexed content search, so it runs on the next
+	 * scan tick rather than in the request that saved the pattern.
+	 */
+	const REEXTRACT_PATTERNS_OPTION = 'dragonbrokenlinks_reextract_patterns';
+
+	/**
 	 * Transient flag marking an in-progress scan session.
 	 */
 	const SCANNING_FLAG = 'dragonbrokenlinks_scanning';
@@ -73,11 +86,15 @@ class Scanner {
 
 	/**
 	 * Constructor.
+	 *
+	 * @param Url_Store|null $store     Store (injected for tests).
+	 * @param Checker|null   $checker   Checker (injected for tests).
+	 * @param Extractor|null $extractor Extractor (injected for tests).
 	 */
-	public function __construct() {
-		$this->store     = new Url_Store();
-		$this->checker   = new Checker( $this->store );
-		$this->extractor = new Extractor();
+	public function __construct( ?Url_Store $store = null, ?Checker $checker = null, ?Extractor $extractor = null ) {
+		$this->store     = $store ?? new Url_Store();
+		$this->checker   = $checker ?? new Checker( $this->store );
+		$this->extractor = $extractor ?? new Extractor();
 	}
 
 	/**
@@ -87,6 +104,7 @@ class Scanner {
 		add_action( 'save_post', array( $this, 'on_save_post' ), 20, 2 );
 		add_action( 'wp_trash_post', array( $this, 'on_remove_post' ) );
 		add_action( 'deleted_post', array( $this, 'on_remove_post' ) );
+		add_action( 'deleted_post', array( $this, 'on_deleted_pattern' ), 10, 2 );
 	}
 
 	/**
@@ -115,6 +133,14 @@ class Scanner {
 		if ( ! $post instanceof \WP_Post || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 			return;
 		}
+		// A synced pattern is not scanned itself, but its links are part of
+		// every post that shows it: re-read those (publishing, editing,
+		// unpublishing and trashing a pattern all arrive here).
+		if ( 'wp_block' === $post->post_type ) {
+			$this->queue_pattern_users( $post_id );
+			return;
+		}
+
 		if ( ! in_array( $post->post_type, $this->scan_post_types(), true ) ) {
 			return;
 		}
@@ -133,6 +159,150 @@ class Scanner {
 	 */
 	public function on_remove_post( int $post_id ): void {
 		$this->store->clear_post_occurrences( $post_id );
+	}
+
+	/**
+	 * Re-read the posts that show a synced pattern once it is deleted.
+	 *
+	 * @param int           $post_id Deleted post id.
+	 * @param \WP_Post|null $post    The deleted post (passed since WordPress 5.5).
+	 */
+	public function on_deleted_pattern( int $post_id, $post = null ): void {
+		if ( $post instanceof \WP_Post && 'wp_block' === $post->post_type ) {
+			$this->queue_pattern_users( $post_id );
+		}
+	}
+
+	/**
+	 * Record a synced pattern whose posts must be re-read. The posts showing
+	 * it (directly or through another pattern) are looked up and re-read by
+	 * drain_reextract_queue() on the next scan tick, so saving a pattern does
+	 * not search every post's content inside the save request.
+	 *
+	 * @param int $pattern_id Pattern post id.
+	 */
+	public function queue_pattern_users( int $pattern_id ): void {
+		if ( $pattern_id <= 0 ) {
+			return;
+		}
+		$patterns = array_map( 'intval', (array) get_option( self::REEXTRACT_PATTERNS_OPTION, array() ) );
+		if ( in_array( $pattern_id, $patterns, true ) ) {
+			return;
+		}
+		$patterns[] = $pattern_id;
+		update_option( self::REEXTRACT_PATTERNS_OPTION, $patterns, false );
+	}
+
+	/**
+	 * Resolve queued patterns to the posts that show them, then re-extract
+	 * up to $limit queued posts.
+	 *
+	 * @param int $limit Max posts.
+	 * @return int Posts processed.
+	 */
+	public function drain_reextract_queue( int $limit ): int {
+		$patterns = array_map( 'intval', (array) get_option( self::REEXTRACT_PATTERNS_OPTION, array() ) );
+		if ( ! empty( $patterns ) ) {
+			$users = array();
+			foreach ( $patterns as $pattern_id ) {
+				$users = array_merge( $users, $this->posts_using_pattern( $pattern_id ) );
+			}
+			$queue = array_map( 'intval', (array) get_option( self::REEXTRACT_OPTION, array() ) );
+			$queue = array_values( array_unique( array_merge( $queue, $users ) ) );
+			if ( ! empty( $queue ) ) {
+				update_option( self::REEXTRACT_OPTION, $queue, false );
+			}
+			// A pattern saved while this ran stays queued for the next tick.
+			$left = array_values( array_diff( array_map( 'intval', (array) get_option( self::REEXTRACT_PATTERNS_OPTION, array() ) ), $patterns ) );
+			if ( empty( $left ) ) {
+				delete_option( self::REEXTRACT_PATTERNS_OPTION );
+			} else {
+				update_option( self::REEXTRACT_PATTERNS_OPTION, $left, false );
+			}
+		}
+
+		$queue = array_map( 'intval', (array) get_option( self::REEXTRACT_OPTION, array() ) );
+		if ( empty( $queue ) ) {
+			return 0;
+		}
+		$batch = array_slice( $queue, 0, $limit );
+		$rest  = array_slice( $queue, $limit );
+		if ( empty( $rest ) ) {
+			delete_option( self::REEXTRACT_OPTION );
+		} else {
+			update_option( self::REEXTRACT_OPTION, $rest, false );
+		}
+
+		$types = $this->scan_post_types();
+		foreach ( $batch as $post_id ) {
+			$post = get_post( $post_id );
+			if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, $types, true ) ) {
+				continue;
+			}
+			if ( 'publish' === $post->post_status ) {
+				$this->extractor->extract_from_post( $post_id );
+			} else {
+				$this->store->clear_post_occurrences( $post_id );
+			}
+		}
+		return count( $batch );
+	}
+
+	/**
+	 * Ids of the published, scanned posts whose content references a synced
+	 * pattern, following patterns nested in other patterns (bounded).
+	 *
+	 * @param int $pattern_id Pattern post id.
+	 * @return array<int,int>
+	 */
+	private function posts_using_pattern( int $pattern_id ): array {
+		global $wpdb;
+
+		$types = $this->scan_post_types();
+		if ( empty( $types ) || $pattern_id <= 0 ) {
+			return array();
+		}
+		$types[]      = 'wp_block';
+		$placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+
+		$patterns = array( $pattern_id );
+		$seen     = array( $pattern_id => true );
+		$users    = array();
+		for ( $depth = 0; $depth < Extractor::MAX_PATTERN_DEPTH && ! empty( $patterns ); $depth++ ) {
+			$next = array();
+			foreach ( $patterns as $ref ) {
+				// Core serialises the reference as {"ref":N} or {"ref":N,...}; matching
+				// the character after the id keeps pattern 12 from matching 123.
+				$params = array_merge(
+					$types,
+					array(
+						'%' . $wpdb->esc_like( '"ref":' . $ref . '}' ) . '%',
+						'%' . $wpdb->esc_like( '"ref":' . $ref . ',' ) . '%',
+					)
+				);
+
+				// $wpdb->posts is trusted; the IN() placeholders are all %s and every value is bound.
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+				$sql = "SELECT ID, post_type FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ( {$placeholders} ) AND ( post_content LIKE %s OR post_content LIKE %s )";
+
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+				$rows = (array) $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
+				foreach ( $rows as $row ) {
+					$id = (int) $row['ID'];
+					if ( 'wp_block' === $row['post_type'] ) {
+						if ( ! isset( $seen[ $id ] ) ) {
+							$seen[ $id ] = true;
+							$next[]      = $id;
+						}
+						continue;
+					}
+					$users[ $id ] = $id;
+				}
+			}
+			$patterns = $next;
+		}
+
+		return array_values( $users );
 	}
 
 	/**
@@ -217,18 +387,49 @@ class Scanner {
 			if ( null !== $deadline && microtime( true ) >= $deadline ) {
 				break;
 			}
-			$host = (string) wp_parse_url( (string) $row['url'], PHP_URL_HOST );
-			if ( isset( $per_host[ $host ] ) && $per_host[ $host ] >= self::PER_HOST_LIMIT ) {
+			// Internal links and images are resolved in the database, never
+			// fetched, so the per-host politeness cap only applies to rows that
+			// cause an HTTP request.
+			$host = self::is_local_check( $row ) ? null : (string) wp_parse_url( (string) $row['url'], PHP_URL_HOST );
+			if ( null !== $host && isset( $per_host[ $host ] ) && $per_host[ $host ] >= self::PER_HOST_LIMIT ) {
 				continue; // Leave it due; a later batch will take it.
 			}
 
 			update_option( self::LOCK_OPTION, time(), false ); // Heartbeat: this tick is alive.
 			$this->checker->check_url_row( $row );
-			$per_host[ $host ] = ( $per_host[ $host ] ?? 0 ) + 1;
+			if ( null !== $host ) {
+				$per_host[ $host ] = ( $per_host[ $host ] ?? 0 ) + 1;
+			}
 			++$checked;
 		}
 
 		return array( 'checked' => $checked );
+	}
+
+	/**
+	 * Whether a URL row is checked in the database rather than over HTTP.
+	 *
+	 * @param array<string,mixed> $row URL row.
+	 * @return bool
+	 */
+	private static function is_local_check( array $row ): bool {
+		return in_array( (string) ( $row['link_type'] ?? '' ), array( 'internal', 'image_internal' ), true );
+	}
+
+	/**
+	 * Re-evaluate excluded URLs whose review is due: one the check filter now
+	 * allows goes back into the queue, one it still excludes waits another
+	 * re-check interval. No HTTP request is made here.
+	 *
+	 * @param int $limit Max rows reviewed.
+	 * @return int Rows reviewed.
+	 */
+	public function review_excluded( int $limit = 50 ): int {
+		$rows = $this->store->due_excluded( $limit );
+		foreach ( $rows as $row ) {
+			$this->checker->reconsider_excluded( $row );
+		}
+		return count( $rows );
 	}
 
 	/**
@@ -247,6 +448,9 @@ class Scanner {
 		}
 
 		try {
+			// Before the session check, so URLs a lifted exclusion rule puts back
+			// into the queue open a scan session (and its finished event) as usual.
+			$this->review_excluded();
 			$had_work = $this->has_work();
 			if ( $had_work && ! get_transient( self::SCANNING_FLAG ) ) {
 				/**
@@ -261,10 +465,11 @@ class Scanner {
 			}
 
 			$extract = $this->extract_batch();
+			$this->drain_reextract_queue( 25 );
 			$this->check_batch( self::CHECK_LIMIT, $deadline );
 
 			$progress = $this->progress();
-			$done     = $extract['done'] && 0 === $progress['due'];
+			$done     = $extract['done'] && 0 === $progress['due'] && empty( get_option( self::REEXTRACT_OPTION, array() ) ) && empty( get_option( self::REEXTRACT_PATTERNS_OPTION, array() ) );
 
 			if ( $done && get_transient( self::SCANNING_FLAG ) ) {
 				delete_transient( self::SCANNING_FLAG );
@@ -294,6 +499,9 @@ class Scanner {
 			// Findings from content that is no longer in scope (a post type that
 			// was unticked, or whose plugin has since been deactivated) go too.
 			$this->store->clear_occurrences_outside_post_types( $this->scan_post_types() );
+			// An exclusion rule may have been lifted since: review every excluded
+			// URL during this scan, not only those whose review is due.
+			$this->store->rearm_excluded();
 		}
 	}
 
@@ -303,7 +511,7 @@ class Scanner {
 	 * @return bool
 	 */
 	private function has_work(): bool {
-		return ! empty( $this->posts_after( (int) get_option( self::CURSOR_OPTION, 0 ), 1 ) ) || $this->store->due_count() > 0;
+		return ! empty( $this->posts_after( (int) get_option( self::CURSOR_OPTION, 0 ), 1 ) ) || ! empty( get_option( self::REEXTRACT_OPTION, array() ) ) || ! empty( get_option( self::REEXTRACT_PATTERNS_OPTION, array() ) ) || $this->store->due_count() > 0;
 	}
 
 	/**

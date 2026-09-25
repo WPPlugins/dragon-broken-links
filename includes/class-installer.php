@@ -29,6 +29,11 @@ class Installer {
 	const VERSION_OPTION = 'dragonbrokenlinks_db_version';
 
 	/**
+	 * Set once excluded URLs parked by older versions have been re-armed.
+	 */
+	const EXCLUDED_REARM_OPTION = 'dragonbrokenlinks_excluded_rearmed';
+
+	/**
 	 * Fully-qualified name of the urls table.
 	 *
 	 * @param string $prefix The `$wpdb->prefix`.
@@ -122,6 +127,22 @@ class Installer {
 		if ( get_option( self::VERSION_OPTION ) !== self::DB_VERSION ) {
 			self::install();
 			delete_option( Scanner::CURSOR_OPTION );
+		}
+	}
+
+	/**
+	 * One-time re-arm of excluded URLs. Earlier versions parked them a
+	 * hundred years out, so without this they would only be reviewed after a
+	 * manual "Scan now". Retried on a later request if the update fails.
+	 *
+	 * @param Url_Store $store URL store.
+	 */
+	public static function maybe_rearm_excluded( Url_Store $store ): void {
+		if ( get_option( self::EXCLUDED_REARM_OPTION ) ) {
+			return;
+		}
+		if ( $store->rearm_excluded() ) {
+			update_option( self::EXCLUDED_REARM_OPTION, 1, true );
 		}
 	}
 }

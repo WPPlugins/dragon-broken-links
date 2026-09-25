@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.9
+Stable tag: 1.1.10
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ Most broken-link plugins either meter the free version to a few hundred links a 
 
 = What it checks =
 
-* **Links, images, embeds and media** in every published post, page, product and custom post type - including inside reusable (synced) patterns - with no link limit. Narrow the list of post types under Settings if you want to.
+* **Links, images, embeds and media** in every published post, page, product and custom post type - including inside reusable (synced) patterns, wherever they sit in the layout - with no link limit. Narrow the list of post types under Settings if you want to.
 * **Internal links without touching your site** - resolved against your database: links to deleted, trashed, unpublished or renamed content, and images missing from your uploads folder, are flagged instantly with no requests to your own server.
 * **External links politely** - one request per unique URL no matter how many posts use it, a few at a time, never more than a handful to the same site in one go.
 
@@ -142,6 +142,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.1.10 =
+Faster internal link checking and more accurate reports.
+
 = 1.1.9 =
 Translation-ready throughout.
 
@@ -174,6 +177,12 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.1.10 =
+* Internal links and images are no longer held to the per-host limit meant for external sites, so large sites are checked much faster.
+* Links inside synced patterns are found inside layout blocks, and can be fixed from the report.
+* Excluded links are reviewed again when an exclusion rule is lifted, and links no post contains any more are removed.
+* Tab counts now match the listed links.
 
 = 1.1.9 =
 * Every screen, email and alert is now translatable, so community translations from translate.wordpress.org cover the whole plugin. Counts use proper plural forms, and numbers and dates follow your site's language.

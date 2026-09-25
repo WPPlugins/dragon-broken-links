@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dragon Broken Links 1.1.9\n"
+"Project-Id-Version: Dragon Broken Links 1.1.10\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-broken-links\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-24T17:37:52+00:00\n"
+"POT-Creation-Date: 2026-09-25T02:32:40+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dragon-broken-links\n"
@@ -253,6 +253,10 @@ msgstr ""
 msgid "Something went wrong. Reload the page and try again."
 msgstr ""
 
+#: includes/class-admin.php:97
+msgid "Open the pattern in the editor now?"
+msgstr ""
+
 #: includes/class-ajax.php:43
 #: includes/class-importer.php:47
 #: includes/class-review-prompt.php:147
@@ -275,10 +279,10 @@ msgstr[1] ""
 
 #: includes/class-ajax.php:103
 #: includes/class-ajax.php:137
-#: includes/class-ajax.php:162
-#: includes/class-ajax.php:187
-#: includes/class-ajax.php:204
-#: includes/class-ajax.php:231
+#: includes/class-ajax.php:164
+#: includes/class-ajax.php:220
+#: includes/class-ajax.php:237
+#: includes/class-ajax.php:264
 msgid "Link not found."
 msgstr ""
 
@@ -287,55 +291,60 @@ msgid "Enter a valid http or https URL."
 msgstr ""
 
 #: includes/class-ajax.php:142
-#: includes/class-ajax.php:167
+#: includes/class-ajax.php:169
 msgid "You cannot edit that post."
 msgstr ""
 
-#: includes/class-ajax.php:147
+#: includes/class-ajax.php:149
 msgid "Nothing was changed - the link may already have been edited in the post."
 msgstr ""
 
-#: includes/class-ajax.php:150
+#: includes/class-ajax.php:152
 msgid "Link updated."
 msgstr ""
 
-#: includes/class-ajax.php:172
+#: includes/class-ajax.php:176
 msgid "Nothing was changed - the link may already have been removed from the post."
 msgstr ""
 
-#: includes/class-ajax.php:175
+#: includes/class-ajax.php:179
 msgid "Link removed."
 msgstr ""
 
-#: includes/class-ajax.php:191
+#. translators: %s: synced pattern title.
+#: includes/class-ajax.php:201
+msgid "This link is inside the synced pattern \"%s\", so it cannot be changed from this post. Edit the pattern to fix it everywhere the pattern is used."
+msgstr ""
+
+#: includes/class-ajax.php:224
 msgid "Link dismissed everywhere it appears."
 msgstr ""
 
-#: includes/class-ajax.php:209
+#: includes/class-ajax.php:242
 msgid "Link restored and re-checked."
 msgstr ""
 
-#: includes/class-ajax.php:219
+#: includes/class-ajax.php:252
 msgid "Dragon Redirect Manager is not active."
 msgstr ""
 
-#: includes/class-ajax.php:226
+#: includes/class-ajax.php:259
 msgid "Enter a valid destination URL."
 msgstr ""
 
-#: includes/class-ajax.php:237
+#: includes/class-ajax.php:270
 msgid "Only internal links can be redirected."
 msgstr ""
 
-#: includes/class-ajax.php:245
+#: includes/class-ajax.php:278
 msgid "Only links with their own path (like /old-page/) can be redirected - this one is a query-string link."
 msgstr ""
 
-#: includes/class-ajax.php:250
+#: includes/class-ajax.php:283
 msgid "Could not create the redirect."
 msgstr ""
 
-#: includes/class-ajax.php:253
+#: includes/class-ajax.php:286
 msgid "Redirect created."
 msgstr ""
 
@@ -489,7 +498,7 @@ msgid "Nothing has been scanned yet. Click “Scan now” to check the links and
 msgstr ""
 
 #: includes/class-links-table.php:302
-msgid "No links match this view. Links are re-checked automatically about once a week."
+msgid "No links match this view."
 msgstr ""
 
 #: includes/class-pro-pointer.php:145
@@ -548,3 +557,33 @@ msgstr ""
 #: includes/class-review-prompt.php:135
 msgid "Maybe later"
 msgstr ""
+
+#: includes/class-settings.php:89
+msgid "Links are not re-checked automatically. Click \"Scan now\" to check them again, or choose a re-check cadence under Settings."
+msgstr ""
+
+#: includes/class-settings.php:92
+msgid "Links are re-checked automatically about once a day."
+msgstr ""
+
+#: includes/class-settings.php:95
+msgid "Links are re-checked automatically about once a week."
+msgstr ""
+
+#: includes/class-settings.php:98
+msgid "Links are re-checked automatically about once a month."
+msgstr ""
+
+#. translators: %s: number of hours.
+#: includes/class-settings.php:105
+msgid "Links are re-checked automatically about every %s hour."
+msgid_plural "Links are re-checked automatically about every %s hours."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of days.
+#: includes/class-settings.php:111
+msgid "Links are re-checked automatically about every %s day."
+msgid_plural "Links are re-checked automatically about every %s days."
+msgstr[0] ""
+msgstr[1] ""

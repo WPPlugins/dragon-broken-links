@@ -29,9 +29,12 @@ foreach ( $dragonbrokenlinks_tables as $dragonbrokenlinks_table ) {
 // Delete options.
 $dragonbrokenlinks_options = array(
 	'dragonbrokenlinks_db_version',
+	'dragonbrokenlinks_excluded_rearmed',
 	'dragonbrokenlinks_settings',
 	'dragonbrokenlinks_scan_cursor',
 	'dragonbrokenlinks_tick_lock',
+	'dragonbrokenlinks_reextract_queue',
+	'dragonbrokenlinks_reextract_patterns',
 	'dragonbrokenlinks_review_prompt',
 	'dragonbrokenlinks_pro_pointer',
 	'dragonbrokenlinks_pro_pointer_events',

@@ -79,6 +79,46 @@ class Checker {
 	}
 
 	/**
+	 * Whether the check filter allows a URL to be checked.
+	 *
+	 * @param string $url The URL.
+	 * @return bool
+	 */
+	private static function should_check( string $url ): bool {
+		/**
+		 * Filter whether a URL should be checked at all. Returning false excludes
+		 * it (Pro / advanced users use this for allowlists and ignore rules).
+		 *
+		 * @param bool   $check Whether to check.
+		 * @param string $url   The URL.
+		 */
+		return (bool) apply_filters( 'dragonbrokenlinks_should_check_url', true, $url );
+	}
+
+	/**
+	 * Review an excluded URL without fetching it: when the check filter now
+	 * allows it (the exclusion rule was lifted) it goes back into the queue and
+	 * is checked next; otherwise its next review waits one re-check interval.
+	 * A URL no post links to any more is deleted instead: fetching it could
+	 * only report a broken link (and fire its alerts) that nobody has.
+	 *
+	 * @param array<string,mixed> $url_row A row from the urls table.
+	 * @return bool True when the URL was put back into the queue.
+	 */
+	public function reconsider_excluded( array $url_row ): bool {
+		$url_id = (int) $url_row['id'];
+		if ( $this->store->delete_if_orphaned( $url_id ) ) {
+			return false;
+		}
+		if ( self::should_check( (string) $url_row['url'] ) ) {
+			$this->store->restore_url( $url_id );
+			return true;
+		}
+		$this->store->set_state( $url_id, array( 'next_check_at' => $this->future( self::recheck_interval() ) ) );
+		return false;
+	}
+
+	/**
 	 * Check a single stored URL row and persist the outcome.
 	 *
 	 * @param array<string,mixed> $url_row A row from the urls table.
@@ -88,24 +128,18 @@ class Checker {
 		$link_type = (string) $url_row['link_type'];
 		$url       = (string) $url_row['url'];
 
-		/**
-		 * Filter whether a URL should be checked at all. Returning false excludes
-		 * it (Pro / advanced users use this for allowlists and ignore rules).
-		 *
-		 * @param bool   $check Whether to check.
-		 * @param string $url   The URL.
-		 */
-		if ( ! apply_filters( 'dragonbrokenlinks_should_check_url', true, $url ) ) {
+		if ( ! self::should_check( $url ) ) {
 			// A distinct 'excluded' state (not 'dismissed', which is a user action)
 			// so an exclusion rule can be lifted later and these rows reset without
-			// disturbing links the user chose to ignore.
+			// disturbing links the user chose to ignore. The row is reviewed again
+			// after one re-check interval (see reconsider_excluded()).
 			$this->store->set_state(
 				(int) $url_row['id'],
 				array(
 					'state'           => 'excluded',
 					'reason'          => 'excluded',
 					'last_checked_at' => current_time( 'mysql', true ),
-					'next_check_at'   => $this->future( self::NEVER_SECONDS ),
+					'next_check_at'   => $this->future( self::recheck_interval() ),
 				)
 			);
 			return;

@@ -94,6 +94,7 @@ class Admin {
 					'confirmDismiss' => __( 'Hide this URL from the report everywhere it appears? You can restore it from the Dismissed view.', 'dragon-broken-links' ),
 					'working'        => __( 'Working…', 'dragon-broken-links' ),
 					'genericErr'     => __( 'Something went wrong. Reload the page and try again.', 'dragon-broken-links' ),
+					'openPattern'    => __( 'Open the pattern in the editor now?', 'dragon-broken-links' ),
 				),
 			)
 		);

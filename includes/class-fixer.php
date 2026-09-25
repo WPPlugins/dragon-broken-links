@@ -100,6 +100,34 @@ class Fixer {
 	}
 
 	/**
+	 * The synced pattern a link comes from, when a post only shows it through
+	 * a pattern: the post itself then holds just the pattern reference, so a
+	 * fix has to be made in the pattern (which changes it everywhere it is used).
+	 *
+	 * @param string         $content   The post's content.
+	 * @param string         $raw_url   The link exactly as the scan recorded it.
+	 * @param Extractor|null $extractor Extractor (injected for tests).
+	 * @return int Pattern post id, or 0 when the link is not in a synced pattern.
+	 */
+	public function synced_pattern_holding( string $content, string $raw_url, ?Extractor $extractor = null ): int {
+		if ( '' === $raw_url ) {
+			return 0;
+		}
+		$extractor = $extractor ?? new Extractor();
+		$base_url  = home_url();
+		$site_host = (string) wp_parse_url( $base_url, PHP_URL_HOST );
+
+		foreach ( $extractor->synced_patterns_in( $content ) as $pattern_id => $pattern_content ) {
+			foreach ( $extractor->extract_links( $pattern_content, $base_url, $site_host ) as $link ) {
+				if ( $raw_url === $link['raw'] ) {
+					return (int) $pattern_id;
+				}
+			}
+		}
+		return 0;
+	}
+
+	/**
 	 * Recursively replace a URL string inside a block tree.
 	 *
 	 * @param array<int,array<string,mixed>> $blocks  Parsed blocks.
