@@ -105,7 +105,7 @@ class Links_Table extends \WP_List_Table {
 		$filters = array(
 			'state'     => isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter.
 			'link_type' => isset( $_GET['link_type'] ) ? sanitize_key( wp_unslash( $_GET['link_type'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list filter.
-			'search'    => isset( $_REQUEST['s'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['s'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list search.
+			'search'    => isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list search.
 			'per_page'  => $per_page,
 			'offset'    => ( $paged - 1 ) * $per_page,
 		);

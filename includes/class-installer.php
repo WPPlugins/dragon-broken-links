@@ -126,12 +126,11 @@ class Installer {
 	public static function install(): bool {
 		global $wpdb;
 
-		if ( ! function_exists( 'dbDelta' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		}
-
 		for ( $attempt = 0; $attempt < 2; $attempt++ ) {
 			foreach ( self::schema_sql( $wpdb->prefix, $wpdb->get_charset_collate() ) as $sql ) {
+				if ( ! function_exists( 'dbDelta' ) ) {
+					require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+				}
 				dbDelta( $sql );
 			}
 			if ( self::tables_exist() ) {

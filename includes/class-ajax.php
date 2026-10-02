@@ -35,23 +35,23 @@ class Ajax {
 	}
 
 	/**
-	 * Verify nonce + capability, or send a JSON error and stop.
+	 * Refuse the request with a 403 JSON error and stop.
 	 */
-	private function guard(): void {
-		check_ajax_referer( self::NONCE, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-broken-links' ) ), 403 );
-		}
+	private function deny(): void {
+		wp_send_json_error( array( 'message' => __( 'Permission denied.', 'dragon-broken-links' ) ), 403 );
 	}
 
 	/**
 	 * Run one scan tick and return progress.
 	 */
 	public function scan_tick(): void {
-		$this->guard();
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->deny();
+		}
 
 		$scanner = new Scanner();
-		if ( ! empty( $_POST['start'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in guard().
+		if ( isset( $_POST['start'] ) && ! empty( sanitize_text_field( wp_unslash( $_POST['start'] ) ) ) ) {
 			$scanner->begin();
 		}
 
@@ -94,9 +94,12 @@ class Ajax {
 	 * Re-check a single URL now.
 	 */
 	public function recheck(): void {
-		$this->guard();
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->deny();
+		}
 
-		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0;
 		$store  = new Url_Store();
 		$row    = $store->get_url( $url_id );
 		if ( null === $row ) {
@@ -119,10 +122,13 @@ class Ajax {
 	 * Edit (replace) a link URL in its post.
 	 */
 	public function edit(): void {
-		$this->guard();
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->deny();
+		}
 
-		$occurrence_id = isset( $_POST['occurrence_id'] ) ? absint( wp_unslash( $_POST['occurrence_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
-		$new_url       = isset( $_POST['new_url'] ) ? esc_url_raw( wp_unslash( $_POST['new_url'] ), array( 'http', 'https' ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$occurrence_id = isset( $_POST['occurrence_id'] ) ? absint( wp_unslash( $_POST['occurrence_id'] ) ) : 0;
+		$new_url       = isset( $_POST['new_url'] ) && is_string( $_POST['new_url'] ) ? esc_url_raw( wp_unslash( $_POST['new_url'] ), array( 'http', 'https' ) ) : '';
 
 		// esc_url_raw keeps single quotes; a URL written into a single-quoted href
 		// could otherwise break out of the attribute. Percent-encode it.
@@ -157,9 +163,12 @@ class Ajax {
 	 * Remove (unlink) a link in its post.
 	 */
 	public function remove(): void {
-		$this->guard();
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->deny();
+		}
 
-		$occurrence_id = isset( $_POST['occurrence_id'] ) ? absint( wp_unslash( $_POST['occurrence_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$occurrence_id = isset( $_POST['occurrence_id'] ) ? absint( wp_unslash( $_POST['occurrence_id'] ) ) : 0;
 		$occurrence    = ( new Url_Store() )->get_occurrence( $occurrence_id );
 		if ( null === $occurrence ) {
 			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
@@ -252,9 +261,12 @@ class Ajax {
 	 * Dismiss (ignore) a URL.
 	 */
 	public function dismiss(): void {
-		$this->guard();
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->deny();
+		}
 
-		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0;
 		$store  = new Url_Store();
 		if ( null === $store->get_url( $url_id ) ) {
 			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
@@ -268,9 +280,12 @@ class Ajax {
 	 * Undo a dismissal: the URL returns to the report after its next check.
 	 */
 	public function restore(): void {
-		$this->guard();
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->deny();
+		}
 
-		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0;
 		$store  = new Url_Store();
 		$row    = $store->get_url( $url_id );
 		if ( null === $row ) {
@@ -286,14 +301,17 @@ class Ajax {
 	 * Create a redirect for a broken internal link (requires Redirect Manager).
 	 */
 	public function create_redirect(): void {
-		$this->guard();
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->deny();
+		}
 
 		if ( ! Redirect_Bridge::available() ) {
 			wp_send_json_error( array( 'message' => __( 'Dragon Redirect Manager is not active.', 'dragon-broken-links' ) ) );
 		}
 
-		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
-		$target = isset( $_POST['target'] ) ? esc_url_raw( wp_unslash( $_POST['target'] ), array( 'http', 'https' ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- Nonce verified in guard().
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0;
+		$target = isset( $_POST['target'] ) && is_string( $_POST['target'] ) ? esc_url_raw( wp_unslash( $_POST['target'] ), array( 'http', 'https' ) ) : '';
 
 		if ( '' === $target ) {
 			wp_send_json_error( array( 'message' => __( 'Enter a valid destination URL.', 'dragon-broken-links' ) ), 400 );
