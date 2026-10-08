@@ -26,6 +26,10 @@ $dragonbrokenlinks_filters = array(
 	<h1 class="dragon-title"><span class="dragon-mark" aria-hidden="true"></span><?php esc_html_e( 'Dragon Broken Links', 'dragon-broken-links' ); ?></h1>
 	<p class="dragon-sub"><?php esc_html_e( 'Local link checking - unlimited, no cloud, no credits.', 'dragon-broken-links' ); ?></p>
 
+	<?php if ( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON ) : ?>
+		<div class="notice notice-info inline"><p><?php esc_html_e( 'WP-Cron is turned off on this site (DISABLE_WP_CRON), so links are re-checked in the background only if your server runs wp-cron.php on a schedule. If it does not, click "Scan now" from time to time: a dead link is confirmed as broken after repeated failed checks a few hours apart.', 'dragon-broken-links' ); ?></p></div>
+	<?php endif; ?>
+
 	<nav class="nav-tab-wrapper">
 		<a href="<?php echo esc_url( $dragonbrokenlinks_base ); ?>" class="nav-tab nav-tab-active"><?php esc_html_e( 'Report', 'dragon-broken-links' ); ?></a>
 		<a href="<?php echo esc_url( $dragonbrokenlinks_base . '&tab=settings' ); ?>" class="nav-tab"><?php esc_html_e( 'Settings', 'dragon-broken-links' ); ?></a>

@@ -3,7 +3,7 @@
  * Plugin Name: Dragon Broken Links
  * Plugin URI: https://dragoncore.ltd/plugins/dragon-broken-links
  * Description: Find and fix broken internal, external and image links from your own server - no cloud, no credits, no monthly limits.
- * Version: 1.1.12
+ * Version: 1.1.13
  * Requires at least: 6.2
  * Requires PHP: 8.0
  * Author: Dragon Core
@@ -20,7 +20,7 @@ namespace DragonBrokenLinks;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'DRAGONBROKENLINKS_VERSION', '1.1.12' );
+define( 'DRAGONBROKENLINKS_VERSION', '1.1.13' );
 define( 'DRAGONBROKENLINKS_PLUGIN_FILE', __FILE__ );
 define( 'DRAGONBROKENLINKS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DRAGONBROKENLINKS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -41,11 +41,33 @@ function dragonbrokenlinks_activate(): void {
 register_activation_hook( __FILE__, __NAMESPACE__ . '\dragonbrokenlinks_activate' );
 
 /**
- * Deactivation: clear the recheck cron.
+ * Deactivation: clear the recheck cron. A network deactivation clears it on
+ * every site (left to uninstall on large networks, where a loop over every
+ * site would be too slow for one request).
+ *
+ * @param bool $network_wide Whether the plugin is being network-deactivated.
  */
-function dragonbrokenlinks_deactivate(): void {
-	wp_clear_scheduled_hook( 'dragonbrokenlinks_recheck' );
-	delete_option( 'dragonbrokenlinks_tick_lock' );
+function dragonbrokenlinks_deactivate( $network_wide = false ): void {
+	$clear = static function (): void {
+		wp_clear_scheduled_hook( 'dragonbrokenlinks_recheck' );
+		wp_clear_scheduled_hook( 'dragonbrokenlinks_backlog' );
+		delete_option( 'dragonbrokenlinks_tick_lock' );
+	};
+
+	if ( $network_wide && is_multisite() && ! wp_is_large_network() ) {
+		foreach ( get_sites(
+			array(
+				'fields' => 'ids',
+				'number' => 0,
+			)
+		) as $site_id ) {
+			switch_to_blog( (int) $site_id );
+			$clear();
+			restore_current_blog();
+		}
+		return;
+	}
+	$clear();
 }
 register_deactivation_hook( __FILE__, __NAMESPACE__ . '\dragonbrokenlinks_deactivate' );
 

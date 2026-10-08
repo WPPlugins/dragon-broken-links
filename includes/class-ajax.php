@@ -151,6 +151,7 @@ class Ajax {
 		$fixer = new Fixer();
 		$ok    = $fixer->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
 		if ( ! $ok ) {
+			$this->send_builder_error( $fixer, $post_id );
 			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			$this->send_elsewhere_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been edited in the post.', 'dragon-broken-links' ) ) );
@@ -182,12 +183,43 @@ class Ajax {
 		$fixer = new Fixer();
 		$ok    = $fixer->remove_link( $post_id, (string) $occurrence['raw_url'] );
 		if ( ! $ok ) {
+			$this->send_builder_error( $fixer, $post_id );
 			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			$this->send_elsewhere_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been removed from the post.', 'dragon-broken-links' ) ) );
 		}
 
 		wp_send_json_success( array( 'message' => __( 'Link removed.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * When a fix was refused because a page builder renders the post from its
+	 * own copy of the content, say so and point to the builder. Returns
+	 * without sending for ordinary posts.
+	 *
+	 * @param Fixer $fixer   Fixer.
+	 * @param int   $post_id Post the link was found in.
+	 */
+	private function send_builder_error( Fixer $fixer, int $post_id ): void {
+		$builder = $fixer->page_builder( $post_id );
+		if ( '' === $builder ) {
+			return;
+		}
+
+		$data     = array(
+			'message' => sprintf(
+				/* translators: %1$s, %2$s: page builder name, e.g. Elementor. */
+				__( 'This page is built with %1$s, which keeps its own copy of the content, so the link cannot be changed from here. Edit it in %2$s; the report updates on the next scan.', 'dragon-broken-links' ),
+				$builder,
+				$builder
+			),
+		);
+		$edit_url = $fixer->builder_edit_url( $post_id, $builder );
+		if ( '' !== $edit_url && current_user_can( 'edit_post', $post_id ) ) {
+			$data['edit_url'] = $edit_url;
+			$data['open']     = 'post';
+		}
+		wp_send_json_error( $data );
 	}
 
 	/**

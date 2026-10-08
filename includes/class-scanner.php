@@ -44,6 +44,17 @@ class Scanner {
 	const PER_HOST_LIMIT = 3;
 
 	/**
+	 * Windows of due URLs one batch may read: after the first, each leaves out
+	 * the hosts that already reached their cap.
+	 */
+	const WINDOW_ROUNDS = 4;
+
+	/**
+	 * Most capped hosts a later window leaves out (keeps the query small).
+	 */
+	const MAX_SKIPPED_HOSTS = 50;
+
+	/**
 	 * Option used as an atomic lock so two drains (Scan now, cron, WP-CLI) never
 	 * check the same batch at once.
 	 */
@@ -369,38 +380,59 @@ class Scanner {
 	/**
 	 * Check a batch of due URLs, capping per-host requests for politeness.
 	 *
-	 * @param int $limit Max URLs to check.
+	 * When a host reaches its cap and the window was full, the next window
+	 * leaves that host out, so a backlog on one host does not hold up the
+	 * links behind it.
+	 *
+	 * @param int        $limit    Max URLs to check.
+	 * @param float|null $deadline Wall-clock time (microtime) to stop starting checks.
 	 * @return array{checked:int}
 	 */
 	public function check_batch( int $limit = self::CHECK_LIMIT, ?float $deadline = null ): array {
-		$due      = $this->store->due_urls( $limit * 3 );
+		$window   = $limit * 3;
 		$per_host = array();
+		$full     = array();
+		$seen     = array();
 		$checked  = 0;
 
-		foreach ( $due as $row ) {
-			if ( $checked >= $limit ) {
-				break;
-			}
-			// Stop before starting another (potentially slow) URL check once the
-			// caller's wall-clock budget is spent, so a batch of dead hosts can't
-			// hold the cron worker for minutes. The remaining URLs stay due.
-			if ( null !== $deadline && microtime( true ) >= $deadline ) {
-				break;
-			}
-			// Internal links and images are resolved in the database, never
-			// fetched, so the per-host politeness cap only applies to rows that
-			// cause an HTTP request.
-			$host = self::is_local_check( $row ) ? null : (string) wp_parse_url( (string) $row['url'], PHP_URL_HOST );
-			if ( null !== $host && isset( $per_host[ $host ] ) && $per_host[ $host ] >= self::PER_HOST_LIMIT ) {
-				continue; // Leave it due; a later batch will take it.
+		for ( $round = 0; $round < self::WINDOW_ROUNDS; $round++ ) {
+			$due = $this->store->due_urls( $window, array_keys( $full ) );
+
+			foreach ( $due as $row ) {
+				if ( $checked >= $limit ) {
+					break;
+				}
+				// Stop before starting another (potentially slow) URL check once the
+				// caller's wall-clock budget is spent, so a batch of dead hosts can't
+				// hold the cron worker for minutes. The remaining URLs stay due.
+				if ( null !== $deadline && microtime( true ) >= $deadline ) {
+					break 2;
+				}
+				$id = (int) ( $row['id'] ?? 0 );
+				if ( isset( $seen[ $id ] ) ) {
+					continue;
+				}
+				// Internal links and images are resolved in the database, never
+				// fetched, so the per-host politeness cap only applies to rows that
+				// cause an HTTP request.
+				$host = self::is_local_check( $row ) ? null : (string) wp_parse_url( (string) $row['url'], PHP_URL_HOST );
+				if ( null !== $host && isset( $per_host[ $host ] ) && $per_host[ $host ] >= self::PER_HOST_LIMIT ) {
+					$full[ $host ] = true;
+					continue; // Leave it due; a later batch will take it.
+				}
+
+				$seen[ $id ] = true;
+				update_option( self::LOCK_OPTION, time(), false ); // Heartbeat: this tick is alive.
+				$this->checker->check_url_row( $row );
+				if ( null !== $host ) {
+					$per_host[ $host ] = ( $per_host[ $host ] ?? 0 ) + 1;
+				}
+				++$checked;
 			}
 
-			update_option( self::LOCK_OPTION, time(), false ); // Heartbeat: this tick is alive.
-			$this->checker->check_url_row( $row );
-			if ( null !== $host ) {
-				$per_host[ $host ] = ( $per_host[ $host ] ?? 0 ) + 1;
+			if ( $checked >= $limit || count( $due ) < $window || empty( $full ) || count( $full ) > self::MAX_SKIPPED_HOSTS ) {
+				break;
 			}
-			++$checked;
 		}
 
 		return array( 'checked' => $checked );
@@ -464,9 +496,9 @@ class Scanner {
 				set_transient( self::SCANNING_FLAG, 1, HOUR_IN_SECONDS ); // Refreshed every tick so a long scan keeps one session.
 			}
 
-			$extract = $this->extract_batch();
-			$this->drain_reextract_queue( 25 );
-			$this->check_batch( self::CHECK_LIMIT, $deadline );
+			$extract     = $this->extract_batch();
+			$reextracted = $this->drain_reextract_queue( 25 );
+			$batch       = $this->check_batch( self::CHECK_LIMIT, $deadline );
 
 			$progress = $this->progress();
 			$done     = $extract['done'] && 0 === $progress['due'] && empty( get_option( self::REEXTRACT_OPTION, array() ) ) && empty( get_option( self::REEXTRACT_PATTERNS_OPTION, array() ) );
@@ -481,7 +513,8 @@ class Scanner {
 				do_action( 'dragonbrokenlinks_scan_finished', $progress );
 			}
 
-			$progress['done'] = $done;
+			$progress['done']   = $done;
+			$progress['worked'] = $extract['processed'] > 0 || $reextracted > 0 || $batch['checked'] > 0;
 			return $progress;
 		} finally {
 			$this->release_lock();

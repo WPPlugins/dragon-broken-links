@@ -400,22 +400,37 @@ class Url_Store {
 	 * first, excluding dismissed/excluded. NULLs sort first in MySQL, so the
 	 * plain ORDER BY keeps the next_check_at index usable.
 	 *
-	 * @param int $limit Max rows.
+	 * Hosts in $exclude_hosts are left out, so a scan whose oldest due rows
+	 * all belong to one busy host can still reach the rows behind them. Stored
+	 * URLs are normalized (lower-case host, no user info, no fragment), so a
+	 * host is matched by its URL prefix followed by a path, port or query, or
+	 * by the whole URL when nothing follows it.
+	 *
+	 * @param int           $limit         Max rows.
+	 * @param array<string> $exclude_hosts Hosts to leave out.
 	 * @return array<int,array<string,mixed>>
 	 */
-	public function due_urls( int $limit ): array {
+	public function due_urls( int $limit, array $exclude_hosts = array() ): array {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table read.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT * FROM %i WHERE ( next_check_at IS NULL OR next_check_at <= %s ) AND state NOT IN ( 'dismissed', 'excluded' ) ORDER BY next_check_at ASC LIMIT %d",
-				$this->urls(),
-				current_time( 'mysql', true ),
-				$limit
-			),
-			ARRAY_A
-		);
+		$where = '( next_check_at IS NULL OR next_check_at <= %s ) AND state NOT IN ( \'dismissed\', \'excluded\' )';
+		$args  = array( $this->urls(), current_time( 'mysql', true ) );
+		foreach ( $exclude_hosts as $host ) {
+			$host = strtolower( (string) $host );
+			$like = $wpdb->esc_like( $host );
+			foreach ( array( 'http://', 'https://' ) as $scheme ) {
+				// What can follow the host: a path, a port, a query, or nothing.
+				$where .= ' AND url NOT LIKE %s AND url NOT LIKE %s AND url NOT LIKE %s AND url <> %s';
+				$args[] = $scheme . $like . '/%';
+				$args[] = $scheme . $like . ':%';
+				$args[] = $scheme . $like . '?%';
+				$args[] = $scheme . $host;
+			}
+		}
+		$args[] = $limit;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table read; $where holds only fixed SQL and placeholders, every value goes through prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where} ORDER BY next_check_at ASC LIMIT %d", ...$args ), ARRAY_A );
 
 		return $rows ? $rows : array();
 	}

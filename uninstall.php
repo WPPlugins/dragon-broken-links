@@ -16,6 +16,11 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 $dragonbrokenlinks_uninstall_site = static function (): void {
 	global $wpdb;
 
+	// The recheck events go whether or not the data is kept: they have nothing
+	// left to run once the plugin is gone.
+	wp_clear_scheduled_hook( 'dragonbrokenlinks_recheck' );
+	wp_clear_scheduled_hook( 'dragonbrokenlinks_backlog' );
+
 	// Only a value that says yes counts: the words false, no and off are truthy strings.
 	$opt_in = get_option( 'dragonbrokenlinks_delete_data_on_uninstall' );
 	if ( is_string( $opt_in ) ) {
@@ -54,10 +59,9 @@ $dragonbrokenlinks_uninstall_site = static function (): void {
 		delete_option( $option );
 	}
 
-	// Clear the transients and the recheck cron.
+	// Clear the transients.
 	delete_transient( 'dragonbrokenlinks_scanning' );
 	delete_transient( 'dragonbrokenlinks_import_notice' );
-	wp_clear_scheduled_hook( 'dragonbrokenlinks_recheck' );
 };
 
 if ( is_multisite() ) {

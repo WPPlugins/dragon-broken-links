@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dragon Broken Links 1.1.12\n"
+"Project-Id-Version: Dragon Broken Links 1.1.13\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-broken-links\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-02T16:05:30+00:00\n"
+"POT-Creation-Date: 2026-10-08T06:08:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dragon-broken-links\n"
@@ -47,19 +47,19 @@ msgid "Needs attention"
 msgstr ""
 
 #: admin/views/report.php:19
-#: admin/views/report.php:90
+#: admin/views/report.php:94
 #: includes/class-links-table.php:202
 msgid "Broken"
 msgstr ""
 
 #: admin/views/report.php:20
-#: admin/views/report.php:91
+#: admin/views/report.php:95
 #: includes/class-links-table.php:204
 msgid "Suspected"
 msgstr ""
 
 #: admin/views/report.php:21
-#: admin/views/report.php:92
+#: admin/views/report.php:96
 #: includes/class-links-table.php:203
 msgid "Needs review"
 msgstr ""
@@ -74,62 +74,66 @@ msgid "Local link checking - unlimited, no cloud, no credits."
 msgstr ""
 
 #: admin/views/report.php:30
+msgid "WP-Cron is turned off on this site (DISABLE_WP_CRON), so links are re-checked in the background only if your server runs wp-cron.php on a schedule. If it does not, click \"Scan now\" from time to time: a dead link is confirmed as broken after repeated failed checks a few hours apart."
+msgstr ""
+
+#: admin/views/report.php:34
 #: admin/views/settings.php:25
 msgid "Report"
 msgstr ""
 
-#: admin/views/report.php:31
+#: admin/views/report.php:35
 #: admin/views/settings.php:26
 msgid "Settings"
 msgstr ""
 
-#: admin/views/report.php:41
+#: admin/views/report.php:45
 msgid "Scan now"
 msgstr ""
 
 #. translators: 1: broken-links phrase, 2: needs-review phrase, 3: scanned-posts phrase.
-#: admin/views/report.php:52
+#: admin/views/report.php:56
 msgid "%1$s · %2$s · %3$s"
 msgstr ""
 
 #. translators: %s: number of broken links.
-#: admin/views/report.php:55
+#: admin/views/report.php:59
 msgid "%s broken"
 msgid_plural "%s broken"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of links needing review.
-#: admin/views/report.php:60
+#: admin/views/report.php:64
 msgid "%s needs review"
 msgid_plural "%s need review"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: posts scanned, 2: total posts.
-#: admin/views/report.php:65
+#: admin/views/report.php:69
 msgid "scanned %1$s of %2$s post"
 msgid_plural "scanned %1$s of %2$s posts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/views/report.php:86
+#: admin/views/report.php:90
 msgid "Search URLs"
 msgstr ""
 
-#: admin/views/report.php:89
+#: admin/views/report.php:93
 msgid "Status key"
 msgstr ""
 
-#: admin/views/report.php:90
+#: admin/views/report.php:94
 msgid "404, 410 or no such domain - confirmed on three separate checks"
 msgstr ""
 
-#: admin/views/report.php:91
+#: admin/views/report.php:95
 msgid "failed once - re-checked before it counts"
 msgstr ""
 
-#: admin/views/report.php:92
+#: admin/views/report.php:96
 msgid "403, 429, timeout or server error - often bot-blocking; dismiss it if it works"
 msgstr ""
 
@@ -283,10 +287,10 @@ msgstr[1] ""
 
 #: includes/class-ajax.php:106
 #: includes/class-ajax.php:143
-#: includes/class-ajax.php:174
-#: includes/class-ajax.php:272
-#: includes/class-ajax.php:292
-#: includes/class-ajax.php:322
+#: includes/class-ajax.php:175
+#: includes/class-ajax.php:304
+#: includes/class-ajax.php:324
+#: includes/class-ajax.php:354
 msgid "Link not found."
 msgstr ""
 
@@ -295,72 +299,77 @@ msgid "Enter a valid http or https URL."
 msgstr ""
 
 #: includes/class-ajax.php:148
-#: includes/class-ajax.php:179
+#: includes/class-ajax.php:180
 msgid "You cannot edit that post."
 msgstr ""
 
-#: includes/class-ajax.php:156
+#: includes/class-ajax.php:157
 msgid "Nothing was changed - the link may already have been edited in the post."
 msgstr ""
 
-#: includes/class-ajax.php:159
+#: includes/class-ajax.php:160
 msgid "Link updated."
 msgstr ""
 
-#: includes/class-ajax.php:187
+#: includes/class-ajax.php:189
 msgid "Nothing was changed - the link may already have been removed from the post."
 msgstr ""
 
-#: includes/class-ajax.php:190
+#: includes/class-ajax.php:192
 msgid "Link removed."
 msgstr ""
 
-#. translators: %s: synced pattern title.
+#. translators: %1$s, %2$s: page builder name, e.g. Elementor.
 #: includes/class-ajax.php:212
+msgid "This page is built with %1$s, which keeps its own copy of the content, so the link cannot be changed from here. Edit it in %2$s; the report updates on the next scan."
+msgstr ""
+
+#. translators: %s: synced pattern title.
+#: includes/class-ajax.php:244
 msgid "This link is inside the synced pattern \"%s\", so it cannot be changed from this post. Edit the pattern to fix it everywhere the pattern is used."
 msgstr ""
 
-#: includes/class-ajax.php:242
+#: includes/class-ajax.php:274
 msgid "Nothing was changed - this link is no longer in the post, so the report is out of date. Click \"Scan now\" to refresh it."
 msgstr ""
 
-#: includes/class-ajax.php:251
+#: includes/class-ajax.php:283
 msgid "This link is not in the post content. It was found in another part of the post, such as a custom field or a comment, which cannot be changed from here. Fix it in place, where it is stored."
 msgstr ""
 
-#: includes/class-ajax.php:276
+#: includes/class-ajax.php:308
 msgid "Link dismissed everywhere it appears."
 msgstr ""
 
-#: includes/class-ajax.php:297
+#: includes/class-ajax.php:329
 msgid "Link restored and re-checked."
 msgstr ""
 
-#: includes/class-ajax.php:310
+#: includes/class-ajax.php:342
 msgid "Dragon Redirect Manager is not active."
 msgstr ""
 
-#: includes/class-ajax.php:317
+#: includes/class-ajax.php:349
 msgid "Enter a valid destination URL."
 msgstr ""
 
-#: includes/class-ajax.php:328
+#: includes/class-ajax.php:360
 msgid "Only internal links can be redirected."
 msgstr ""
 
-#: includes/class-ajax.php:336
+#: includes/class-ajax.php:368
 msgid "Only links with their own path (like /old-page/) can be redirected - this one is a query-string link."
 msgstr ""
 
-#: includes/class-ajax.php:341
+#: includes/class-ajax.php:373
 msgid "Could not create the redirect."
 msgstr ""
 
-#: includes/class-ajax.php:347
+#: includes/class-ajax.php:379
 msgid "Redirect created."
 msgstr ""
 
-#: includes/class-cron.php:56
+#: includes/class-cron.php:72
 msgid "Every 15 minutes (Dragon Broken Links)"
 msgstr ""
 

@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.12
+Stable tag: 1.1.13
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,11 +122,11 @@ Yes. If Broken Link Checker's data is still in your database, **Settings → Imp
 
 = My scan does not seem to run on its own. =
 
-Background scanning uses WP-Cron, which only runs when your site gets traffic. On a quiet site, click **Scan now**, or run `wp dragon-broken-links scan` from WP-CLI.
+Background scanning uses WP-Cron, which only runs when your site gets traffic. On a quiet site, click **Scan now**, or run `wp dragon-broken-links scan` from WP-CLI. If WP-Cron is turned off on your site, the report says so: background checks then run only when your server calls wp-cron.php on a schedule.
 
 = Does editing a link change my content safely? =
 
-Yes. Fixes are applied through the block parser, updating both the block data and the rendered HTML together, so the editor never reports invalid content. Classic (non-block) content is handled too, and every fix creates a revision you can restore from.
+Yes. Fixes are applied through the block parser, updating both the block data and the rendered HTML together, so the editor never reports invalid content. Classic (non-block) content is handled too, and on posts and pages every fix creates a revision you can restore from (some post types, such as WooCommerce products, keep no revisions). Removing a link from a button keeps the button and its text. Pages built with Elementor, Beaver Builder or Bricks keep their own copy of the content, so their links are fixed in the builder; the report says so and offers to open the page.
 
 = Does it work on multisite? =
 
@@ -141,6 +141,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 5. Settings: which post types are scanned, how often links are re-checked, the request timeout and the data-retention opt-in; a Broken Link Checker import appears here when that plugin's data is present.
 
 == Upgrade Notice ==
+
+= 1.1.13 =
+Fixes for Elementor pages, button links and phone links, and a faster first scan on sites with many links to one website.
 
 = 1.1.12 =
 Security checks now run inside every report action. The report and fixes work as before.
@@ -183,6 +186,15 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.1.13 =
+* Fixed: Edit URL and Remove link no longer report success on pages built with Elementor, Beaver Builder or Bricks, where the change could not reach the live page. The report now says to fix the link in the builder and opens the builder for you.
+* Fixed: removing the link from a button keeps the button and its text instead of making the button disappear.
+* Fixed: short phone, SMS and fax numbers (such as tel:911) are no longer reported as broken pages. Rows already reported for them clear on the next scan.
+* Faster scanning when many links point to one website: links to other websites are no longer held up behind them, and background checks continue every couple of minutes until the queue is clear, still checking each website politely.
+* On sites with WP-Cron turned off, the report explains that background re-checks need a server cron job.
+* Uninstall removes the plugin's scheduled checks on every site, and so does network deactivation (on very large networks, uninstall does it).
+* The FAQ no longer promises a revision for post types that keep none, such as WooCommerce products.
 
 = 1.1.12 =
 * Every report action (scan, re-check, edit, unlink, dismiss, restore, create redirect) checks its security token and your permission itself.

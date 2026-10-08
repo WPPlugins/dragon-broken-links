@@ -43,9 +43,10 @@ class Url_Tools {
 			return null;
 		}
 
-		// Reject uncheckable schemes.
-		$scheme = strtolower( (string) wp_parse_url( $raw, PHP_URL_SCHEME ) );
-		if ( '' !== $scheme && in_array( $scheme, self::UNCHECKABLE_SCHEMES, true ) ) {
+		// Reject uncheckable schemes. The scheme is read as RFC 3986 defines it,
+		// not with wp_parse_url(), which reads "tel:911" as host "tel", port 911.
+		$scheme = preg_match( '#^([a-z][a-z0-9+.\-]*):#i', $raw, $m ) ? strtolower( $m[1] ) : '';
+		if ( '' !== $scheme && ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
 			return null;
 		}
 

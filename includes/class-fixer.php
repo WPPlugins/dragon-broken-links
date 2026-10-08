@@ -46,7 +46,7 @@ class Fixer {
 		$this->regex_failed = false;
 
 		$post = get_post( $post_id );
-		if ( ! $post instanceof \WP_Post ) {
+		if ( ! $post instanceof \WP_Post || '' !== $this->page_builder( $post_id ) ) {
 			return false;
 		}
 
@@ -80,7 +80,7 @@ class Fixer {
 		$this->regex_failed = false;
 
 		$post = get_post( $post_id );
-		if ( ! $post instanceof \WP_Post ) {
+		if ( ! $post instanceof \WP_Post || '' !== $this->page_builder( $post_id ) ) {
 			return false;
 		}
 
@@ -97,6 +97,70 @@ class Fixer {
 		}
 		$this->after_fix( $post_id, $old_url, 'remove' );
 		return true;
+	}
+
+	/**
+	 * The page builder that renders a post from its own stored copy of the
+	 * content, or '' when the post content is what visitors see. A fix written
+	 * to post_content would not reach such a page, and the builder's next save
+	 * would put the old link back. Once the builder is deactivated its pages
+	 * render from post_content again, so they are fixed as usual.
+	 *
+	 * @param int $post_id Post id.
+	 * @return string Builder name, or ''.
+	 */
+	public function page_builder( int $post_id ): string {
+		if ( $this->builder_active( 'ELEMENTOR_VERSION' ) && 'builder' === get_post_meta( $post_id, '_elementor_edit_mode', true ) ) {
+			return 'Elementor';
+		}
+		if ( $this->builder_active( 'FL_BUILDER_VERSION' ) && ! empty( get_post_meta( $post_id, '_fl_builder_enabled', true ) ) ) {
+			return 'Beaver Builder';
+		}
+		if ( $this->builder_active( 'BRICKS_VERSION' ) && 'bricks' === get_post_meta( $post_id, '_bricks_editor_mode', true ) ) {
+			return 'Bricks';
+		}
+		return '';
+	}
+
+	/**
+	 * Where to edit a page in its builder: the same addresses the builders
+	 * link to themselves.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $builder Builder name from page_builder().
+	 * @return string URL, or '' when there is none.
+	 */
+	public function builder_edit_url( int $post_id, string $builder ): string {
+		if ( 'Elementor' === $builder ) {
+			return add_query_arg(
+				array(
+					'post'   => $post_id,
+					'action' => 'elementor',
+				),
+				admin_url( 'post.php' )
+			);
+		}
+		$permalink = get_permalink( $post_id );
+		if ( ! is_string( $permalink ) || '' === $permalink ) {
+			return '';
+		}
+		if ( 'Beaver Builder' === $builder ) {
+			return add_query_arg( 'fl_builder', '', $permalink );
+		}
+		if ( 'Bricks' === $builder ) {
+			return add_query_arg( 'bricks', 'run', $permalink );
+		}
+		return '';
+	}
+
+	/**
+	 * Whether a page builder is running, by the version constant it defines.
+	 *
+	 * @param string $constant Version constant name.
+	 * @return bool
+	 */
+	protected function builder_active( string $constant ): bool {
+		return defined( $constant );
 	}
 
 	/**
@@ -304,13 +368,14 @@ class Fixer {
 	 * flagging the failure if PCRE gives up (a null result would otherwise
 	 * serialize as an empty block and the post would lose that content).
 	 *
-	 * @param string $pattern Anchor pattern.
-	 * @param string $subject Subject HTML.
-	 * @param int    $count   Counter (by reference).
+	 * @param string $pattern     Anchor pattern.
+	 * @param string $subject     Subject HTML.
+	 * @param int    $count       Counter (by reference).
+	 * @param string $replacement What a match becomes (the link text by default).
 	 * @return string
 	 */
-	private function unlink_html( string $pattern, string $subject, int &$count ): string {
-		$result = preg_replace( $pattern, '$2', $subject, -1, $n );
+	private function unlink_html( string $pattern, string $subject, int &$count, string $replacement = '$2' ): string {
+		$result = preg_replace( $pattern, $replacement, $subject, -1, $n );
 		if ( ! is_string( $result ) ) {
 			$this->regex_failed = true;
 			return $subject;
@@ -337,21 +402,30 @@ class Fixer {
 		$attrs   = '(?:[^>"\']|"[^"]*"|\'[^\']*\')*?';
 		$pattern = '#<(?i:a)(?=[\s/>])' . $attrs . '(?<![\w:.-])(?i:href)=(["\'])(?:' . implode( '|', $forms ) . ')\1' . $attrs . '>(.*?)</(?i:a)>#s';
 
+		// A button block renders nothing without its <a> tag, so a button keeps
+		// the tag (and its text) and loses only the href - the same markup the
+		// editor saves for a button with no link.
+		$button_pattern = '#(<(?i:a)(?=[\s/>])' . $attrs . ')\s+(?i:href)=(["\'])(?:' . implode( '|', $forms ) . ')\2#s';
+
 		foreach ( $blocks as &$block ) {
 			if ( ! empty( $block['innerBlocks'] ) ) {
 				$block['innerBlocks'] = $this->unlink_in_blocks( $block['innerBlocks'], $old, $count );
 			}
 
+			$is_button   = 'core/button' === ( $block['blockName'] ?? null );
+			$block_regex = $is_button ? $button_pattern : $pattern;
+			$replacement = $is_button ? '$1' : '$2';
+
 			$matched = 0;
 			if ( isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ) {
-				$block['innerHTML'] = $this->unlink_html( $pattern, $block['innerHTML'], $matched );
+				$block['innerHTML'] = $this->unlink_html( $block_regex, $block['innerHTML'], $matched, $replacement );
 			}
 
 			if ( ! empty( $block['innerContent'] ) && is_array( $block['innerContent'] ) ) {
 				foreach ( $block['innerContent'] as &$chunk ) {
 					if ( is_string( $chunk ) ) {
 						$unused = 0;
-						$chunk  = $this->unlink_html( $pattern, $chunk, $unused );
+						$chunk  = $this->unlink_html( $block_regex, $chunk, $unused, $replacement );
 					}
 				}
 				unset( $chunk );
