@@ -68,6 +68,44 @@
 			runScan( $btn, $status );
 		} );
 
+		// --- Bulk tools ---
+		var bulkCfg = window.dragonBrokenLinksBulk || {};
+
+		function bulk( data, $button, $status ) {
+			data.nonce = bulkCfg.nonce;
+			$button.prop( 'disabled', true );
+			$status.text( i18n.working );
+			$.post( cfg.ajaxUrl, data )
+				.done( function ( res ) {
+					$status.text( ( res && res.data && res.data.message ) || i18n.genericErr );
+				} )
+				.fail( function ( xhr ) {
+					var res = xhr && xhr.responseJSON;
+					$status.text( ( res && res.data && res.data.message ) || i18n.genericErr );
+				} )
+				.always( function () {
+					$button.prop( 'disabled', false );
+				} );
+		}
+
+		$( '#dragonbrokenlinks-domain-replace' ).on( 'click', function () {
+			var $button = $( this );
+			var $status = $( '#dragonbrokenlinks-replace-status' );
+			var from    = String( $( '#dragonbrokenlinks-from-domain' ).val() || '' ).trim();
+			var to      = String( $( '#dragonbrokenlinks-to-domain' ).val() || '' ).trim();
+			if ( ! from || ! to ) {
+				$status.text( i18n.needDomains );
+				return;
+			}
+			if ( ! window.confirm( i18n.confirmDomain ) ) { return; }
+			bulk( { action: 'dragonbrokenlinks_domain_replace', from_domain: from, to_domain: to }, $button, $status );
+		} );
+
+		$( '#dragonbrokenlinks-dismiss-warnings' ).on( 'click', function () {
+			if ( ! window.confirm( i18n.confirmBulkDis ) ) { return; }
+			bulk( { action: 'dragonbrokenlinks_bulk_dismiss', state: 'warning' }, $( this ), $( '#dragonbrokenlinks-dismiss-status' ) );
+		} );
+
 		// --- Row actions ---
 		$( document ).on( 'click', '[data-dragonbrokenlinks-action]', function ( e ) {
 			e.preventDefault();

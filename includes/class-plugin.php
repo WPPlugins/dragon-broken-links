@@ -37,6 +37,18 @@ final class Plugin {
 	}
 
 	/**
+	 * Whether the Dragon Broken Links Pro add-on is active. Its main file
+	 * defines DBLP_VERSION when WordPress includes it, before plugins_loaded,
+	 * while its classes load only on plugins_loaded at priority 20, after this
+	 * plugin boots; either sign counts.
+	 *
+	 * @return bool
+	 */
+	public static function pro_addon_active(): bool {
+		return defined( 'DBLP_VERSION' ) || class_exists( '\\DragonBrokenLinksPro\\Plugin', false );
+	}
+
+	/**
 	 * Require the feature classes. Grows as features are added.
 	 */
 	private function load_dependencies(): void {
@@ -52,13 +64,18 @@ final class Plugin {
 		require_once $dir . 'class-redirect-bridge.php';
 		require_once $dir . 'class-settings.php';
 		require_once $dir . 'class-review-prompt.php';
-		require_once $dir . 'class-pro-pointer.php';
+		require_once $dir . 'class-labels.php';
+		require_once $dir . 'class-scheduled-scan.php';
+		require_once $dir . 'class-alerts.php';
+		require_once $dir . 'class-deep-scan.php';
 
 		if ( is_admin() ) {
 			require_once $dir . 'class-links-table.php';
 			require_once $dir . 'class-admin.php';
 			require_once $dir . 'class-ajax.php';
 			require_once $dir . 'class-importer.php';
+			require_once $dir . 'class-bulk.php';
+			require_once $dir . 'class-export.php';
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
@@ -74,12 +91,22 @@ final class Plugin {
 		( new Scanner() )->init_hooks();
 		( new Cron() )->init_hooks();
 		( new Review_Prompt() )->init_hooks();
-		( new Pro_Pointer() )->init_hooks();
+
+		// An active Pro add-on runs its own copies of these features; starting
+		// both would send every alert twice and read extra content twice.
+		if ( ! self::pro_addon_active() ) {
+			( new Alerts() )->init_hooks();
+			( new Deep_Scan() )->init_hooks();
+		}
 
 		if ( is_admin() ) {
 			( new Admin() )->init_hooks();
 			( new Ajax() )->init_hooks();
 			( new Importer() )->init_hooks();
+			if ( ! self::pro_addon_active() ) {
+				( new Bulk() )->init_hooks();
+				( new Export() )->init_hooks();
+			}
 		}
 
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {

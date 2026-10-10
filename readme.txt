@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.1.13
+Stable tag: 1.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,7 @@ Most broken-link plugins either meter the free version to a few hundred links a 
 * **Links, images, embeds and media** in every published post, page, product and custom post type - including inside reusable (synced) patterns, wherever they sit in the layout - with no link limit. Narrow the list of post types under Settings if you want to.
 * **Internal links without touching your site** - resolved against your database: links to deleted, trashed, unpublished or renamed content, and images missing from your uploads folder, are flagged instantly with no requests to your own server.
 * **External links politely** - one request per unique URL no matter how many posts use it, a few at a time, never more than a handful to the same site in one go.
+* **Custom fields and comments, if you want them** - tick *Custom fields* or *Approved comments* under Settings to also check web addresses in public custom fields and links in approved comments. Both are off by default because each adds a database query for every post read. A post is read again when one of its comments is approved, edited or removed.
 
 = No false alarms =
 
@@ -39,6 +40,17 @@ Most broken-link plugins either meter the free version to a few hundred links a 
 * **Scan now** with live progress, plus a background re-check every 15 minutes that works through every link on the cadence you choose - daily, weekly, monthly or never (a very large site, or slow hosts, can take longer).
 * **WP-CLI**: `wp dragon-broken-links scan`, `list` and `recheck` for large or headless sites.
 
+= Bulk tools =
+
+* **Replace a domain** across every broken, suspected and needs-review link at once - for a site that moved, or a linked site that changed its address. Only the domain changes; the rest of each link stays as written, and on posts and pages each change creates a revision you can restore. Links it cannot change (in custom fields, comments, synced patterns, posts you cannot edit, or pages built with Elementor, Beaver Builder or Bricks) are counted, and page-builder pages are named so you can fix them in the builder.
+* **Dismiss all needs-review links** in one click.
+* **Export to CSV**: the broken and needs-review links, one row for each place a link is used, with status, type and post.
+
+= Alerts and scheduled scans =
+
+* **Email alerts** (off until you switch them on): when a scan finds links that have newly become broken, one email lists them. It goes to the site admin email, or to the addresses you enter. No email is sent when nothing new broke.
+* **Scheduled full re-scan**: every post is read again in the background, weekly by default (or daily, or off), so links that reach a post without it being saved - imports, custom fields, changes made outside the editor - are found too.
+
 = Secure by design =
 
 External checks refuse to reach private, internal, link-local, cloud-metadata and reserved addresses, re-validate every redirect hop, pin the connection to the address that was validated, and never read more than the first few kilobytes of a response.
@@ -47,20 +59,9 @@ External checks refuse to reach private, internal, link-local, cloud-metadata an
 
 If [Dragon Redirect Manager](https://dragoncore.ltd/plugins/dragon-redirect-manager) is active, a broken internal link gets a one-click **Create redirect** action, so you can point the old address somewhere sensible without leaving the report.
 
-= What the free version includes =
+= Free and unlimited =
 
-Everything above is free, fully functional and unlimited - no link cap, no cloud account, no upsell nags.
-
-= Dragon Broken Links Pro =
-
-[Dragon Broken Links Pro](https://dragoncore.ltd/plugins/dragon-broken-links-pro) is an optional annual add-on that adds:
-
-* Email and signed-webhook alerts (Slack-compatible) on newly broken links.
-* Bulk fixing and site-wide domain find-and-replace.
-* Scheduled monitoring with history and CSV export.
-* Scanning of links held in custom fields and comments.
-
-Nothing in this plugin is locked or limited without it.
+Everything above is free and unlimited - no link cap, no cloud account, no credits.
 
 = Multisite =
 
@@ -71,6 +72,8 @@ Works per site. Each site has its own report, settings and background re-check; 
 This plugin makes no connection to Dragon Core or any third-party checking service, and sends no data about your site anywhere.
 
 To test an external link it sends an HTTP HEAD request (then a GET, if HEAD is refused) to that URL from your own server, once per unique URL, with the User-Agent `Mozilla/5.0 (compatible; DragonBrokenLinks/<version>; +https://dragoncore.ltd/plugins/dragon-broken-links)`. The linked site therefore sees a normal request for that page coming from your server's IP address; nothing about your site, its content or its users is included. Internal links are checked against your database and are never requested. Requests to private, loopback, link-local and reserved addresses are refused.
+
+If you switch on email alerts, the alert email is sent with WordPress's own mail function (`wp_mail()`) to the addresses you enter (or the site admin email), through whatever mail setup your site already uses. It contains your site's name, the broken links and a link to the report. The plugin itself makes no other connection for it.
 
 == Installation ==
 
@@ -106,7 +109,7 @@ Yes - `<img>` sources, plus iframes, video, audio and embeds in your posts and p
 
 = Can I schedule scans? =
 
-Links are re-checked automatically in the background (every 15 minutes, working through every link daily, weekly or monthly - your choice under Settings), and a post is re-scanned whenever you save it. Scheduled full scans with history and CSV export are part of Pro.
+Yes. Links are re-checked automatically in the background (every 15 minutes, working through every link daily, weekly or monthly - your choice under Settings), and a post is re-scanned whenever you save it. On top of that, every post is read again on a schedule - weekly by default, or daily, or off - under **Settings → Full re-scan**.
 
 = Does it scan WooCommerce products and custom post types? =
 
@@ -114,7 +117,19 @@ Yes. Every public post type is scanned by default - posts, pages, WooCommerce pr
 
 = Does it scan comments or custom fields? =
 
-Not on its own: links in comments and custom fields are covered by Dragon Broken Links Pro.
+Yes, if you switch it on: tick **Custom fields** and/or **Approved comments** under **Settings → Also scan**. Links found there are reported with the post they belong to. Edit URL, Remove link and domain replace only change post content, so fix those links where they are stored (the report tells you when a link is in a custom field or comment).
+
+= Can it email me when a link breaks? =
+
+Yes. Tick **Email alerts** under Settings. When a scan finds links that have newly become broken, you get one email listing them, sent to the site admin email or to the addresses you enter. Links that were already broken are not sent again, and no email goes out when nothing new broke. A link that breaks when you re-check it by hand is sent straight away, or with the running scan's email if a scan is in progress. The email uses your site's normal mail setup, so if other WordPress emails reach you, these will too.
+
+= Can I change a domain in all my links at once? =
+
+Yes: **Tools → Broken Links → Bulk tools → Replace a domain** points every broken, suspected and needs-review link on the old domain at the new one. Working links are left alone. Links it cannot change are counted in the result, and pages built with a page builder are named.
+
+= Can I export the report? =
+
+Yes: **Bulk tools → Export findings (CSV)** downloads the broken and needs-review links, one row for each place a link is used.
 
 = I'm coming from Broken Link Checker - can I keep my dismissed links? =
 
@@ -141,6 +156,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 5. Settings: which post types are scanned, how often links are re-checked, the request timeout and the data-retention opt-in; a Broken Link Checker import appears here when that plugin's data is present.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Adds email alerts, a weekly full re-scan (on by default, can be turned off), optional custom field and comment scanning, domain find-and-replace, bulk dismiss and CSV export. Alerts and custom field and comment scanning stay off until you switch them on.
 
 = 1.1.13 =
 Fixes for Elementor pages, button links and phone links, and a faster first scan on sites with many links to one website.
@@ -186,6 +204,13 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.2.0 =
+* New: email alerts. Switch them on under Settings to get one email listing the links that have newly become broken when a scan finishes. They go to the site admin email or to the addresses you enter, and nothing is sent when nothing new broke.
+* New: scheduled full re-scan. Every post is read again in the background, weekly by default (daily or off under Settings), so links added without the post being saved are found. It uses the existing background re-check, a little at a time.
+* New: optional scanning of public custom fields and approved comments (off by default). A post is read again when one of its comments is approved, edited or removed.
+* New: a Bulk tools tab with site-wide domain find-and-replace across broken, suspected and needs-review links (pages built with Elementor, Beaver Builder or Bricks are skipped and named), a button to dismiss every needs-review link, and a CSV export of the findings.
+* The plugin no longer links to Dragon Broken Links Pro: the features above are now built in. If the Pro add-on is installed, deactivate it; the built-in versions stay off while it is active. Its settings are not carried over, so turn on email alerts and custom field or comment scanning under Settings afterwards. Webhook and Slack alerts and the scan history chart are not part of the plugin.
 
 = 1.1.13 =
 * Fixed: Edit URL and Remove link no longer report success on pages built with Elementor, Beaver Builder or Bricks, where the change could not reach the live page. The report now says to fix the link in the builder and opens the builder for you.

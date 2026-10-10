@@ -33,7 +33,81 @@ class Settings {
 		return array(
 			'timeout'          => 10,
 			'recheck_interval' => 'weekly',
+			'full_scan'        => 'weekly',
+			'alerts_enabled'   => 0,
+			'alert_recipients' => '',
+			'scan_meta'        => 0,
+			'scan_comments'    => 0,
 		);
+	}
+
+	/**
+	 * Most addresses one alert digest goes to.
+	 */
+	const MAX_RECIPIENTS = 20;
+
+	/**
+	 * The full re-read cadences a site can choose, keyed by setting value.
+	 *
+	 * @return array<string,int> Seconds per cadence (0 = off).
+	 */
+	public static function full_scan_intervals(): array {
+		return array(
+			'daily'  => DAY_IN_SECONDS,
+			'weekly' => WEEK_IN_SECONDS,
+			'off'    => 0,
+		);
+	}
+
+	/**
+	 * Seconds between full re-reads of every post (0 = off).
+	 *
+	 * @return int
+	 */
+	public static function full_scan_seconds(): int {
+		$map = self::full_scan_intervals();
+		$key = (string) self::get()['full_scan'];
+		return isset( $map[ $key ] ) ? (int) $map[ $key ] : WEEK_IN_SECONDS;
+	}
+
+	/**
+	 * Clean a list of email addresses typed into one field (separated by
+	 * commas, semicolons, spaces or new lines): valid addresses only, each
+	 * once, at most MAX_RECIPIENTS.
+	 *
+	 * @param mixed $raw Field value.
+	 * @return array<int,string>
+	 */
+	public static function parse_recipients( $raw ): array {
+		if ( ! is_string( $raw ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( (array) preg_split( '/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY ) as $part ) {
+			$email = sanitize_email( (string) $part );
+			if ( '' !== $email && is_email( $email ) && ! in_array( strtolower( $email ), array_map( 'strtolower', $out ), true ) ) {
+				$out[] = $email;
+			}
+			if ( count( $out ) >= self::MAX_RECIPIENTS ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Where alert digests go: the saved addresses, or the site admin email
+	 * when none is saved.
+	 *
+	 * @return array<int,string>
+	 */
+	public static function alert_recipients(): array {
+		$saved = self::parse_recipients( (string) self::get()['alert_recipients'] );
+		if ( ! empty( $saved ) ) {
+			return $saved;
+		}
+		$admin = (string) get_option( 'admin_email', '' );
+		return '' !== $admin && is_email( $admin ) ? array( $admin ) : array();
 	}
 
 	/**
@@ -79,7 +153,7 @@ class Settings {
 
 	/**
 	 * A plain-language note on how often links are re-checked, for an interval
-	 * in seconds (Checker::recheck_interval(), so a Pro schedule is reflected).
+	 * in seconds (Checker::recheck_interval(), so a filtered interval is reflected).
 	 *
 	 * @param int $seconds Re-check interval; 0 or the "never" sentinel means off.
 	 * @return string
@@ -207,10 +281,20 @@ class Settings {
 		$submitted  = isset( $input['post_types'] ) ? array_map( 'sanitize_key', (array) $input['post_types'] ) : array();
 		$post_types = array_values( array_intersect( self::available_post_types(), $submitted ) );
 
+		$full_scan = isset( $input['full_scan'] ) && is_scalar( $input['full_scan'] ) ? sanitize_key( (string) $input['full_scan'] ) : 'weekly';
+		if ( ! isset( self::full_scan_intervals()[ $full_scan ] ) ) {
+			$full_scan = 'weekly';
+		}
+
 		$clean = array(
 			'timeout'          => min( 60, max( 3, isset( $input['timeout'] ) ? absint( $input['timeout'] ) : 10 ) ),
 			'recheck_interval' => $cadence,
 			'post_types'       => $post_types,
+			'full_scan'        => $full_scan,
+			'alerts_enabled'   => empty( $input['alerts_enabled'] ) ? 0 : 1,
+			'alert_recipients' => implode( ', ', self::parse_recipients( $input['alert_recipients'] ?? '' ) ),
+			'scan_meta'        => empty( $input['scan_meta'] ) ? 0 : 1,
+			'scan_comments'    => empty( $input['scan_comments'] ) ? 0 : 1,
 		);
 
 		// A shorter cadence has to pull links parked further out (including
@@ -226,6 +310,12 @@ class Settings {
 		if ( self::post_types() !== $post_types ) {
 			delete_option( Scanner::CURSOR_OPTION );
 			( new Url_Store() )->clear_occurrences_outside_post_types( $post_types );
+		}
+
+		// Custom fields or comments switched on or off: every post is read
+		// again so their links are added, or dropped, in the background.
+		if ( (int) $before['scan_meta'] !== $clean['scan_meta'] || (int) $before['scan_comments'] !== $clean['scan_comments'] ) {
+			delete_option( Scanner::CURSOR_OPTION );
 		}
 
 		return $clean;

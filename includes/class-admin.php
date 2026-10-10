@@ -10,7 +10,7 @@ namespace DragonBrokenLinks;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Registers the Tools → Broken Links screen (report + settings tabs), enqueues
+ * Registers the Tools → Broken Links screen (report, settings and bulk tools tabs), enqueues
  * the report assets, and registers the settings.
  */
 class Admin {
@@ -96,13 +96,69 @@ class Admin {
 					'genericErr'     => __( 'Something went wrong. Reload the page and try again.', 'dragon-broken-links' ),
 					'openPattern'    => __( 'Open the pattern in the editor now?', 'dragon-broken-links' ),
 					'openPost'       => __( 'Open the post in the editor now?', 'dragon-broken-links' ),
+					'confirmDomain'  => __( 'Replace this domain in every broken, suspected and needs-review link? On posts and pages, each change creates a revision you can restore.', 'dragon-broken-links' ),
+					'confirmBulkDis' => __( 'Dismiss every needs-review link? You can restore them from the Dismissed view.', 'dragon-broken-links' ),
+					'needDomains'    => __( 'Enter both domains.', 'dragon-broken-links' ),
 				),
 			)
 		);
+
+		if ( class_exists( Bulk::class, false ) ) {
+			wp_localize_script(
+				'dragonbrokenlinks-admin',
+				'dragonBrokenLinksBulk',
+				array( 'nonce' => wp_create_nonce( Bulk::NONCE ) )
+			);
+		}
 	}
 
 	/**
-	 * Render the screen (report or settings tab).
+	 * The screen's tabs: slug => label.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function tabs(): array {
+		$tabs = array(
+			'report'   => __( 'Report', 'dragon-broken-links' ),
+			'settings' => __( 'Settings', 'dragon-broken-links' ),
+		);
+		if ( ! Plugin::pro_addon_active() ) {
+			$tabs['tools'] = __( 'Bulk tools', 'dragon-broken-links' );
+		}
+		return $tabs;
+	}
+
+	/**
+	 * Print the screen's tab bar.
+	 *
+	 * @param string $current Current tab slug.
+	 */
+	public static function render_tabs( string $current ): void {
+		$base = admin_url( 'tools.php?page=dragon-broken-links' );
+		echo '<nav class="nav-tab-wrapper">';
+		foreach ( self::tabs() as $slug => $label ) {
+			$url   = 'report' === $slug ? $base : add_query_arg( 'tab', $slug, $base );
+			$class = 'nav-tab' . ( $slug === $current ? ' nav-tab-active' : '' );
+			echo '<a href="' . esc_url( $url ) . '" class="' . esc_attr( $class ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</nav>';
+	}
+
+	/**
+	 * Ask for the Pro add-on to be deactivated while it is active: its own
+	 * copies keep the built-in features switched off, none of its settings
+	 * are carried over, and its webhook, Slack and history features have no
+	 * built-in counterpart.
+	 */
+	public static function render_pro_addon_notice(): void {
+		if ( ! Plugin::pro_addon_active() ) {
+			return;
+		}
+		echo '<div class="notice notice-warning"><p>' . esc_html__( 'Dragon Broken Links Pro is still active. Scheduled scans, email alerts, custom field and comment scanning, bulk fixes and CSV export are now built into Dragon Broken Links, and stay off while the add-on is active. Deactivate the Pro add-on on the Plugins screen, then turn on email alerts and custom field or comment scanning under Settings if you want them: the add-on\'s settings are not carried over. Webhook and Slack alerts and the scan history chart are not part of Dragon Broken Links.', 'dragon-broken-links' ) . '</p></div>';
+	}
+
+	/**
+	 * Render the screen (report, settings or bulk tools tab).
 	 */
 	public function render(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -113,6 +169,11 @@ class Admin {
 
 		if ( 'settings' === $tab ) {
 			require DRAGONBROKENLINKS_PLUGIN_DIR . 'admin/views/settings.php';
+			return;
+		}
+
+		if ( 'tools' === $tab && isset( self::tabs()['tools'] ) ) {
+			require DRAGONBROKENLINKS_PLUGIN_DIR . 'admin/views/tools.php';
 			return;
 		}
 

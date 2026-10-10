@@ -103,7 +103,9 @@ class Cron {
 	}
 
 	/**
-	 * Cron callback: drain due work within one bounded run.
+	 * Cron callback: start a scheduled full re-read when one is due, drain
+	 * due work within one bounded run, then send alert digests a still-running
+	 * scan has held back for too long.
 	 */
 	public function run(): void {
 		// WP-Cron runs every overdue event in one request, so the quarter-hourly
@@ -117,7 +119,15 @@ class Cron {
 			}
 			return;
 		}
-		self::$ran[ $site ] = $this->drain( new Scanner() );
+		$scanner = new Scanner();
+		$extras  = ! Plugin::pro_addon_active();
+		if ( $extras ) {
+			( new Scheduled_Scan() )->maybe_start( $scanner );
+		}
+		self::$ran[ $site ] = $this->drain( $scanner );
+		if ( $extras ) {
+			( new Alerts() )->flush_if_waiting();
+		}
 	}
 
 	/**

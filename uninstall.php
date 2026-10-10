@@ -51,6 +51,8 @@ $dragonbrokenlinks_uninstall_site = static function (): void {
 		'dragonbrokenlinks_reextract_queue',
 		'dragonbrokenlinks_reextract_patterns',
 		'dragonbrokenlinks_review_prompt',
+		'dragonbrokenlinks_full_scan_last',
+		'dragonbrokenlinks_alert_buffer',
 		'dragonbrokenlinks_pro_pointer',
 		'dragonbrokenlinks_pro_pointer_events',
 		'dragonbrokenlinks_delete_data_on_uninstall',

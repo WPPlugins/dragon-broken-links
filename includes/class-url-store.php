@@ -73,9 +73,14 @@ class Url_Store {
 
 		$url_id = (int) $row['id'];
 
+		$stored = (string) $row['link_type'];
+		if ( $stored === $link_type ) {
+			return $url_id;
+		}
+
 		// A kept row is reclassified against the current site (a moved domain
 		// turns internal links external and back) and checked again soon.
-		if ( (string) $row['link_type'] !== $link_type ) {
+		if ( self::is_internal_type( $stored ) !== self::is_internal_type( $link_type ) ) {
 			$this->set_state(
 				$url_id,
 				array(
@@ -83,9 +88,37 @@ class Url_Store {
 					'next_check_at' => $now,
 				)
 			);
+			return $url_id;
+		}
+
+		// The same URL used as a link and as an image is checked the same way
+		// either way, so only its label changes, never its due time. A link
+		// outranks an image, so the label settles whatever order it is read in.
+		if ( self::is_image_type( $stored ) && ! self::is_image_type( $link_type ) ) {
+			$this->set_state( $url_id, array( 'link_type' => $link_type ) );
 		}
 
 		return $url_id;
+	}
+
+	/**
+	 * Whether a link type is checked against the database (internal).
+	 *
+	 * @param string $link_type Link type.
+	 * @return bool
+	 */
+	private static function is_internal_type( string $link_type ): bool {
+		return in_array( $link_type, array( 'internal', 'image_internal' ), true );
+	}
+
+	/**
+	 * Whether a link type is an image or embedded resource.
+	 *
+	 * @param string $link_type Link type.
+	 * @return bool
+	 */
+	private static function is_image_type( string $link_type ): bool {
+		return str_starts_with( $link_type, 'image_' );
 	}
 
 	/**
@@ -470,7 +503,7 @@ class Url_Store {
 		$sql = 'SELECT o.id AS occurrence_id, o.post_id, o.anchor_text, o.raw_url, u.id AS url_id, u.url, u.link_type, u.state, u.http_status, u.reason, u.final_url, u.last_checked_at, p.post_title '
 			. 'FROM %i o JOIN %i u ON u.id = o.url_id JOIN %i p ON p.ID = o.post_id '
 			. 'WHERE ' . $where
-			. ' ORDER BY u.state ASC, o.post_id ASC LIMIT %d OFFSET %d';
+			. ' ORDER BY u.state ASC, o.post_id ASC, o.id ASC LIMIT %d OFFSET %d';
 
 		$ordered = array_merge( array( $this->occurrences(), $this->urls(), $wpdb->posts ), $params, array( $per_page, $offset ) );
 

@@ -59,20 +59,7 @@ class Links_Table extends \WP_List_Table {
 	 * @return array<string,string>
 	 */
 	public static function reason_labels(): array {
-		return array(
-			'dns_fail'           => __( 'Domain not found', 'dragon-broken-links' ),
-			'connect_fail'       => __( 'Could not connect', 'dragon-broken-links' ),
-			'timeout'            => __( 'Timed out', 'dragon-broken-links' ),
-			'blocked'            => __( 'Private address, not checked', 'dragon-broken-links' ),
-			'unsupported_host'   => __( 'IPv6-only or international domain, not checked', 'dragon-broken-links' ),
-			'too_many_redirects' => __( 'Redirect loop', 'dragon-broken-links' ),
-			'target_missing'     => __( 'Page is trashed, draft or deleted', 'dragon-broken-links' ),
-			'not_found'          => __( 'No page with this address', 'dragon-broken-links' ),
-			'file_missing'       => __( 'File missing from uploads', 'dragon-broken-links' ),
-			'excluded'           => __( 'Excluded by a rule', 'dragon-broken-links' ),
-			'redirected'         => __( 'Redirected', 'dragon-broken-links' ),
-			'unknown'            => __( 'No response', 'dragon-broken-links' ),
-		);
+		return Labels::reasons();
 	}
 
 	/**
@@ -82,16 +69,7 @@ class Links_Table extends \WP_List_Table {
 	 * @return string
 	 */
 	public static function reason_label( array $item ): string {
-		$reason = (string) ( $item['reason'] ?? '' );
-		$status = (int) ( $item['http_status'] ?? 0 );
-		if ( $status > 0 ) {
-			$desc = get_status_header_desc( $status );
-			return '' !== $desc ? $status . ' ' . $desc : (string) $status;
-		}
-		if ( '' === $reason ) {
-			return '';
-		}
-		return self::reason_labels()[ $reason ] ?? $reason;
+		return Labels::reason( $item );
 	}
 
 	/**
@@ -197,16 +175,8 @@ class Links_Table extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_status( $item ): string {
-		$state  = (string) $item['state'];
-		$labels = array(
-			'broken'    => __( 'Broken', 'dragon-broken-links' ),
-			'warning'   => __( 'Needs review', 'dragon-broken-links' ),
-			'suspected' => __( 'Suspected', 'dragon-broken-links' ),
-			'dismissed' => __( 'Dismissed', 'dragon-broken-links' ),
-			'pending'   => __( 'Not checked yet', 'dragon-broken-links' ),
-			'ok'        => __( 'OK', 'dragon-broken-links' ),
-		);
-		$label  = $labels[ $state ] ?? __( 'Unknown', 'dragon-broken-links' );
+		$state = (string) $item['state'];
+		$label = Labels::states()[ $state ] ?? __( 'Unknown', 'dragon-broken-links' );
 
 		$badge  = '<span class="dragon-pill dragon-pill--' . esc_attr( $state ) . '">' . esc_html( $label ) . '</span>';
 		$reason = self::reason_label( $item );
@@ -223,13 +193,7 @@ class Links_Table extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_type( $item ): string {
-		$labels = array(
-			'internal'       => __( 'Internal link', 'dragon-broken-links' ),
-			'external'       => __( 'External link', 'dragon-broken-links' ),
-			'image_internal' => __( 'Internal image', 'dragon-broken-links' ),
-			'image_external' => __( 'External image', 'dragon-broken-links' ),
-		);
-		return esc_html( $labels[ (string) $item['link_type'] ] ?? (string) $item['link_type'] );
+		return esc_html( Labels::types()[ (string) $item['link_type'] ] ?? (string) $item['link_type'] );
 	}
 
 	/**

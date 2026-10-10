@@ -56,7 +56,7 @@ class Checker {
 		);
 
 		/**
-		 * Filter the check policy. Pro uses this to tune sensitivity.
+		 * Filter the check policy (the request timeout setting uses it).
 		 *
 		 * @param array<string,int> $defaults Policy values.
 		 */
@@ -71,7 +71,7 @@ class Checker {
 	public static function recheck_interval(): int {
 		$policy = self::policy();
 		/**
-		 * Filter the recheck interval. Pro exposes scheduling control here.
+		 * Filter the recheck interval (the re-check cadence setting uses it).
 		 *
 		 * @param int $seconds Interval.
 		 */
@@ -87,7 +87,7 @@ class Checker {
 	private static function should_check( string $url ): bool {
 		/**
 		 * Filter whether a URL should be checked at all. Returning false excludes
-		 * it (Pro / advanced users use this for allowlists and ignore rules).
+		 * it (for allowlists and ignore rules).
 		 *
 		 * @param bool   $check Whether to check.
 		 * @param string $url   The URL.

@@ -7,7 +7,6 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$dragonbrokenlinks_base       = admin_url( 'tools.php?page=dragon-broken-links' );
 $dragonbrokenlinks_settings   = \DragonBrokenLinks\Settings::get();
 $dragonbrokenlinks_post_types = \DragonBrokenLinks\Settings::available_post_types();
 $dragonbrokenlinks_selected   = \DragonBrokenLinks\Settings::post_types();
@@ -17,14 +16,18 @@ $dragonbrokenlinks_cadences   = array(
 	'monthly' => __( 'Monthly', 'dragon-broken-links' ),
 	'off'     => __( 'Never (only when a post is saved or on Scan now)', 'dragon-broken-links' ),
 );
+$dragonbrokenlinks_full_scans = array(
+	'daily'  => __( 'Daily', 'dragon-broken-links' ),
+	'weekly' => __( 'Weekly', 'dragon-broken-links' ),
+	'off'    => __( 'Off (posts are read when saved or on Scan now)', 'dragon-broken-links' ),
+);
 ?>
 <div class="wrap dragon-ui dragonbrokenlinks-wrap">
 	<h1 class="dragon-title"><span class="dragon-mark" aria-hidden="true"></span><?php esc_html_e( 'Dragon Broken Links', 'dragon-broken-links' ); ?></h1>
 
-	<nav class="nav-tab-wrapper">
-		<a href="<?php echo esc_url( $dragonbrokenlinks_base ); ?>" class="nav-tab"><?php esc_html_e( 'Report', 'dragon-broken-links' ); ?></a>
-		<a href="<?php echo esc_url( $dragonbrokenlinks_base . '&tab=settings' ); ?>" class="nav-tab nav-tab-active"><?php esc_html_e( 'Settings', 'dragon-broken-links' ); ?></a>
-	</nav>
+	<?php \DragonBrokenLinks\Admin::render_pro_addon_notice(); ?>
+
+	<?php \DragonBrokenLinks\Admin::render_tabs( 'settings' ); ?>
 
 	<?php $dragonbrokenlinks_import_notice = get_transient( 'dragonbrokenlinks_import_notice' ); ?>
 	<?php if ( $dragonbrokenlinks_import_notice ) : ?>
@@ -70,6 +73,48 @@ $dragonbrokenlinks_cadences   = array(
 				</td>
 			</tr>
 			<tr>
+				<th scope="row"><?php esc_html_e( 'Also scan', 'dragon-broken-links' ); ?></th>
+				<td>
+					<fieldset>
+						<legend class="screen-reader-text"><?php esc_html_e( 'Other places to look for links', 'dragon-broken-links' ); ?></legend>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[scan_meta]" value="1" <?php checked( ! empty( $dragonbrokenlinks_settings['scan_meta'] ) ); ?> />
+							<?php esc_html_e( 'Custom fields', 'dragon-broken-links' ); ?>
+						</label><br />
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[scan_comments]" value="1" <?php checked( ! empty( $dragonbrokenlinks_settings['scan_comments'] ) ); ?> />
+							<?php esc_html_e( 'Approved comments', 'dragon-broken-links' ); ?>
+						</label>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'Off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Edit URL, Remove link and domain replace only change post content, so fix these links where they are stored.', 'dragon-broken-links' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="dragonbrokenlinks-full-scan"><?php esc_html_e( 'Full re-scan', 'dragon-broken-links' ); ?></label></th>
+				<td>
+					<select id="dragonbrokenlinks-full-scan" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[full_scan]">
+						<?php foreach ( $dragonbrokenlinks_full_scans as $dragonbrokenlinks_value => $dragonbrokenlinks_label ) : ?>
+							<option value="<?php echo esc_attr( $dragonbrokenlinks_value ); ?>" <?php selected( $dragonbrokenlinks_settings['full_scan'], $dragonbrokenlinks_value ); ?>><?php echo esc_html( $dragonbrokenlinks_label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<p class="description"><?php esc_html_e( 'Reads every post again in the background, so links that arrive without the post being saved (imports, custom fields, changes made outside the editor) are found. The background re-check above does the reading, a little at a time.', 'dragon-broken-links' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Email alerts', 'dragon-broken-links' ); ?></th>
+				<td>
+					<label>
+						<input type="checkbox" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[alerts_enabled]" value="1" <?php checked( ! empty( $dragonbrokenlinks_settings['alerts_enabled'] ) ); ?> />
+						<?php esc_html_e( 'Email a list of newly broken links when a scan finishes', 'dragon-broken-links' ); ?>
+					</label>
+					<p>
+						<label for="dragonbrokenlinks-alert-recipients"><?php esc_html_e( 'Send to', 'dragon-broken-links' ); ?></label><br />
+						<input type="text" id="dragonbrokenlinks-alert-recipients" class="regular-text" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[alert_recipients]" value="<?php echo esc_attr( (string) $dragonbrokenlinks_settings['alert_recipients'] ); ?>" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>" />
+					</p>
+					<p class="description"><?php esc_html_e( 'One or more email addresses, separated by commas. Left empty, the site admin email shown in the box is used. Only links that have newly become broken are sent; no email goes out when nothing new broke. A link that breaks when you re-check or restore it by hand is sent straight away, or with the email of the scan in progress if one is running.', 'dragon-broken-links' ); ?></p>
+				</td>
+			</tr>
+			<tr>
 				<th scope="row"><?php esc_html_e( 'Delete all data on uninstall', 'dragon-broken-links' ); ?></th>
 				<td>
 					<label>
@@ -94,11 +139,4 @@ $dragonbrokenlinks_cadences   = array(
 		</div>
 	<?php endif; ?>
 
-	<?php if ( ! \DragonBrokenLinks\Pro_Pointer::pro_active() ) : ?>
-	<div class="dragonbrokenlinks-pro card">
-		<h2><?php esc_html_e( 'Dragon Broken Links Pro', 'dragon-broken-links' ); ?></h2>
-		<p><?php esc_html_e( 'Adds email/Slack alerts on new broken links, bulk fixing and site-wide domain find-and-replace, scheduled full scans with history and CSV export, and scanning of links held in custom fields and comments.', 'dragon-broken-links' ); ?></p>
-		<p><a class="button button-secondary" href="https://dragoncore.ltd/plugins/dragon-broken-links-pro?utm_source=plugin&amp;utm_medium=card&amp;utm_campaign=dragon-broken-links" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Learn more', 'dragon-broken-links' ); ?></a></p>
-	</div>
-	<?php endif; ?>
 </div>

@@ -226,7 +226,7 @@ class Extractor {
 	private function scan_sources( \WP_Post $post ): array {
 		/**
 		 * Filter which content sources are scanned for a post. Free scans the
-		 * rendered content; Pro adds custom fields and comments.
+		 * rendered content; add-ons can add their own source keys.
 		 *
 		 * @param array<int,string> $sources Source keys.
 		 * @param \WP_Post          $post    The post.
@@ -273,7 +273,7 @@ class Extractor {
 		}
 
 		/**
-		 * Filter the HTML scanned for a post. Pro appends other sources here -
+		 * Filter the HTML scanned for a post. The deep scan appends other sources here -
 		 * custom fields, comments and the like - so their links are found on both
 		 * the save and the batch-scan paths.
 		 *
