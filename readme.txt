@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,7 +71,7 @@ Works per site. Each site has its own report, settings and background re-check; 
 
 This plugin makes no connection to Dragon Core or any third-party checking service, and sends no data about your site anywhere.
 
-To test an external link it sends an HTTP HEAD request (then a GET, if HEAD is refused) to that URL from your own server, once per unique URL, with the User-Agent `Mozilla/5.0 (compatible; DragonBrokenLinks/<version>; +https://dragoncore.ltd/plugins/dragon-broken-links)`. The linked site therefore sees a normal request for that page coming from your server's IP address; nothing about your site, its content or its users is included. Internal links are checked against your database and are never requested. Requests to private, loopback, link-local and reserved addresses are refused.
+To test an external link it sends an HTTP HEAD request (then a GET, if HEAD is refused) to that URL from your own server, once per unique URL, with the User-Agent `Mozilla/5.0 (compatible; DragonBrokenLinks/<version>; +https://dragoncore.ltd/plugins/dragon-broken-links)`. The linked site therefore sees a normal request for that page coming from your server's IP address; nothing about your site, its content or its users is included. Internal links are checked against your database and are never requested, with one exception: a Media Library file that another plugin (an offload or CDN plugin) serves from a different address is requested at that address, the same way as an external link. Requests to private, loopback, link-local and reserved addresses are refused.
 
 If you switch on email alerts, the alert email is sent with WordPress's own mail function (`wp_mail()`) to the addresses you enter (or the site admin email), through whatever mail setup your site already uses. It contains your site's name, the broken links and a link to the report. The plugin itself makes no other connection for it.
 
@@ -157,6 +157,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.2.1 =
+Working links to PDFs and other files are no longer reported as broken when the file sits beside WordPress with a space in its name, at the site root of a WordPress installed in its own folder, or in the Media Library but served from a CDN or cloud storage.
+
 = 1.2.0 =
 Adds email alerts, a weekly full re-scan (on by default, can be turned off), optional custom field and comment scanning, domain find-and-replace, bulk dismiss and CSV export. Alerts and custom field and comment scanning stay off until you switch them on.
 
@@ -204,6 +207,9 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.2.1 =
+* Fixed: working links to PDFs and other files were reported as broken in three cases: a file beside WordPress whose name has a space or other encoded character (such as /downloads/Info%20Blatt.pdf), a file at the site root when WordPress is installed in its own folder, and a Media Library file that a plugin (such as an offload or CDN plugin) serves from another address instead of this server. That file is now checked at the address visitors get, so it still shows as broken if it is missing there too. Links already reported clear on their next re-check.
 
 = 1.2.0 =
 * New: email alerts. Switch them on under Settings to get one email listing the links that have newly become broken when a scan finishes. They go to the site admin email or to the addresses you enter, and nothing is sent when nothing new broke.

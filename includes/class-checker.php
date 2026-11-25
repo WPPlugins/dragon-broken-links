@@ -16,7 +16,8 @@ defined( 'ABSPATH' ) || exit;
  * Internal links are resolved through the database - never fetched over HTTP,
  * which would be a loopback request that deadlocks single-worker hosts and
  * false-404s on drafts. External links go through the throttled, SSRF-safe
- * Http_Probe.
+ * Http_Probe, as does a Media Library file that a plugin serves from another
+ * host (see offloaded_verdict()).
  */
 class Checker {
 
@@ -155,7 +156,7 @@ class Checker {
 			$fields = array(
 				'state'           => $result['state'],
 				'reason'          => $result['reason'],
-				'http_status'     => null,
+				'http_status'     => isset( $result['http_status'] ) ? (int) $result['http_status'] : null,
 				'retry_count'     => 0,
 				'last_checked_at' => current_time( 'mysql', true ),
 				'next_check_at'   => $this->future( self::recheck_interval() ),
@@ -360,7 +361,65 @@ class Checker {
 			return self::verdict( 'ok' );
 		}
 
-		return self::verdict( 'broken', 'file_missing' );
+		return $this->offloaded_verdict( $url, $relative, $baseurl ) ?? self::verdict( 'broken', 'file_missing' );
+	}
+
+	/**
+	 * Verdict for an uploads URL whose file is not on this server but whose
+	 * Media Library item WordPress now serves from another host (an offload or
+	 * CDN plugin moved the file and rewrites its links when the page is shown).
+	 * The file is then requested at that address, through the same guarded
+	 * probe as any external link, so a file that is gone there too, or a pull
+	 * CDN that fetches from this server, still reads as missing.
+	 *
+	 * @param string $url      Normalized internal uploads URL.
+	 * @param string $relative Decoded path below the uploads folder.
+	 * @param string $baseurl  Uploads base URL.
+	 * @return array{state:string,reason:?string}|null Null when the URL is not
+	 *                                                  such a library item.
+	 */
+	private function offloaded_verdict( string $url, string $relative, string $baseurl ): ?array {
+		if ( ! function_exists( 'attachment_url_to_postid' ) || ! function_exists( 'wp_get_attachment_url' ) ) {
+			return null;
+		}
+		$attachment_id = (int) attachment_url_to_postid( (string) strtok( $url, '?' ) );
+		// Core matches the stored file name with the database's case- and
+		// accent-insensitive collation; only the exact file counts.
+		if ( $attachment_id <= 0 || (string) get_post_meta( $attachment_id, '_wp_attached_file', true ) !== $relative ) {
+			return null;
+		}
+		$public = wp_get_attachment_url( $attachment_id );
+		if ( ! is_string( $public ) || '' === $public ) {
+			return null;
+		}
+		$host = static fn( string $u ): string => (string) preg_replace( '/^www\./', '', strtolower( (string) wp_parse_url( $u, PHP_URL_HOST ) ) );
+		if ( '' === $host( $public ) || $host( $public ) === $host( $baseurl ) || $host( $public ) === $host( $url ) ) {
+			return null;
+		}
+
+		$probe  = $this->probe_public( $public );
+		$status = $probe['status'] ?? null;
+		if ( is_int( $status ) && $status >= 200 && $status < 300 ) {
+			return self::verdict( 'ok' );
+		}
+		if ( is_int( $status ) && in_array( $status, array( 404, 410 ), true ) ) {
+			return self::verdict( 'broken', 'file_missing' );
+		}
+		// An unreachable or refusing host is not proof the file is gone: needs review.
+		$error  = (string) ( $probe['error'] ?? 'unknown' );
+		$reason = is_int( $status ) ? 'http_' . $status : ( in_array( $error, array( 'dns', 'connect' ), true ) ? $error . '_fail' : $error );
+		return self::verdict( 'warning', $reason ) + ( is_int( $status ) ? array( 'http_status' => $status ) : array() );
+	}
+
+	/**
+	 * Request a Media Library file at the address WordPress serves it from.
+	 *
+	 * @param string $url Public file URL.
+	 * @return array{status:?int,final_url:?string,error:?string}
+	 */
+	protected function probe_public( string $url ): array {
+		$policy = self::policy();
+		return ( new Http_Probe() )->probe( $url, (int) $policy['timeout'], (int) $policy['max_redirects'] );
 	}
 
 	/**
@@ -422,11 +481,54 @@ class Checker {
 		if ( in_array( $first, array( 'wp-admin', 'wp-content', 'wp-includes', 'wp-json', 'wp-login.php', 'xmlrpc.php', 'wp-cron.php', 'feed', 'comments', 'embed' ), true ) ) {
 			return true;
 		}
-		if ( str_contains( $request, '..' ) ) {
+		// The web server serves a path with %2F or %5C in it as a literal name
+		// (or refuses it), never as a subfolder, so such a path is read as written.
+		$decoded = preg_match( '/%(2f|5c)/i', $request ) ? $request : rawurldecode( $request );
+		if ( str_contains( $decoded, '..' ) || str_contains( $decoded, "\0" ) ) {
 			return false;
 		}
-		$candidate = wp_normalize_path( ABSPATH . $request );
-		return file_exists( $candidate );
+		$root = self::site_root( (string) ABSPATH, (string) home_url(), (string) site_url() );
+		foreach ( array_unique( array( $request, $decoded ) ) as $relative ) {
+			if ( file_exists( wp_normalize_path( $root . $relative ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The folder that serves the home URL. It is the WordPress folder unless
+	 * WordPress lives in its own subfolder (site URL https://example.com/wp,
+	 * home https://example.com), in which case files linked from the site
+	 * root sit one or more folders above it. Mirrors get_home_path() without
+	 * relying on the current request's script path, which cron and WP-CLI do
+	 * not have.
+	 *
+	 * @param string $abspath WordPress folder, with a trailing slash.
+	 * @param string $home    Home URL.
+	 * @param string $siteurl Site URL.
+	 * @return string Folder with a trailing slash.
+	 */
+	public static function site_root( string $abspath, string $home, string $siteurl ): string {
+		$abspath = rtrim( wp_normalize_path( $abspath ), '/' ) . '/';
+		$host    = static fn( string $u ): string => strtolower( (string) wp_parse_url( $u, PHP_URL_HOST ) );
+		if ( $host( $home ) !== $host( $siteurl ) ) {
+			return $abspath;
+		}
+		$home_path = trim( (string) wp_parse_url( $home, PHP_URL_PATH ), '/' );
+		$site_path = trim( (string) wp_parse_url( $siteurl, PHP_URL_PATH ), '/' );
+		if ( $site_path === $home_path ) {
+			return $abspath;
+		}
+		$prefix = '' === $home_path ? '' : $home_path . '/';
+		if ( '' !== $prefix && ! str_starts_with( $site_path, $prefix ) ) {
+			return $abspath;
+		}
+		$below = substr( $site_path, strlen( $prefix ) );
+		if ( '' === $below || ! str_ends_with( rtrim( $abspath, '/' ), '/' . $below ) ) {
+			return $abspath;
+		}
+		return substr( rtrim( $abspath, '/' ), 0, -strlen( $below ) );
 	}
 
 	/**

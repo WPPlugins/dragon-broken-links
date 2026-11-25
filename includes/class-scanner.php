@@ -412,9 +412,10 @@ class Scanner {
 				if ( isset( $seen[ $id ] ) ) {
 					continue;
 				}
-				// Internal links and images are resolved in the database, never
-				// fetched, so the per-host politeness cap only applies to rows that
-				// cause an HTTP request.
+				// Internal links and images are resolved in the database, so the
+				// per-host politeness cap only applies to external rows. (The one
+				// internal case that makes a request, a Media Library file served
+				// from another host, is bounded by the batch's time budget.)
 				$host = self::is_local_check( $row ) ? null : (string) wp_parse_url( (string) $row['url'], PHP_URL_HOST );
 				if ( null !== $host && isset( $per_host[ $host ] ) && $per_host[ $host ] >= self::PER_HOST_LIMIT ) {
 					$full[ $host ] = true;
