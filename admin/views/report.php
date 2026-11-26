@@ -6,6 +6,7 @@
  * @var \DragonBrokenLinks\Links_Table $dragonbrokenlinks_table    Prepared list table.
  * @var array<string,mixed>            $dragonbrokenlinks_progress Progress snapshot.
  * @var array<string,int>              $dragonbrokenlinks_tab_counts Report rows per state.
+ * @var int                            $dragonbrokenlinks_redirected Rows in the Redirected view.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,11 +16,13 @@ $dragonbrokenlinks_state  = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( 
 $dragonbrokenlinks_counts = isset( $dragonbrokenlinks_tab_counts ) ? (array) $dragonbrokenlinks_tab_counts : array();
 
 $dragonbrokenlinks_filters = array(
-	''          => array( __( 'Needs attention', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) + (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
-	'broken'    => array( __( 'Broken', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) ),
-	'suspected' => array( __( 'Suspected', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['suspected'] ?? 0 ) ),
-	'warning'   => array( __( 'Needs review', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
-	'dismissed' => array( __( 'Dismissed', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['dismissed'] ?? 0 ) ),
+	''           => array( __( 'Needs attention', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) + (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
+	'broken'     => array( __( 'Broken', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) ),
+	'suspected'  => array( __( 'Suspected', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['suspected'] ?? 0 ) ),
+	'warning'    => array( __( 'Needs review', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
+	'redirected' => array( __( 'Redirected', 'dragon-broken-links' ), isset( $dragonbrokenlinks_redirected ) ? (int) $dragonbrokenlinks_redirected : 0 ),
+	'dismissed'  => array( __( 'Dismissed', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['dismissed'] ?? 0 ) ),
+	'excluded'   => array( __( 'Excluded', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['excluded'] ?? 0 ) ),
 );
 ?>
 <div class="wrap dragon-ui dragonbrokenlinks-wrap">
@@ -33,6 +36,8 @@ $dragonbrokenlinks_filters = array(
 	<?php endif; ?>
 
 	<?php \DragonBrokenLinks\Admin::render_tabs( 'report' ); ?>
+
+	<div id="dragonbrokenlinks-notices" class="dragonbrokenlinks-notices"></div>
 
 	<form method="get">
 		<input type="hidden" name="page" value="dragon-broken-links" />
@@ -81,13 +86,17 @@ $dragonbrokenlinks_filters = array(
 					$dragonbrokenlinks_cur = $dragonbrokenlinks_state === $dragonbrokenlinks_key ? ' class="current"' : '';
 					?>
 					<li>
-						<a href="<?php echo esc_url( $dragonbrokenlinks_url ); ?>"<?php echo $dragonbrokenlinks_cur; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>><?php echo esc_html( $dragonbrokenlinks_filter[0] ); ?> <span class="count">(<?php echo esc_html( number_format_i18n( (int) $dragonbrokenlinks_filter[1] ) ); ?>)</span></a>
+						<a href="<?php echo esc_url( $dragonbrokenlinks_url ); ?>" data-dbl-view="<?php echo esc_attr( '' === $dragonbrokenlinks_key ? 'attention' : $dragonbrokenlinks_key ); ?>"<?php echo $dragonbrokenlinks_cur; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>><?php echo esc_html( $dragonbrokenlinks_filter[0] ); ?> <span class="count">(<?php echo esc_html( number_format_i18n( (int) $dragonbrokenlinks_filter[1] ) ); ?>)</span></a>
 					</li>
 				<?php endforeach; ?>
 			</ul>
 
 			<?php $dragonbrokenlinks_table->search_box( esc_html__( 'Search URLs', 'dragon-broken-links' ), 'dragonbrokenlinks' ); ?>
 		</div>
+
+		<?php if ( 'redirected' === $dragonbrokenlinks_state ) : ?>
+			<p class="description dragonbrokenlinks-view-note"><?php esc_html_e( 'These links work, but every redirect on the way is permanent (301 or 308) and ends at a different address. Use final URL points the link straight there, through the same revision-safe edit as Edit URL. Temporary redirects (302, 303, 307) and links through well-known link shorteners are never listed, and neither are moves that only add https, www or a trailing slash; to keep any other link as it is, add it under Do not check these links.', 'dragon-broken-links' ); ?></p>
+		<?php endif; ?>
 
 		<ul class="dragonbrokenlinks-legend" aria-label="<?php esc_attr_e( 'Status key', 'dragon-broken-links' ); ?>">
 			<li><span class="dragon-pill dragon-pill--broken"><?php esc_html_e( 'Broken', 'dragon-broken-links' ); ?></span> <?php esc_html_e( '404, 410 or no such domain - confirmed on three separate checks', 'dragon-broken-links' ); ?></li>

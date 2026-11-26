@@ -62,7 +62,9 @@ class Http_Probe {
 	 * @param string $url       Normalized external URL.
 	 * @param int    $timeout   Request timeout in seconds.
 	 * @param int    $max_hops  Maximum redirect hops.
-	 * @return array{status:?int,final_url:?string,error:?string}
+	 * @return array{status:?int,final_url:?string,error:?string,permanent:bool}
+	 *         `permanent` is true only for a 2xx answer reached through at
+	 *         least one redirect, every one of them a 301 or 308.
 	 */
 	public function probe( string $url, int $timeout = 10, int $max_hops = 5 ): array {
 		// Scheme allowlist: only http/https are checkable.
@@ -71,6 +73,7 @@ class Http_Probe {
 				'status'    => null,
 				'final_url' => null,
 				'error'     => 'blocked',
+				'permanent' => false,
 			);
 		}
 
@@ -89,6 +92,7 @@ class Http_Probe {
 		$method           = 'HEAD';
 		$did_get_fallback = false;
 		$status           = null;
+		$hops             = array();
 		$site_host        = self::strip_www( strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
 
 		for ( $hop = 0; $hop <= $max_hops; $hop++ ) {
@@ -101,6 +105,7 @@ class Http_Probe {
 					'status'    => $status,
 					'final_url' => self::with_fragment( $current, $fragment ),
 					'error'     => 'internal_redirect',
+					'permanent' => false,
 				);
 			}
 
@@ -110,6 +115,7 @@ class Http_Probe {
 					'status'    => null,
 					'final_url' => self::with_fragment( $current, $fragment ),
 					'error'     => $safety, // 'blocked' (private/internal target) or 'dns' (no such host).
+					'permanent' => false,
 				);
 			}
 
@@ -120,6 +126,7 @@ class Http_Probe {
 					'status'    => null,
 					'final_url' => self::with_fragment( $current, $fragment ),
 					'error'     => $this->classify_transport_error( $response->get_error_message() ),
+					'permanent' => false,
 				);
 			}
 
@@ -142,9 +149,11 @@ class Http_Probe {
 						'status'    => $status,
 						'final_url' => self::with_fragment( $current, $fragment ),
 						'error'     => null,
+						'permanent' => false,
 					);
 				}
-				$next = $this->make_absolute( $location, $current );
+				$hops[] = $status;
+				$next   = $this->make_absolute( $location, $current );
 				// A hop that carries its own "#" (even an empty one) sets the
 				// fragment; a hop without any "#" inherits the carried one.
 				$hash_at = strpos( $next, '#' );
@@ -161,6 +170,7 @@ class Http_Probe {
 				'status'    => $status,
 				'final_url' => self::with_fragment( $current, $fragment ),
 				'error'     => null,
+				'permanent' => $status >= 200 && $status < 300 && ! empty( $hops ) && array() === array_diff( $hops, array( 301, 308 ) ),
 			);
 		}
 
@@ -168,6 +178,7 @@ class Http_Probe {
 			'status'    => null,
 			'final_url' => self::with_fragment( $current, $fragment ),
 			'error'     => 'too_many_redirects',
+			'permanent' => false,
 		);
 	}
 

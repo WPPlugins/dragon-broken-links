@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 			<button type="button" class="button button-primary" id="dragonbrokenlinks-domain-replace"><?php esc_html_e( 'Replace across findings', 'dragon-broken-links' ); ?></button>
 			<span class="dragonbrokenlinks-tool-status" id="dragonbrokenlinks-replace-status" aria-live="polite"></span>
 		</p>
-		<p class="description"><?php esc_html_e( 'Links in custom fields, comments and synced patterns, on pages built with Elementor, Beaver Builder or Bricks, and in posts you cannot edit are skipped and counted in the result; page-builder pages are named so you can fix them in the builder.', 'dragon-broken-links' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Links in custom fields, comments, menus and synced patterns, on pages built with Elementor, Beaver Builder or Bricks, and in posts you cannot edit are skipped and counted in the result; page-builder pages are named so you can fix them in the builder.', 'dragon-broken-links' ); ?></p>
 	</div>
 
 	<div class="dragon-card dragonbrokenlinks-tool">

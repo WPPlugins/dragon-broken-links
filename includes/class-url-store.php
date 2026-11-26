@@ -277,13 +277,18 @@ class Url_Store {
 	 * Update a URL row's check state fields.
 	 *
 	 * @param int                  $url_id URL id.
-	 * @param array<string,mixed>  $fields Column => value (state, http_status, final_url, reason, retry_count, last_checked_at, next_check_at).
+	 * @param array<string,mixed>  $fields Column => value (state, http_status, final_url, moved_permanently, reason, retry_count, last_checked_at, next_check_at, link_type).
 	 */
 	public function set_state( int $url_id, array $fields ): void {
 		global $wpdb;
 
 		$allowed = array( 'state', 'http_status', 'final_url', 'reason', 'retry_count', 'last_checked_at', 'next_check_at', 'link_type' );
-		$data    = array_intersect_key( $fields, array_flip( $allowed ) );
+		// A column added by a schema upgrade that has not run yet would make
+		// the whole update fail, so it is written only once the schema is current.
+		if ( Installer::schema_current() ) {
+			$allowed[] = 'moved_permanently';
+		}
+		$data = array_intersect_key( $fields, array_flip( $allowed ) );
 		if ( empty( $data ) ) {
 			return;
 		}
@@ -383,6 +388,48 @@ class Url_Store {
 				$latest
 			)
 		);
+	}
+
+	/**
+	 * A page of URL rows for an exclusion sync, in id order after a given id:
+	 * the excluded ones, or the ones still checked (neither excluded nor
+	 * dismissed).
+	 *
+	 * @param int  $after_id Last id already read.
+	 * @param int  $limit    Max rows.
+	 * @param bool $excluded Read the excluded rows (true) or the checked ones.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public function exclusion_review_rows( int $after_id, int $limit, bool $excluded ): array {
+		global $wpdb;
+
+		$where = $excluded ? "state = 'excluded'" : "state NOT IN ( 'dismissed', 'excluded' )";
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table read; $where is one of two fixed clauses.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE {$where} AND id > %d ORDER BY id ASC LIMIT %d", $this->urls(), $after_id, $limit ), ARRAY_A );
+
+		return $rows ? $rows : array();
+	}
+
+	/**
+	 * Mark URLs excluded by a rule, as a check would (dismissed and already
+	 * excluded rows are left as they are).
+	 *
+	 * @param array<int,int> $url_ids       URL ids.
+	 * @param string         $next_check_at When the exclusion is next reviewed (UTC).
+	 */
+	public function mark_excluded( array $url_ids, string $next_check_at ): void {
+		global $wpdb;
+
+		$url_ids = array_values( array_filter( array_map( 'intval', $url_ids ) ) );
+		if ( empty( $url_ids ) ) {
+			return;
+		}
+		$in = implode( ', ', array_fill( 0, count( $url_ids ), '%d' ) );
+		// The IN() list is all %d placeholders and every value is bound below.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$sql = "UPDATE %i SET state = 'excluded', reason = 'excluded', last_checked_at = %s, next_check_at = %s WHERE state NOT IN ( 'dismissed', 'excluded' ) AND id IN ( {$in} )";
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table bulk update; placeholders built above.
+		$wpdb->query( $wpdb->prepare( $sql, array_merge( array( $this->urls(), current_time( 'mysql', true ), $next_check_at ), $url_ids ) ) );
 	}
 
 	/**
@@ -500,7 +547,7 @@ class Url_Store {
 		$per_page = isset( $filters['per_page'] ) ? max( 1, (int) $filters['per_page'] ) : 50;
 		$offset   = isset( $filters['offset'] ) ? max( 0, (int) $filters['offset'] ) : 0;
 
-		$sql = 'SELECT o.id AS occurrence_id, o.post_id, o.anchor_text, o.raw_url, u.id AS url_id, u.url, u.link_type, u.state, u.http_status, u.reason, u.final_url, u.last_checked_at, p.post_title '
+		$sql = 'SELECT o.id AS occurrence_id, o.post_id, o.anchor_text, o.raw_url, u.id AS url_id, u.url, u.link_type, u.state, u.http_status, u.reason, u.final_url, u.last_checked_at, p.post_title, p.post_type '
 			. 'FROM %i o JOIN %i u ON u.id = o.url_id JOIN %i p ON p.ID = o.post_id '
 			. 'WHERE ' . $where
 			. ' ORDER BY u.state ASC, o.post_id ASC, o.id ASC LIMIT %d OFFSET %d';
@@ -514,9 +561,24 @@ class Url_Store {
 	}
 
 	/**
+	 * The report's Redirected view: working external links and resources
+	 * whose every redirect was permanent and whose final address is worth
+	 * updating to (see Url_Tools::worth_updating()). Nothing until the
+	 * schema that records it is in place.
+	 *
+	 * @return string SQL condition on the urls table aliased u.
+	 */
+	private static function redirected_where(): string {
+		if ( ! Installer::schema_current() ) {
+			return '1 = 0';
+		}
+		return "u.state = 'ok' AND u.moved_permanently = 1 AND u.link_type IN ( 'external', 'image_external' )";
+	}
+
+	/**
 	 * The WHERE clause (with %s placeholders) and its values for a report filter set.
 	 *
-	 * @param array<string,mixed> $filters state, link_type, search.
+	 * @param array<string,mixed> $filters state (a link state, or 'redirected'), link_type, search.
 	 * @return array{0:string,1:array<int,string>}
 	 */
 	private function report_where( array $filters ): array {
@@ -525,7 +587,9 @@ class Url_Store {
 		$where  = array( 'o.dismissed = 0' );
 		$params = array();
 
-		if ( ! empty( $filters['state'] ) ) {
+		if ( 'redirected' === ( $filters['state'] ?? '' ) ) {
+			$where[] = self::redirected_where();
+		} elseif ( ! empty( $filters['state'] ) ) {
 			$where[]  = 'u.state = %s';
 			$params[] = (string) $filters['state'];
 		} else {
@@ -590,6 +654,15 @@ class Url_Store {
 		}
 
 		return $counts;
+	}
+
+	/**
+	 * Count the rows the report's Redirected view lists.
+	 *
+	 * @return int
+	 */
+	public function redirected_count(): int {
+		return $this->report_count( array( 'state' => 'redirected' ) );
 	}
 
 	/**

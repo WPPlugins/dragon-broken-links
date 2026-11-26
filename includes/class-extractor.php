@@ -45,8 +45,19 @@ class Extractor {
 
 		foreach ( $dom->getElementsByTagName( 'a' ) as $anchor ) {
 			$href = $anchor->getAttribute( 'href' );
+			// A navigation or social block whose address is checked in the form
+			// WordPress renders it keeps its own value as the occurrence's raw
+			// URL. Honoured only when that value really renders as this href.
+			$stored = null;
+			if ( $anchor->hasAttribute( self::STORED_ATTR ) ) {
+				$value = $anchor->getAttribute( self::STORED_ATTR );
+				$kind  = 'social' === $anchor->getAttribute( self::KIND_ATTR ) ? 'social' : 'navigation';
+				if ( self::rendered_url( $value, $kind ) === $href ) {
+					$stored = $value;
+				}
+			}
 			// phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Native DOMNode property.
-			$this->collect( $found, $href, false, trim( $anchor->textContent ), $base_url, $site_host );
+			$this->collect( $found, $href, false, trim( $anchor->textContent ), $base_url, $site_host, $stored );
 		}
 
 		foreach ( $dom->getElementsByTagName( 'img' ) as $img ) {
@@ -94,9 +105,125 @@ class Extractor {
 	}
 
 	/**
+	 * Blocks whose link lives only in a block attribute: the block is saved
+	 * without markup and WordPress builds the link when the page is shown.
+	 */
+	const ATTRIBUTE_LINK_BLOCKS = array( 'core/navigation-link', 'core/navigation-submenu', 'core/social-link' );
+
+	/**
+	 * Whether content holds a synced pattern reference or an attribute-only
+	 * link block, so it has to go through the block parser to be read.
+	 *
+	 * @param string $content Content.
+	 * @return bool
+	 */
+	private static function has_block_work( string $content ): bool {
+		foreach ( array( '<!-- wp:block ', '<!-- wp:navigation-link ', '<!-- wp:navigation-submenu ', '<!-- wp:social-link ' ) as $marker ) {
+			if ( str_contains( $content, $marker ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * An anchor standing in for an attribute-only link block (a navigation
+	 * link, submenu or social icon), so the link is read like any other. The
+	 * address checked is the one WordPress renders (see rendered_url()); the
+	 * attribute value itself is recorded as the raw URL, which is what the
+	 * fixer matches.
+	 *
+	 * @param array<string,mixed> $block Parsed block.
+	 * @return string
+	 */
+	private static function attribute_link_html( array $block ): string {
+		$url = $block['attrs']['url'] ?? '';
+		if ( ! is_string( $url ) || '' === trim( $url ) ) {
+			return '';
+		}
+		$kind = 'core/social-link' === ( $block['blockName'] ?? '' ) ? 'social' : 'navigation';
+		$href = self::rendered_url( $url, $kind );
+		if ( null === $href ) {
+			return '';
+		}
+		$label = $block['attrs']['label'] ?? '';
+		$label = is_string( $label ) ? wp_strip_all_tags( $label ) : '';
+		$attrs = ' href="' . htmlspecialchars( $href, ENT_QUOTES, 'UTF-8' ) . '"';
+		if ( $href !== $url ) {
+			$attrs .= ' ' . self::STORED_ATTR . '="' . htmlspecialchars( $url, ENT_QUOTES, 'UTF-8' ) . '" ' . self::KIND_ATTR . '="' . $kind . '"';
+		}
+		return '<a' . $attrs . '>' . htmlspecialchars( $label, ENT_QUOTES, 'UTF-8' ) . '</a>';
+	}
+
+	/**
+	 * Attribute naming the block's own address when the address checked
+	 * differs from it (see rendered_url()), so the occurrence keeps the
+	 * stored value the fixer matches.
+	 */
+	const STORED_ATTR = 'data-dragonbrokenlinks-stored';
+
+	/**
+	 * Attribute naming the kind of block the stored address came from.
+	 */
+	const KIND_ATTR = 'data-dragonbrokenlinks-kind';
+
+	/**
+	 * The address WordPress links to for a navigation or social block's url
+	 * attribute, or null when it is not a web address to check.
+	 *
+	 * - An email address is rendered as a mailto: link: not checked.
+	 * - A social icon without a scheme (and not // or #) gets https://, as
+	 *   the block's render callback adds it.
+	 * - A navigation link or submenu goes through esc_url(), which adds
+	 *   http:// to a value with no ":" that does not start with /, # or ?
+	 *   (nor name a .php file).
+	 *
+	 * @param string $url  The block's url attribute.
+	 * @param string $kind social|navigation.
+	 * @return string|null
+	 */
+	public static function rendered_url( string $url, string $kind ): ?string {
+		$url = trim( $url );
+		if ( '' === $url || is_email( $url ) ) {
+			return null;
+		}
+		if ( 'social' === $kind ) {
+			if ( '' === (string) wp_parse_url( $url, PHP_URL_SCHEME ) && ! str_starts_with( $url, '//' ) && ! str_starts_with( $url, '#' ) ) {
+				return 'https://' . $url;
+			}
+			return $url;
+		}
+		if ( ! str_contains( $url, ':' ) && ! in_array( $url[0], array( '/', '#', '?' ), true ) && ! preg_match( '/^[a-z0-9-]+?\.php/i', $url ) ) {
+			return 'http://' . $url;
+		}
+		return $url;
+	}
+
+	/**
+	 * The HTML the scan reads from a post itself (its own sources come on
+	 * top through dragonbrokenlinks_scan_content): a classic menu item's
+	 * custom link, nothing for a template of a theme that is not active, and
+	 * otherwise the content with synced patterns expanded and attribute-only
+	 * link blocks written out as anchors.
+	 *
+	 * @param \WP_Post $post The post.
+	 * @return string
+	 */
+	public function content_html( \WP_Post $post ): string {
+		if ( Site_Sources::MENU_ITEM === $post->post_type ) {
+			return Site_Sources::menu_item_html( $post );
+		}
+		if ( ! Site_Sources::is_live( $post ) ) {
+			return '';
+		}
+		return $this->expand_synced_patterns( (string) $post->post_content );
+	}
+
+	/**
 	 * Expand synced patterns (core/block references) so the links inside them
 	 * are scanned as part of every post that uses them, wherever they sit in
-	 * the block tree (inside a Group, Columns and the like, too). Only
+	 * the block tree (inside a Group, Columns and the like, too), and write
+	 * out navigation and social links, which live only in block attributes. Only
 	 * following a reference counts against the depth bound, so layout nesting
 	 * never stops a pattern from being expanded.
 	 *
@@ -105,7 +232,7 @@ class Extractor {
 	 * @return string
 	 */
 	public function expand_synced_patterns( string $content, int $depth = 0 ): string {
-		if ( $depth >= self::MAX_PATTERN_DEPTH || ! str_contains( $content, '<!-- wp:block ' ) || ! $this->can_parse_blocks() ) {
+		if ( $depth >= self::MAX_PATTERN_DEPTH || ! self::has_block_work( $content ) || ! $this->can_parse_blocks() ) {
 			return $content;
 		}
 
@@ -149,6 +276,9 @@ class Extractor {
 		}
 		if ( '' === $html && empty( $block['innerContent'] ) && isset( $block['innerHTML'] ) ) {
 			$html = (string) $block['innerHTML'];
+		}
+		if ( in_array( $block['blockName'] ?? '', self::ATTRIBUTE_LINK_BLOCKS, true ) ) {
+			$html .= self::attribute_link_html( $block );
 		}
 		return $html;
 	}
@@ -196,8 +326,9 @@ class Extractor {
 	 * @param string                          $anchor    Anchor/alt text.
 	 * @param string                          $base_url  Base URL.
 	 * @param string                          $site_host Site host.
+	 * @param string|null                     $stored    The value as stored in the content, when it differs from the address checked.
 	 */
-	private function collect( array &$found, string $raw, bool $is_image, string $anchor, string $base_url, string $site_host ): void {
+	private function collect( array &$found, string $raw, bool $is_image, string $anchor, string $base_url, string $site_host, ?string $stored = null ): void {
 		if ( '' === trim( $raw ) ) {
 			return;
 		}
@@ -208,7 +339,7 @@ class Extractor {
 		}
 
 		$found[] = array(
-			'raw'        => $raw,
+			'raw'        => $stored ?? $raw,
 			'normalized' => $normalized,
 			'type'       => Url_Tools::classify( $normalized, $is_image, $site_host ),
 			'anchor'     => $anchor,
@@ -269,7 +400,7 @@ class Extractor {
 
 		$content = '';
 		if ( in_array( 'content', $sources, true ) ) {
-			$content .= $this->expand_synced_patterns( (string) $post->post_content );
+			$content .= $this->content_html( $post );
 		}
 
 		/**

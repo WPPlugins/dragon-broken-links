@@ -46,12 +46,12 @@ class Fixer {
 		$this->regex_failed = false;
 
 		$post = get_post( $post_id );
-		if ( ! $post instanceof \WP_Post || '' !== $this->page_builder( $post_id ) ) {
+		if ( ! self::fixable( $post ) || '' !== $this->page_builder( $post_id ) ) {
 			return false;
 		}
 
 		$count  = 0;
-		$blocks = parse_blocks( $post->post_content );
+		$blocks = $this->parse_content_blocks( (string) $post->post_content );
 		$blocks = $this->replace_in_blocks( $blocks, $old_url, $new_url, $count );
 
 		if ( 0 === $count || $this->regex_failed ) {
@@ -80,12 +80,18 @@ class Fixer {
 		$this->regex_failed = false;
 
 		$post = get_post( $post_id );
-		if ( ! $post instanceof \WP_Post || '' !== $this->page_builder( $post_id ) ) {
+		if ( ! self::fixable( $post ) || '' !== $this->page_builder( $post_id ) ) {
 			return false;
 		}
 
 		$count  = 0;
-		$blocks = parse_blocks( $post->post_content );
+		$blocks = $this->parse_content_blocks( (string) $post->post_content );
+		// A navigation link, submenu or social icon is the link itself: it
+		// cannot be unlinked while keeping its text, so a remove of its
+		// address is refused (the report says so) rather than half done.
+		if ( self::attribute_link_in( $blocks, $old_url ) ) {
+			return false;
+		}
 		$blocks = $this->unlink_in_blocks( $blocks, $old_url, $count );
 
 		if ( 0 === $count || $this->regex_failed ) {
@@ -97,6 +103,63 @@ class Fixer {
 		}
 		$this->after_fix( $post_id, $old_url, 'remove' );
 		return true;
+	}
+
+	/**
+	 * Whether a post's links can be changed here. A classic menu item is
+	 * not: its link is in the menu's own data, changed under Appearance >
+	 * Menus (its content is a description, which a fix must not touch).
+	 *
+	 * @param mixed $post Post.
+	 * @return bool
+	 */
+	private static function fixable( $post ): bool {
+		return $post instanceof \WP_Post && Site_Sources::MENU_ITEM !== $post->post_type;
+	}
+
+	/**
+	 * Whether a link is the address of a navigation link, submenu or social
+	 * icon block, which keeps it only in its attributes. Such a link can be
+	 * edited, but not removed while keeping its text: the block is the link.
+	 *
+	 * @param string $content Post content.
+	 * @param string $raw_url The link exactly as the scan recorded it.
+	 * @return bool
+	 */
+	public function is_block_attribute_link( string $content, string $raw_url ): bool {
+		if ( '' === $raw_url ) {
+			return false;
+		}
+		return self::attribute_link_in( $this->parse_content_blocks( $content ), $raw_url );
+	}
+
+	/**
+	 * Parse content into blocks. Isolated for testing.
+	 *
+	 * @param string $content Content.
+	 * @return array<int,array<string,mixed>>
+	 */
+	protected function parse_content_blocks( string $content ): array {
+		return function_exists( 'parse_blocks' ) ? parse_blocks( $content ) : array();
+	}
+
+	/**
+	 * Walk parsed blocks for an attribute-only link block holding a URL.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks  Parsed blocks.
+	 * @param string                         $raw_url URL.
+	 * @return bool
+	 */
+	public static function attribute_link_in( array $blocks, string $raw_url ): bool {
+		foreach ( $blocks as $block ) {
+			if ( in_array( $block['blockName'] ?? '', Extractor::ATTRIBUTE_LINK_BLOCKS, true ) && ( $block['attrs']['url'] ?? null ) === $raw_url ) {
+				return true;
+			}
+			if ( ! empty( $block['innerBlocks'] ) && self::attribute_link_in( (array) $block['innerBlocks'], $raw_url ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -181,8 +244,14 @@ class Fixer {
 		$base_url  = home_url();
 		$site_host = (string) wp_parse_url( $base_url, PHP_URL_HOST );
 
-		foreach ( $extractor->synced_patterns_in( $content ) as $pattern_id => $pattern_content ) {
-			foreach ( $extractor->extract_links( $pattern_content, $base_url, $site_host ) as $link ) {
+		// A pattern is followed before the patterns inside it, so walking the
+		// list backwards checks the innermost holder first: the link is
+		// attributed to the pattern that holds it itself, not to one that
+		// only shows it through a nested pattern.
+		foreach ( array_reverse( $extractor->synced_patterns_in( $content ), true ) as $pattern_id => $pattern_content ) {
+			// Read the pattern as the scan reads it, so a navigation link or
+			// social icon (kept only in block attributes) is found too.
+			foreach ( $extractor->extract_links( $extractor->expand_synced_patterns( $pattern_content ), $base_url, $site_host ) as $link ) {
 				if ( $raw_url === $link['raw'] ) {
 					return (int) $pattern_id;
 				}
@@ -434,7 +503,10 @@ class Fixer {
 			// Scrub attributes that pointed at this URL (e.g. an image block's link)
 			// - only on blocks that actually carried it, so unrelated image blocks
 			// keep their own link settings.
-			if ( ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) && ( $matched > 0 || $this->attrs_contain( $block['attrs'], $old ) ) ) {
+			// Never on a navigation or social block: blanking its address would
+			// leave an empty menu item or icon (remove_link() refuses those).
+			$attribute_block = in_array( $block['blockName'] ?? '', Extractor::ATTRIBUTE_LINK_BLOCKS, true );
+			if ( ! $attribute_block && ! empty( $block['attrs'] ) && is_array( $block['attrs'] ) && ( $matched > 0 || $this->attrs_contain( $block['attrs'], $old ) ) ) {
 				$block['attrs'] = $this->scrub_link_attrs( $block['attrs'], $old );
 			}
 

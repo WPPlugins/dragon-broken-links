@@ -54,6 +54,8 @@ final class Plugin {
 	private function load_dependencies(): void {
 		$dir = DRAGONBROKENLINKS_PLUGIN_DIR . 'includes/';
 		require_once $dir . 'class-url-tools.php';
+		require_once $dir . 'class-exclusions.php';
+		require_once $dir . 'class-site-sources.php';
 		require_once $dir . 'class-url-store.php';
 		require_once $dir . 'class-extractor.php';
 		require_once $dir . 'class-http-probe.php';

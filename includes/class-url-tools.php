@@ -131,6 +131,128 @@ class Url_Tools {
 	}
 
 	/**
+	 * Whether a working link that permanently redirects is worth pointing at
+	 * its final address, so it is listed under Redirected.
+	 *
+	 * Not worth it (the visitor lands on the same page of the same site, and
+	 * updating the link only saves a hop): a final address that differs only
+	 * by http becoming https, a www. added or dropped, a trailing slash added
+	 * or dropped, or a #fragment, in any combination. Any other change - a new
+	 * host, a new path or a new query string - is worth updating, unless the
+	 * link starts at a link shortener (see is_shortener()). Hosts
+	 * compare case-insensitively, paths and queries case-sensitively.
+	 *
+	 * @param string $url       The stored URL.
+	 * @param string $final_url Where its redirects ended.
+	 * @return bool
+	 */
+	public static function worth_updating( string $url, string $final_url ): bool {
+		$from = self::comparable( $url );
+		$to   = self::comparable( $final_url );
+		if ( null === $from || null === $to || self::is_shortener( $url ) ) {
+			return false;
+		}
+		return $from !== $to;
+	}
+
+	/**
+	 * Well-known link shorteners and affiliate short-link hosts. They answer
+	 * with a permanent redirect, but the short link is what carries the
+	 * tracking or affiliate tag, so it is never offered for replacement.
+	 */
+	const SHORTENER_HOSTS = array( 'bit.ly', 't.co', 'amzn.to', 'amzn.eu', 'a.co', 'goo.gl', 'tinyurl.com', 'ow.ly', 'buff.ly', 'rebrand.ly', 'lnkd.in', 'cutt.ly', 'shorturl.at', 'is.gd', 's.id', 'tiny.cc' );
+
+	/**
+	 * Whether a URL starts at a link shortener (its host, or a subdomain of
+	 * it, with or without www.), so its redirect is never listed.
+	 *
+	 * @param string $url URL.
+	 * @return bool
+	 */
+	public static function is_shortener( string $url ): bool {
+		$host = self::strip_www( strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) );
+		if ( '' === $host ) {
+			return false;
+		}
+		/**
+		 * Filter the link shortener hosts whose redirects are never listed
+		 * under Redirected (a host also covers its subdomains).
+		 *
+		 * @since 1.3.0
+		 *
+		 * @param array<int,string> $hosts Hosts, lower case, without www.
+		 */
+		$hosts = (array) apply_filters( 'dragonbrokenlinks_shortener_hosts', self::SHORTENER_HOSTS );
+		foreach ( $hosts as $shortener ) {
+			$shortener = self::strip_www( strtolower( trim( (string) $shortener ) ) );
+			if ( '' !== $shortener && ( $host === $shortener || str_ends_with( $host, '.' . $shortener ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * A URL reduced to what a visitor would notice: host without www., port,
+	 * path without a trailing slash, and query. Null when it is not an
+	 * absolute http(s) URL.
+	 *
+	 * @param string $url URL.
+	 * @return string|null
+	 */
+	private static function comparable( string $url ): ?string {
+		$hash = strpos( $url, '#' );
+		if ( false !== $hash ) {
+			$url = substr( $url, 0, $hash );
+		}
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['host'] ) || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), array( 'http', 'https' ), true ) ) {
+			return null;
+		}
+		$port = isset( $parts['port'] ) ? ':' . (int) $parts['port'] : '';
+		$path = rtrim( (string) ( $parts['path'] ?? '' ), '/' );
+		$qry  = array_key_exists( 'query', $parts ) ? '?' . $parts['query'] : '';
+		return self::strip_www( strtolower( (string) $parts['host'] ) ) . $port . $path . $qry;
+	}
+
+	/**
+	 * The address to write in place of a link that redirects: the final URL,
+	 * keeping the #fragment the link was written with when the final URL has
+	 * none of its own (a redirect target without a fragment inherits it, RFC
+	 * 9110 section 10.2.2, which is where visitors end up).
+	 *
+	 * @param string $raw       The link as written in the post.
+	 * @param string $final_url Where its redirects ended.
+	 * @return string
+	 */
+	public static function final_target( string $raw, string $final_url ): string {
+		if ( str_contains( $final_url, '#' ) ) {
+			return $final_url;
+		}
+		$hash = strpos( $raw, '#' );
+		return false === $hash ? $final_url : $final_url . substr( $raw, $hash );
+	}
+
+	/**
+	 * Whether a final URL from a redirect may be written into a post: an
+	 * absolute http(s) URL with a host and no markup, quotes, backslashes,
+	 * spaces or control characters. It came from a remote Location header,
+	 * so it is refused outright rather than cleaned.
+	 *
+	 * @param string $url URL.
+	 * @return bool
+	 */
+	public static function is_writable_url( string $url ): bool {
+		if ( '' === $url || strlen( $url ) > 2048 || preg_match( '/[<>"\'\\\\\s\x00-\x1F\x7F]/', $url ) ) {
+			return false;
+		}
+		if ( ! preg_match( '#^https?://#i', $url ) || '' === (string) wp_parse_url( $url, PHP_URL_HOST ) ) {
+			return false;
+		}
+		return esc_url_raw( $url, array( 'http', 'https' ) ) === $url;
+	}
+
+	/**
 	 * Drop a leading "www." so www and apex hosts compare equal.
 	 *
 	 * @param string $host Hostname.

@@ -2,21 +2,21 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dragon Broken Links 1.2.1\n"
+"Project-Id-Version: Dragon Broken Links 1.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-broken-links\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-25T22:48:23+00:00\n"
+"POT-Creation-Date: 2026-11-26T00:27:43+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dragon-broken-links\n"
 
 #. Plugin Name of the plugin
 #: dragon-broken-links.php
-#: admin/views/report.php:26
+#: admin/views/report.php:29
 #: admin/views/settings.php:26
 #: admin/views/tools.php:11
 #: includes/class-admin.php:39
@@ -43,88 +43,102 @@ msgstr ""
 msgid "https://dragoncore.ltd"
 msgstr ""
 
-#: admin/views/report.php:18
+#: admin/views/report.php:19
 msgid "Needs attention"
 msgstr ""
 
-#: admin/views/report.php:19
-#: admin/views/report.php:93
+#: admin/views/report.php:20
+#: admin/views/report.php:102
 #: includes/class-labels.php:68
 msgid "Broken"
 msgstr ""
 
-#: admin/views/report.php:20
-#: admin/views/report.php:94
+#: admin/views/report.php:21
+#: admin/views/report.php:103
 #: includes/class-labels.php:70
 msgid "Suspected"
 msgstr ""
 
-#: admin/views/report.php:21
-#: admin/views/report.php:95
+#: admin/views/report.php:22
+#: admin/views/report.php:104
 #: includes/class-labels.php:69
 msgid "Needs review"
 msgstr ""
 
-#: admin/views/report.php:22
+#: admin/views/report.php:23
+#: includes/class-labels.php:36
+msgid "Redirected"
+msgstr ""
+
+#: admin/views/report.php:24
 #: includes/class-labels.php:71
 msgid "Dismissed"
 msgstr ""
 
-#: admin/views/report.php:27
+#: admin/views/report.php:25
+#: includes/class-labels.php:72
+msgid "Excluded"
+msgstr ""
+
+#: admin/views/report.php:30
 msgid "Local link checking - unlimited, no cloud, no credits."
 msgstr ""
 
-#: admin/views/report.php:32
+#: admin/views/report.php:35
 msgid "WP-Cron is turned off on this site (DISABLE_WP_CRON), so links are re-checked in the background only if your server runs wp-cron.php on a schedule. If it does not, click \"Scan now\" from time to time: a dead link is confirmed as broken after repeated failed checks a few hours apart."
 msgstr ""
 
-#: admin/views/report.php:44
+#: admin/views/report.php:49
 msgid "Scan now"
 msgstr ""
 
 #. translators: 1: broken-links phrase, 2: needs-review phrase, 3: scanned-posts phrase.
-#: admin/views/report.php:55
+#: admin/views/report.php:60
 msgid "%1$s · %2$s · %3$s"
 msgstr ""
 
 #. translators: %s: number of broken links.
-#: admin/views/report.php:58
+#: admin/views/report.php:63
 msgid "%s broken"
 msgid_plural "%s broken"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of links needing review.
-#: admin/views/report.php:63
+#: admin/views/report.php:68
 msgid "%s needs review"
 msgid_plural "%s need review"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: posts scanned, 2: total posts.
-#: admin/views/report.php:68
+#: admin/views/report.php:73
 msgid "scanned %1$s of %2$s post"
 msgid_plural "scanned %1$s of %2$s posts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/views/report.php:89
+#: admin/views/report.php:94
 msgid "Search URLs"
 msgstr ""
 
-#: admin/views/report.php:92
+#: admin/views/report.php:98
+msgid "These links work, but every redirect on the way is permanent (301 or 308) and ends at a different address. Use final URL points the link straight there, through the same revision-safe edit as Edit URL. Temporary redirects (302, 303, 307) and links through well-known link shorteners are never listed, and neither are moves that only add https, www or a trailing slash; to keep any other link as it is, add it under Do not check these links."
+msgstr ""
+
+#: admin/views/report.php:101
 msgid "Status key"
 msgstr ""
 
-#: admin/views/report.php:93
+#: admin/views/report.php:102
 msgid "404, 410 or no such domain - confirmed on three separate checks"
 msgstr ""
 
-#: admin/views/report.php:94
+#: admin/views/report.php:103
 msgid "failed once - re-checked before it counts"
 msgstr ""
 
-#: admin/views/report.php:95
+#: admin/views/report.php:104
 msgid "403, 429, timeout or server error - often bot-blocking; dismiss it if it works"
 msgstr ""
 
@@ -150,95 +164,131 @@ msgstr ""
 msgid "Off (posts are read when saved or on Scan now)"
 msgstr ""
 
-#: admin/views/settings.php:42
+#: admin/views/settings.php:44
 msgid "Content scanned"
 msgstr ""
 
-#: admin/views/settings.php:45
+#: admin/views/settings.php:47
 msgid "Post types to scan"
 msgstr ""
 
-#: admin/views/settings.php:54
+#: admin/views/settings.php:56
 msgid "Published content of the ticked types is scanned: links, images, embedded frames and media, including reusable (synced) patterns. Every public post type is scanned until you narrow the list."
 msgstr ""
 
-#: admin/views/settings.php:58
+#: admin/views/settings.php:60
 msgid "Re-check links"
 msgstr ""
 
-#: admin/views/settings.php:65
+#: admin/views/settings.php:67
 msgid "How often every link is re-checked in the background. A post is always re-read when it is saved."
 msgstr ""
 
-#: admin/views/settings.php:69
+#: admin/views/settings.php:71
 msgid "Request timeout"
 msgstr ""
 
-#: admin/views/settings.php:72
+#: admin/views/settings.php:74
 msgid "Seconds to wait for an external link to respond (3–60)."
 msgstr ""
 
-#: admin/views/settings.php:76
+#: admin/views/settings.php:78
 msgid "Also scan"
 msgstr ""
 
-#: admin/views/settings.php:79
+#: admin/views/settings.php:81
 msgid "Other places to look for links"
 msgstr ""
 
-#: admin/views/settings.php:82
+#: admin/views/settings.php:84
 msgid "Custom fields"
 msgstr ""
 
-#: admin/views/settings.php:86
+#: admin/views/settings.php:88
 msgid "Approved comments"
 msgstr ""
 
-#: admin/views/settings.php:89
-msgid "Off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Edit URL, Remove link and domain replace only change post content, so fix these links where they are stored."
+#: admin/views/settings.php:92
+msgid "Navigation menus"
 msgstr ""
 
-#: admin/views/settings.php:93
-msgid "Full re-scan"
+#: admin/views/settings.php:96
+msgid "Templates and navigation (site editor)"
+msgstr ""
+
+#: admin/views/settings.php:99
+msgid "Custom fields and approved comments are off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Edit URL, Remove link and domain replace only change post content, so fix these links where they are stored."
 msgstr ""
 
 #: admin/views/settings.php:100
-msgid "Reads every post again in the background, so links that arrive without the post being saved (imports, custom fields, changes made outside the editor) are found. The background re-check above does the reading, a little at a time."
+msgid "Menus and templates are on by default: visitors see their links on every page. Navigation menus covers the custom links in classic menus (Appearance > Menus); they are reported with the menu they are in and changed there. Templates and navigation covers the templates, template parts and navigation menus you have edited in the site editor, for the active theme; their links are fixed from the report like a post's, by users who can edit the theme."
 msgstr ""
 
 #: admin/views/settings.php:104
-msgid "Email alerts"
+msgid "Do not check these links"
 msgstr ""
 
-#: admin/views/settings.php:108
-msgid "Email a list of newly broken links when a scan finishes"
+#: admin/views/settings.php:107
+msgid "One rule per line: a full URL (https://example.com/page), a domain (example.com, which also covers www.example.com), all subdomains of a domain (*.example.com), or a URL pattern with * as a wildcard (https://amzn.to/*). Domains are not case-sensitive; paths are. Matching links are not checked and leave the report; they are listed under Excluded. Removing a rule brings its links back on the next check."
 msgstr ""
 
 #: admin/views/settings.php:111
-msgid "Send to"
-msgstr ""
-
-#: admin/views/settings.php:114
-msgid "One or more email addresses, separated by commas. Left empty, the site admin email shown in the box is used. Only links that have newly become broken are sent; no email goes out when nothing new broke. A link that breaks when you re-check or restore it by hand is sent straight away, or with the email of the scan in progress if one is running."
+msgid "Full re-scan"
 msgstr ""
 
 #: admin/views/settings.php:118
-msgid "Delete all data on uninstall"
+msgid "Reads every post again in the background, so links that arrive without the post being saved (imports, custom fields, changes made outside the editor) are found. The background re-check above does the reading, a little at a time."
 msgstr ""
 
 #: admin/views/settings.php:122
-msgid "When the plugin is deleted, remove the link database and settings. Leave off to keep scan results for a future reinstall."
+msgid "Email alerts"
+msgstr ""
+
+#: admin/views/settings.php:126
+msgid "Email a list of newly broken links when a scan finishes"
+msgstr ""
+
+#: admin/views/settings.php:129
+msgid "Send to"
 msgstr ""
 
 #: admin/views/settings.php:132
+msgid "One or more email addresses, separated by commas. Left empty, the site admin email shown in the box is used. Only links that have newly become broken are sent; no email goes out when nothing new broke. A link that breaks when you re-check or restore it by hand is sent straight away, or with the email of the scan in progress if one is running."
+msgstr ""
+
+#: admin/views/settings.php:136
+msgid "Who can use the report"
+msgstr ""
+
+#: admin/views/settings.php:139
+msgid "Administrators"
+msgstr ""
+
+#: admin/views/settings.php:140
+msgid "Editors and administrators"
+msgstr ""
+
+#: admin/views/settings.php:142
+msgid "With editors allowed, anyone who can edit other people's posts can open the report, scan, re-check, dismiss and fix links in the posts they can edit. Templates and menus need the right to edit the theme. Settings, Bulk tools, the CSV export, the import and Create redirect stay with administrators."
+msgstr ""
+
+#: admin/views/settings.php:146
+msgid "Delete all data on uninstall"
+msgstr ""
+
+#: admin/views/settings.php:150
+msgid "When the plugin is deleted, remove the link database and settings. Leave off to keep scan results for a future reinstall."
+msgstr ""
+
+#: admin/views/settings.php:160
 msgid "Import from Broken Link Checker"
 msgstr ""
 
-#: admin/views/settings.php:133
+#: admin/views/settings.php:161
 msgid "Carry your dismissed links over so you do not have to re-triage them here. Nothing is removed from Broken Link Checker."
 msgstr ""
 
-#: admin/views/settings.php:137
+#: admin/views/settings.php:165
 msgid "Import dismissed links"
 msgstr ""
 
@@ -263,7 +313,7 @@ msgid "Replace across findings"
 msgstr ""
 
 #: admin/views/tools.php:28
-msgid "Links in custom fields, comments and synced patterns, on pages built with Elementor, Beaver Builder or Bricks, and in posts you cannot edit are skipped and counted in the result; page-builder pages are named so you can fix them in the builder."
+msgid "Links in custom fields, comments, menus and synced patterns, on pages built with Elementor, Beaver Builder or Bricks, and in posts you cannot edit are skipped and counted in the result; page-builder pages are named so you can fix them in the builder."
 msgstr ""
 
 #: admin/views/tools.php:32
@@ -320,56 +370,80 @@ msgid "Remove this link but keep its text?"
 msgstr ""
 
 #: includes/class-admin.php:94
-msgid "Hide this URL from the report everywhere it appears? You can restore it from the Dismissed view."
+msgid "Point this link at the address it redirects to? On posts and pages, the change creates a revision you can restore."
 msgstr ""
 
 #: includes/class-admin.php:95
-msgid "Working…"
+msgid "Hide this URL from the report everywhere it appears? You can restore it from the Dismissed view."
 msgstr ""
 
 #: includes/class-admin.php:96
-msgid "Something went wrong. Reload the page and try again."
+msgid "Working…"
 msgstr ""
 
 #: includes/class-admin.php:97
-msgid "Open the pattern in the editor now?"
+msgid "Something went wrong. Reload the page and try again."
 msgstr ""
 
 #: includes/class-admin.php:98
-msgid "Open the post in the editor now?"
+msgid "Open the pattern in the editor"
 msgstr ""
 
 #: includes/class-admin.php:99
-msgid "Replace this domain in every broken, suspected and needs-review link? On posts and pages, each change creates a revision you can restore."
+msgid "Open in the editor"
 msgstr ""
 
 #: includes/class-admin.php:100
-msgid "Dismiss every needs-review link? You can restore them from the Dismissed view."
+msgid "Open the menu"
 msgstr ""
 
 #: includes/class-admin.php:101
+msgid "Save"
+msgstr ""
+
+#: includes/class-admin.php:102
+msgid "Cancel"
+msgstr ""
+
+#: includes/class-admin.php:103
+msgid "Done."
+msgstr ""
+
+#: includes/class-admin.php:104
+msgid "Dismiss this notice."
+msgstr ""
+
+#: includes/class-admin.php:105
+msgid "Replace this domain in every broken, suspected and needs-review link? On posts and pages, each change creates a revision you can restore."
+msgstr ""
+
+#: includes/class-admin.php:106
+msgid "Dismiss every needs-review link? You can restore them from the Dismissed view."
+msgstr ""
+
+#: includes/class-admin.php:107
 msgid "Enter both domains."
 msgstr ""
 
-#: includes/class-admin.php:122
+#: includes/class-admin.php:129
 msgid "Report"
 msgstr ""
 
-#: includes/class-admin.php:123
+#: includes/class-admin.php:134
 msgid "Settings"
 msgstr ""
 
-#: includes/class-admin.php:126
+#: includes/class-admin.php:136
 msgid "Bulk tools"
 msgstr ""
 
-#: includes/class-admin.php:157
+#: includes/class-admin.php:167
 msgid "Dragon Broken Links Pro is still active. Scheduled scans, email alerts, custom field and comment scanning, bulk fixes and CSV export are now built into Dragon Broken Links, and stay off while the add-on is active. Deactivate the Pro add-on on the Plugins screen, then turn on email alerts and custom field or comment scanning under Settings if you want them: the add-on's settings are not carried over. Webhook and Slack alerts and the scan history chart are not part of Dragon Broken Links."
 msgstr ""
 
-#: includes/class-ajax.php:41
+#: includes/class-ajax.php:45
 #: includes/class-bulk.php:91
-#: includes/class-bulk.php:347
+#: includes/class-bulk.php:348
 #: includes/class-export.php:61
 #: includes/class-importer.php:47
 #: includes/class-review-prompt.php:147
@@ -377,100 +451,127 @@ msgid "Permission denied."
 msgstr ""
 
 #. translators: 1: posts read so far, 2: total posts.
-#: includes/class-ajax.php:80
+#: includes/class-ajax.php:84
 msgid "Reading post %1$s of %2$s…"
 msgid_plural "Reading posts %1$s of %2$s…"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of links still to check.
-#: includes/class-ajax.php:88
+#: includes/class-ajax.php:92
 msgid "Checking links - %s remaining…"
 msgid_plural "Checking links - %s remaining…"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-ajax.php:106
-#: includes/class-ajax.php:143
-#: includes/class-ajax.php:175
-#: includes/class-ajax.php:304
-#: includes/class-ajax.php:324
-#: includes/class-ajax.php:354
+#: includes/class-ajax.php:110
+#: includes/class-ajax.php:148
+#: includes/class-ajax.php:185
+#: includes/class-ajax.php:228
+#: includes/class-ajax.php:417
+#: includes/class-ajax.php:437
+#: includes/class-ajax.php:467
 msgid "Link not found."
 msgstr ""
 
-#: includes/class-ajax.php:138
+#: includes/class-ajax.php:121
+msgid "Link re-checked."
+msgstr ""
+
+#: includes/class-ajax.php:143
 msgid "Enter a valid http or https URL."
 msgstr ""
 
-#: includes/class-ajax.php:148
-#: includes/class-ajax.php:180
+#: includes/class-ajax.php:153
+#: includes/class-ajax.php:201
+#: includes/class-ajax.php:233
 msgid "You cannot edit that post."
 msgstr ""
 
-#: includes/class-ajax.php:157
+#: includes/class-ajax.php:163
+#: includes/class-ajax.php:210
 msgid "Nothing was changed - the link may already have been edited in the post."
 msgstr ""
 
-#: includes/class-ajax.php:160
+#: includes/class-ajax.php:166
 msgid "Link updated."
 msgstr ""
 
-#: includes/class-ajax.php:189
+#: includes/class-ajax.php:190
+msgid "This link is no longer listed as permanently redirected, so nothing was changed. Reload the report to see its current state."
+msgstr ""
+
+#: includes/class-ajax.php:196
+msgid "The address this link redirects to contains characters that cannot be written into a link safely, so nothing was changed. Use Edit URL to enter the address yourself."
+msgstr ""
+
+#: includes/class-ajax.php:213
+msgid "Link updated to its final address."
+msgstr ""
+
+#: includes/class-ajax.php:244
 msgid "Nothing was changed - the link may already have been removed from the post."
 msgstr ""
 
-#: includes/class-ajax.php:192
+#: includes/class-ajax.php:247
 msgid "Link removed."
 msgstr ""
 
+#: includes/class-ajax.php:273
+msgid "This link is in a navigation menu, so it is changed under Appearance > Menus, not from here."
+msgstr ""
+
+#: includes/class-ajax.php:298
+msgid "This is a navigation link or social icon, which is the link itself, so it cannot be removed while keeping its text. Use Edit URL to change it, or remove the item in the editor."
+msgstr ""
+
 #. translators: %1$s, %2$s: page builder name, e.g. Elementor.
-#: includes/class-ajax.php:212
+#: includes/class-ajax.php:325
 msgid "This page is built with %1$s, which keeps its own copy of the content, so the link cannot be changed from here. Edit it in %2$s; the report updates on the next scan."
 msgstr ""
 
 #. translators: %s: synced pattern title.
-#: includes/class-ajax.php:244
+#: includes/class-ajax.php:357
 msgid "This link is inside the synced pattern \"%s\", so it cannot be changed from this post. Edit the pattern to fix it everywhere the pattern is used."
 msgstr ""
 
-#: includes/class-ajax.php:274
+#: includes/class-ajax.php:387
 msgid "Nothing was changed - this link is no longer in the post, so the report is out of date. Click \"Scan now\" to refresh it."
 msgstr ""
 
-#: includes/class-ajax.php:283
+#: includes/class-ajax.php:396
 msgid "This link is not in the post content. It was found in another part of the post, such as a custom field or a comment, which cannot be changed from here. Fix it in place, where it is stored."
 msgstr ""
 
-#: includes/class-ajax.php:308
+#: includes/class-ajax.php:421
 msgid "Link dismissed everywhere it appears."
 msgstr ""
 
-#: includes/class-ajax.php:329
+#: includes/class-ajax.php:442
 msgid "Link restored and re-checked."
 msgstr ""
 
-#: includes/class-ajax.php:342
+#: includes/class-ajax.php:455
 msgid "Dragon Redirect Manager is not active."
 msgstr ""
 
-#: includes/class-ajax.php:349
+#: includes/class-ajax.php:462
 msgid "Enter a valid destination URL."
 msgstr ""
 
-#: includes/class-ajax.php:360
+#: includes/class-ajax.php:473
 msgid "Only internal links can be redirected."
 msgstr ""
 
-#: includes/class-ajax.php:368
+#: includes/class-ajax.php:481
 msgid "Only links with their own path (like /old-page/) can be redirected - this one is a query-string link."
 msgstr ""
 
-#: includes/class-ajax.php:373
+#: includes/class-ajax.php:486
 msgid "Could not create the redirect."
 msgstr ""
 
-#: includes/class-ajax.php:379
+#: includes/class-ajax.php:492
 msgid "Redirect created."
 msgstr ""
 
@@ -509,49 +610,50 @@ msgid "Enter two different domains."
 msgstr ""
 
 #. translators: %d: post ID.
-#: includes/class-bulk.php:239
+#: includes/class-bulk.php:240
 msgid "Post %d"
 msgstr ""
 
 #. translators: %s: number of links changed.
-#: includes/class-bulk.php:288
+#: includes/class-bulk.php:289
 msgid "%s link updated."
 msgid_plural "%s links updated."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of links not changed.
-#: includes/class-bulk.php:292
-msgid "%s link was skipped: it is in a custom field, a comment or a synced pattern, on a page built with a page builder, in a post you cannot edit, or written in a form whose domain could not be changed safely. Fix it in place."
-msgid_plural "%s links were skipped: they are in custom fields, comments or synced patterns, on pages built with a page builder, in posts you cannot edit, or written in a form whose domain could not be changed safely. Fix them in place."
+#: includes/class-bulk.php:293
+msgid "%s link was skipped: it is in a custom field, a comment, a menu or a synced pattern, on a page built with a page builder, in a post you cannot edit, or written in a form whose domain could not be changed safely. Fix it in place."
+msgid_plural "%s links were skipped: they are in custom fields, comments, menus or synced patterns, on pages built with a page builder, in posts you cannot edit, or written in a form whose domain could not be changed safely. Fix them in place."
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %s: number of further pages not named.
-#: includes/class-bulk.php:309
+#. translators: %s: number of further items not listed.
+#: includes/class-bulk.php:310
+#: includes/class-settings.php:413
 msgid "(and %s more)"
 msgid_plural "(and %s more)"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: list of page titles.
-#: includes/class-bulk.php:315
+#: includes/class-bulk.php:316
 msgid "This page is built with a page builder, which keeps its own copy of the content, so fix its links in the builder: %s."
 msgid_plural "These pages are built with a page builder, which keeps its own copy of the content, so fix their links in the builder: %s."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: domain name.
-#: includes/class-bulk.php:336
+#: includes/class-bulk.php:337
 msgid "No links updated: no broken, suspected or needs-review link points to %s. Domain replace only changes links in the report; working links are left alone."
 msgstr ""
 
-#: includes/class-bulk.php:352
+#: includes/class-bulk.php:353
 msgid "Choose which links to dismiss."
 msgstr ""
 
 #. translators: %s: number of links dismissed.
-#: includes/class-bulk.php:377
+#: includes/class-bulk.php:378
 msgid "%s link dismissed."
 msgid_plural "%s links dismissed."
 msgstr[0] ""
@@ -640,35 +742,31 @@ msgstr ""
 msgid "Excluded by a rule"
 msgstr ""
 
-#: includes/class-labels.php:36
-msgid "Redirected"
-msgstr ""
-
 #: includes/class-labels.php:37
 msgid "No response"
 msgstr ""
 
-#: includes/class-labels.php:72
+#: includes/class-labels.php:73
 msgid "Not checked yet"
 msgstr ""
 
-#: includes/class-labels.php:73
+#: includes/class-labels.php:74
 msgid "OK"
 msgstr ""
 
-#: includes/class-labels.php:84
+#: includes/class-labels.php:85
 msgid "Internal link"
 msgstr ""
 
-#: includes/class-labels.php:85
+#: includes/class-labels.php:86
 msgid "External link"
 msgstr ""
 
-#: includes/class-labels.php:86
+#: includes/class-labels.php:87
 msgid "Internal image"
 msgstr ""
 
-#: includes/class-labels.php:87
+#: includes/class-labels.php:88
 msgid "External image"
 msgstr ""
 
@@ -676,57 +774,83 @@ msgstr ""
 msgid "Last checked"
 msgstr ""
 
-#: includes/class-links-table.php:121
-msgid "Restore"
+#: includes/class-links-table.php:129
+msgid "Redirects to:"
 msgstr ""
 
-#: includes/class-links-table.php:127
-msgid "Re-check"
+#: includes/class-links-table.php:132
+msgid "Use final URL"
 msgstr ""
 
-#: includes/class-links-table.php:130
+#: includes/class-links-table.php:135
+#: includes/class-links-table.php:166
 msgid "Edit URL"
 msgstr ""
 
-#: includes/class-links-table.php:136
-msgid "Remove link"
+#: includes/class-links-table.php:141
+#: includes/class-links-table.php:163
+msgid "Re-check"
 msgstr ""
 
-#: includes/class-links-table.php:137
+#: includes/class-links-table.php:142
+#: includes/class-links-table.php:173
 msgid "Dismiss everywhere"
 msgstr ""
 
-#: includes/class-links-table.php:144
+#: includes/class-links-table.php:157
+msgid "Restore"
+msgstr ""
+
+#: includes/class-links-table.php:172
+msgid "Remove link"
+msgstr ""
+
+#: includes/class-links-table.php:186
 msgid "Create redirect"
 msgstr ""
 
-#: includes/class-links-table.php:179
+#: includes/class-links-table.php:232
+msgid "Edit menu"
+msgstr ""
+
+#: includes/class-links-table.php:260
+msgid "Moved permanently"
+msgstr ""
+
+#: includes/class-links-table.php:264
 msgid "Unknown"
 msgstr ""
 
-#: includes/class-links-table.php:207
+#: includes/class-links-table.php:298
+#: includes/class-links-table.php:337
 msgid "(no title)"
 msgstr ""
 
 #. translators: %s: the link's anchor text.
-#: includes/class-links-table.php:219
+#: includes/class-links-table.php:319
+#: includes/class-links-table.php:347
 msgid "“%s”"
 msgstr ""
 
-#: includes/class-links-table.php:236
+#. translators: %s: navigation menu name.
+#: includes/class-links-table.php:339
+msgid "Menu: %s"
+msgstr ""
+
+#: includes/class-links-table.php:363
 msgid "Not yet"
 msgstr ""
 
 #. translators: %s: human-readable time difference, e.g. "3 hours".
-#: includes/class-links-table.php:242
+#: includes/class-links-table.php:369
 msgid "%s ago"
 msgstr ""
 
-#: includes/class-links-table.php:264
+#: includes/class-links-table.php:391
 msgid "Nothing has been scanned yet. Click “Scan now” to check the links and images in your published content."
 msgstr ""
 
-#: includes/class-links-table.php:267
+#: includes/class-links-table.php:394
 msgid "No links match this view."
 msgstr ""
 
@@ -754,32 +878,46 @@ msgstr ""
 msgid "No thanks"
 msgstr ""
 
-#: includes/class-settings.php:163
+#: includes/class-settings.php:223
 msgid "Links are not re-checked automatically. Click \"Scan now\" to check them again, or choose a re-check cadence under Settings."
 msgstr ""
 
-#: includes/class-settings.php:166
+#: includes/class-settings.php:226
 msgid "Links are re-checked automatically about once a day."
 msgstr ""
 
-#: includes/class-settings.php:169
+#: includes/class-settings.php:229
 msgid "Links are re-checked automatically about once a week."
 msgstr ""
 
-#: includes/class-settings.php:172
+#: includes/class-settings.php:232
 msgid "Links are re-checked automatically about once a month."
 msgstr ""
 
 #. translators: %s: number of hours.
-#: includes/class-settings.php:179
+#: includes/class-settings.php:239
 msgid "Links are re-checked automatically about every %s hour."
 msgid_plural "Links are re-checked automatically about every %s hours."
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of days.
-#: includes/class-settings.php:185
+#: includes/class-settings.php:245
 msgid "Links are re-checked automatically about every %s day."
 msgid_plural "Links are re-checked automatically about every %s days."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: the refused lines, separated by commas.
+#: includes/class-settings.php:422
+msgid "This line under \"Do not check these links\" was not saved because it is not a full URL, a domain or a URL pattern: %s"
+msgid_plural "These lines under \"Do not check these links\" were not saved because they are not full URLs, domains or URL patterns: %s"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: most rules kept, 2: number of rules not saved.
+#: includes/class-settings.php:440
+msgid "\"Do not check these links\" holds up to %1$s rules, so %2$s rule at the end was not saved."
+msgid_plural "\"Do not check these links\" holds up to %1$s rules, so %2$s rules at the end were not saved."
 msgstr[0] ""
 msgstr[1] ""

@@ -21,7 +21,13 @@ class Installer {
 	/**
 	 * Schema version. Bump when the table structure changes.
 	 */
-	const DB_VERSION = '3';
+	const DB_VERSION = '4';
+
+	/**
+	 * Columns added after the first schema, by the version that added them:
+	 * install() confirms each exists before it stores the version.
+	 */
+	const ADDED_COLUMNS = array( 'moved_permanently' );
 
 	/**
 	 * Option holding the installed schema version.
@@ -88,6 +94,7 @@ class Installer {
 			state VARCHAR(16) NOT NULL DEFAULT 'pending',
 			http_status SMALLINT UNSIGNED NULL,
 			final_url TEXT NULL,
+			moved_permanently TINYINT UNSIGNED NOT NULL DEFAULT 0,
 			reason VARCHAR(40) NULL,
 			retry_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
 			last_checked_at DATETIME NULL,
@@ -118,10 +125,11 @@ class Installer {
 
 	/**
 	 * Create or upgrade the tables via dbDelta. The schema version is stored
-	 * only once both tables are confirmed to exist (one retry in the same
-	 * request), so a failed create is attempted again on the next request.
+	 * only once both tables and every added column are confirmed to exist
+	 * (one retry in the same request), so a failed create or ALTER is
+	 * attempted again on the next request.
 	 *
-	 * @return bool Whether both tables exist.
+	 * @return bool Whether the schema is complete.
 	 */
 	public static function install(): bool {
 		global $wpdb;
@@ -133,7 +141,7 @@ class Installer {
 				}
 				dbDelta( $sql );
 			}
-			if ( self::tables_exist() ) {
+			if ( self::tables_exist() && self::columns_exist() ) {
 				update_option( self::VERSION_OPTION, self::DB_VERSION, false );
 				return true;
 			}
@@ -161,9 +169,40 @@ class Installer {
 	}
 
 	/**
+	 * Whether every column added after the first schema exists on the urls
+	 * table (dbDelta reports nothing when an ALTER fails).
+	 *
+	 * @return bool
+	 */
+	public static function columns_exist(): bool {
+		global $wpdb;
+
+		foreach ( self::ADDED_COLUMNS as $column ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema check right after dbDelta; must not be cached.
+			$found = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', self::urls_table_name( $wpdb->prefix ), $wpdb->esc_like( $column ) ) );
+			if ( $found !== $column ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Whether the stored schema is the one this code writes. Until it is,
+	 * columns added since are left out of writes and queries, so a failed
+	 * upgrade cannot make every check fail to save.
+	 *
+	 * @return bool
+	 */
+	public static function schema_current(): bool {
+		return self::DB_VERSION === (string) get_option( self::VERSION_OPTION );
+	}
+
+	/**
 	 * Run install() when the stored schema version is behind the code, and
 	 * rewind the extraction cursor so content that an older version did not
-	 * scan (every public post type since 1.1.3) is read on the next pass.
+	 * scan (every public post type since 1.1.3; menus and site editor
+	 * templates since 1.3.0) is read on the next pass.
 	 */
 	public static function maybe_upgrade(): void {
 		if ( get_option( self::VERSION_OPTION ) !== self::DB_VERSION ) {

@@ -69,6 +69,7 @@ class Labels {
 			'warning'   => __( 'Needs review', 'dragon-broken-links' ),
 			'suspected' => __( 'Suspected', 'dragon-broken-links' ),
 			'dismissed' => __( 'Dismissed', 'dragon-broken-links' ),
+			'excluded'  => __( 'Excluded', 'dragon-broken-links' ),
 			'pending'   => __( 'Not checked yet', 'dragon-broken-links' ),
 			'ok'        => __( 'OK', 'dragon-broken-links' ),
 		);

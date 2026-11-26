@@ -29,6 +29,8 @@ $dragonbrokenlinks_full_scans = array(
 
 	<?php \DragonBrokenLinks\Admin::render_tabs( 'settings' ); ?>
 
+	<?php settings_errors( \DragonBrokenLinks\Settings::OPTION ); ?>
+
 	<?php $dragonbrokenlinks_import_notice = get_transient( 'dragonbrokenlinks_import_notice' ); ?>
 	<?php if ( $dragonbrokenlinks_import_notice ) : ?>
 		<?php delete_transient( 'dragonbrokenlinks_import_notice' ); ?>
@@ -84,9 +86,25 @@ $dragonbrokenlinks_full_scans = array(
 						<label>
 							<input type="checkbox" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[scan_comments]" value="1" <?php checked( ! empty( $dragonbrokenlinks_settings['scan_comments'] ) ); ?> />
 							<?php esc_html_e( 'Approved comments', 'dragon-broken-links' ); ?>
+						</label><br />
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[scan_menus]" value="1" <?php checked( ! empty( $dragonbrokenlinks_settings['scan_menus'] ) ); ?> />
+							<?php esc_html_e( 'Navigation menus', 'dragon-broken-links' ); ?>
+						</label><br />
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[scan_templates]" value="1" <?php checked( ! empty( $dragonbrokenlinks_settings['scan_templates'] ) ); ?> />
+							<?php esc_html_e( 'Templates and navigation (site editor)', 'dragon-broken-links' ); ?>
 						</label>
 					</fieldset>
-					<p class="description"><?php esc_html_e( 'Off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Edit URL, Remove link and domain replace only change post content, so fix these links where they are stored.', 'dragon-broken-links' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Custom fields and approved comments are off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Edit URL, Remove link and domain replace only change post content, so fix these links where they are stored.', 'dragon-broken-links' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Menus and templates are on by default: visitors see their links on every page. Navigation menus covers the custom links in classic menus (Appearance > Menus); they are reported with the menu they are in and changed there. Templates and navigation covers the templates, template parts and navigation menus you have edited in the site editor, for the active theme; their links are fixed from the report like a post\'s, by users who can edit the theme.', 'dragon-broken-links' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="dragonbrokenlinks-exclusions"><?php esc_html_e( 'Do not check these links', 'dragon-broken-links' ); ?></label></th>
+				<td>
+					<textarea id="dragonbrokenlinks-exclusions" class="large-text code" rows="6" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[exclusions]" spellcheck="false"><?php echo esc_textarea( (string) $dragonbrokenlinks_settings['exclusions'] ); ?></textarea>
+					<p class="description"><?php esc_html_e( 'One rule per line: a full URL (https://example.com/page), a domain (example.com, which also covers www.example.com), all subdomains of a domain (*.example.com), or a URL pattern with * as a wildcard (https://amzn.to/*). Domains are not case-sensitive; paths are. Matching links are not checked and leave the report; they are listed under Excluded. Removing a rule brings its links back on the next check.', 'dragon-broken-links' ); ?></p>
 				</td>
 			</tr>
 			<tr>
@@ -112,6 +130,16 @@ $dragonbrokenlinks_full_scans = array(
 						<input type="text" id="dragonbrokenlinks-alert-recipients" class="regular-text" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[alert_recipients]" value="<?php echo esc_attr( (string) $dragonbrokenlinks_settings['alert_recipients'] ); ?>" placeholder="<?php echo esc_attr( (string) get_option( 'admin_email' ) ); ?>" />
 					</p>
 					<p class="description"><?php esc_html_e( 'One or more email addresses, separated by commas. Left empty, the site admin email shown in the box is used. Only links that have newly become broken are sent; no email goes out when nothing new broke. A link that breaks when you re-check or restore it by hand is sent straight away, or with the email of the scan in progress if one is running.', 'dragon-broken-links' ); ?></p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="dragonbrokenlinks-report-access"><?php esc_html_e( 'Who can use the report', 'dragon-broken-links' ); ?></label></th>
+				<td>
+					<select id="dragonbrokenlinks-report-access" name="<?php echo esc_attr( \DragonBrokenLinks\Settings::OPTION ); ?>[report_access]">
+						<option value="admins" <?php selected( $dragonbrokenlinks_settings['report_access'], 'admins' ); ?>><?php esc_html_e( 'Administrators', 'dragon-broken-links' ); ?></option>
+						<option value="editors" <?php selected( $dragonbrokenlinks_settings['report_access'], 'editors' ); ?>><?php esc_html_e( 'Editors and administrators', 'dragon-broken-links' ); ?></option>
+					</select>
+					<p class="description"><?php esc_html_e( 'With editors allowed, anyone who can edit other people\'s posts can open the report, scan, re-check, dismiss and fix links in the posts they can edit. Templates and menus need the right to edit the theme. Settings, Bulk tools, the CSV export, the import and Create redirect stay with administrators.', 'dragon-broken-links' ); ?></p>
 				</td>
 			</tr>
 			<tr>

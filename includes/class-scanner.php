@@ -116,11 +116,42 @@ class Scanner {
 		add_action( 'wp_trash_post', array( $this, 'on_remove_post' ) );
 		add_action( 'deleted_post', array( $this, 'on_remove_post' ) );
 		add_action( 'deleted_post', array( $this, 'on_deleted_pattern' ), 10, 2 );
+		// A menu item's address is stored after its post is saved, so it is
+		// read again once WordPress has finished saving it.
+		add_action( 'wp_update_nav_menu_item', array( $this, 'on_menu_item_saved' ), 10, 2 );
+		add_action( 'switch_theme', array( $this, 'on_switch_theme' ) );
+	}
+
+	/**
+	 * Re-read a classic menu item once it is fully saved.
+	 *
+	 * @param int $menu_id Menu term id.
+	 * @param int $item_id Menu item post id.
+	 */
+	public function on_menu_item_saved( $menu_id, $item_id = 0 ): void {
+		unset( $menu_id );
+		$item_id = (int) $item_id;
+		$post    = $item_id > 0 ? get_post( $item_id ) : null;
+		if ( $post instanceof \WP_Post ) {
+			$this->on_save_post( $item_id, $post );
+		}
+	}
+
+	/**
+	 * After a theme switch, read everything again so templates of the new
+	 * theme are found and those of the old one leave the report.
+	 */
+	public function on_switch_theme(): void {
+		if ( ! empty( array_intersect( Site_Sources::THEME_TEMPLATE_TYPES, $this->scan_post_types() ) ) ) {
+			$this->reset_extraction();
+		}
 	}
 
 	/**
 	 * The post types to scan: every public post type unless the site has
-	 * narrowed the selection under Settings.
+	 * narrowed the selection under Settings, plus classic menu items and the
+	 * site editor's templates and navigation menus while they are switched
+	 * on under "Also scan".
 	 *
 	 * @return array<int,string>
 	 */
@@ -130,7 +161,7 @@ class Scanner {
 		 *
 		 * @param array<int,string> $types Post types.
 		 */
-		return (array) apply_filters( 'dragonbrokenlinks_scan_post_types', Settings::post_types() );
+		return (array) apply_filters( 'dragonbrokenlinks_scan_post_types', Settings::scanned_post_types() );
 	}
 
 	/**

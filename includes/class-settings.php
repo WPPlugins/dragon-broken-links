@@ -38,7 +38,67 @@ class Settings {
 			'alert_recipients' => '',
 			'scan_meta'        => 0,
 			'scan_comments'    => 0,
+			'scan_menus'       => 1,
+			'scan_templates'   => 1,
+			'exclusions'       => '',
+			'report_access'    => 'admins',
 		);
+	}
+
+	/**
+	 * Who may use the report, keyed by setting value: the capability each
+	 * choice requires.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function report_access_levels(): array {
+		return array(
+			'admins'  => 'manage_options',
+			'editors' => 'edit_others_posts',
+		);
+	}
+
+	/**
+	 * The capability that opens the report and its per-link actions:
+	 * manage_options, or edit_others_posts when editors may use it.
+	 * Settings, Bulk tools, the CSV export and the import always need
+	 * manage_options.
+	 *
+	 * @return string
+	 */
+	public static function report_capability(): string {
+		$levels = self::report_access_levels();
+		$chosen = (string) self::get()['report_access'];
+		return $levels[ $chosen ] ?? 'manage_options';
+	}
+
+	/**
+	 * The non-public post types the "Also scan" boxes add: classic menu items
+	 * and the site editor's templates, template parts and navigation menus.
+	 *
+	 * @param array<string,mixed>|null $settings Settings (null = the saved ones).
+	 * @return array<int,string>
+	 */
+	public static function extra_post_types( ?array $settings = null ): array {
+		$settings = $settings ?? self::get();
+		$types    = array();
+		if ( ! empty( $settings['scan_menus'] ) ) {
+			$types[] = Site_Sources::MENU_ITEM;
+		}
+		if ( ! empty( $settings['scan_templates'] ) ) {
+			$types = array_merge( $types, Site_Sources::SITE_EDITOR_TYPES );
+		}
+		return $types;
+	}
+
+	/**
+	 * Every post type the scan reads: the chosen public types plus the menu
+	 * and template types switched on under "Also scan".
+	 *
+	 * @return array<int,string>
+	 */
+	public static function scanned_post_types(): array {
+		return array_values( array_unique( array_merge( self::post_types(), self::extra_post_types() ) ) );
 	}
 
 	/**
@@ -218,9 +278,23 @@ class Settings {
 	}
 
 	/**
+	 * The exclusion rules from Settings, applied to the check filter: a URL a
+	 * rule matches is not checked.
+	 *
+	 * @param mixed $check Whether to check, so far.
+	 * @param mixed $url   The URL.
+	 * @return bool
+	 */
+	public static function filter_should_check( $check, $url ): bool {
+		return (bool) $check && ! Exclusions::excludes( (string) self::get()['exclusions'], (string) $url );
+	}
+
+	/**
 	 * Apply the settings to the check policy filters (called on every request).
 	 */
 	public static function apply_policy_filters(): void {
+		add_filter( 'dragonbrokenlinks_should_check_url', array( __CLASS__, 'filter_should_check' ), 10, 2 );
+
 		add_filter(
 			'dragonbrokenlinks_check_policy',
 			static function ( array $policy ): array {
@@ -262,6 +336,121 @@ class Settings {
 				'default'           => false,
 			)
 		);
+
+		// Applied once the new rules are stored, so the check filter reads
+		// them. A first save adds the option instead of updating it.
+		add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'after_update' ), 10, 2 );
+		add_action( 'add_option_' . self::OPTION, array( __CLASS__, 'after_add' ), 10, 2 );
+	}
+
+	/**
+	 * The settings were saved over earlier ones: apply changed exclusion rules.
+	 *
+	 * @param mixed $old_value Previous value.
+	 * @param mixed $value     New value.
+	 */
+	public static function after_update( $old_value, $value ): void {
+		$old = is_array( $old_value ) ? (string) ( $old_value['exclusions'] ?? '' ) : '';
+		$new = is_array( $value ) ? (string) ( $value['exclusions'] ?? '' ) : '';
+		if ( $old !== $new ) {
+			( new Checker() )->apply_exclusion_rules();
+		}
+	}
+
+	/**
+	 * The settings were saved for the first time: apply any exclusion rules.
+	 *
+	 * @param string $option Option name.
+	 * @param mixed  $value  Value.
+	 */
+	public static function after_add( $option, $value ): void {
+		unset( $option );
+		if ( is_array( $value ) && '' !== (string) ( $value['exclusions'] ?? '' ) ) {
+			( new Checker() )->apply_exclusion_rules();
+		}
+	}
+
+	/**
+	 * Show a notice on the settings screen, once per request (core runs the
+	 * sanitize callback twice on the first save).
+	 *
+	 * @param string $code    Notice code.
+	 * @param string $message Message, already escaped (settings_errors() prints it as given).
+	 */
+	private static function notice( string $code, string $message ): void {
+		if ( ! function_exists( 'add_settings_error' ) ) {
+			return;
+		}
+		global $wp_settings_errors;
+		foreach ( (array) $wp_settings_errors as $error ) {
+			if ( is_array( $error ) && ( $error['code'] ?? '' ) === $code && ( $error['message'] ?? '' ) === $message ) {
+				return;
+			}
+		}
+		add_settings_error( self::OPTION, $code, $message, 'warning' );
+	}
+
+	/**
+	 * Clean the exclusion rules typed into Settings. Lines that are not a rule
+	 * are not saved, and a notice names them; so does a list over the cap.
+	 *
+	 * @param mixed $raw Field value.
+	 * @return string The rules kept, one per line.
+	 */
+	public static function sanitize_exclusions( $raw ): string {
+		if ( ! is_string( $raw ) ) {
+			return '';
+		}
+		$parsed = Exclusions::parse( $raw );
+
+		if ( ! empty( $parsed['invalid'] ) ) {
+			$shown = array_slice( $parsed['invalid'], 0, 10 );
+			$more  = count( $parsed['invalid'] ) - count( $shown );
+			$list  = implode( wp_get_list_item_separator(), $shown );
+			if ( $more > 0 ) {
+				$list .= ' ' . sprintf(
+					/* translators: %s: number of further items not listed. */
+					_n( '(and %s more)', '(and %s more)', $more, 'dragon-broken-links' ),
+					number_format_i18n( $more )
+				);
+			}
+			self::notice(
+				'dragonbrokenlinks_exclusions_invalid',
+				esc_html(
+					sprintf(
+						/* translators: %s: the refused lines, separated by commas. */
+						_n(
+							'This line under "Do not check these links" was not saved because it is not a full URL, a domain or a URL pattern: %s',
+							'These lines under "Do not check these links" were not saved because they are not full URLs, domains or URL patterns: %s',
+							count( $parsed['invalid'] ),
+							'dragon-broken-links'
+						),
+						$list
+					)
+				)
+			);
+		}
+
+		if ( $parsed['over_limit'] > 0 ) {
+			self::notice(
+				'dragonbrokenlinks_exclusions_limit',
+				esc_html(
+					sprintf(
+						/* translators: 1: most rules kept, 2: number of rules not saved. */
+						_n(
+							'"Do not check these links" holds up to %1$s rules, so %2$s rule at the end was not saved.',
+							'"Do not check these links" holds up to %1$s rules, so %2$s rules at the end were not saved.',
+							$parsed['over_limit'],
+							'dragon-broken-links'
+						),
+						number_format_i18n( Exclusions::MAX_RULES ),
+						number_format_i18n( $parsed['over_limit'] )
+					)
+				)
+			);
+		}
+
+		return implode( "\n", $parsed['rules'] );
 	}
 
 	/**
@@ -286,6 +475,11 @@ class Settings {
 			$full_scan = 'weekly';
 		}
 
+		$access = isset( $input['report_access'] ) && is_scalar( $input['report_access'] ) ? sanitize_key( (string) $input['report_access'] ) : 'admins';
+		if ( ! isset( self::report_access_levels()[ $access ] ) ) {
+			$access = 'admins';
+		}
+
 		$clean = array(
 			'timeout'          => min( 60, max( 3, isset( $input['timeout'] ) ? absint( $input['timeout'] ) : 10 ) ),
 			'recheck_interval' => $cadence,
@@ -295,6 +489,10 @@ class Settings {
 			'alert_recipients' => implode( ', ', self::parse_recipients( $input['alert_recipients'] ?? '' ) ),
 			'scan_meta'        => empty( $input['scan_meta'] ) ? 0 : 1,
 			'scan_comments'    => empty( $input['scan_comments'] ) ? 0 : 1,
+			'scan_menus'       => empty( $input['scan_menus'] ) ? 0 : 1,
+			'scan_templates'   => empty( $input['scan_templates'] ) ? 0 : 1,
+			'exclusions'       => self::sanitize_exclusions( $input['exclusions'] ?? '' ),
+			'report_access'    => $access,
 		);
 
 		// A shorter cadence has to pull links parked further out (including
@@ -304,12 +502,18 @@ class Settings {
 			( new Url_Store() )->rearm_rechecks( $seconds );
 		}
 
-		// A changed selection means posts of a newly chosen type below the
-		// extraction cursor would otherwise never be read: rewind it, and drop
-		// what was found in types that are no longer scanned.
-		if ( self::post_types() !== $post_types ) {
+		// A changed selection (post types, menus, templates) means posts of a
+		// newly chosen type below the extraction cursor would otherwise never
+		// be read: rewind it, and drop what was found in types that are no
+		// longer scanned.
+		$scanned_before = self::scanned_post_types();
+		$scanned_after  = array_values( array_unique( array_merge( $post_types, self::extra_post_types( $clean ) ) ) );
+		sort( $scanned_before );
+		$sorted_after = $scanned_after;
+		sort( $sorted_after );
+		if ( $scanned_before !== $sorted_after ) {
 			delete_option( Scanner::CURSOR_OPTION );
-			( new Url_Store() )->clear_occurrences_outside_post_types( $post_types );
+			( new Url_Store() )->clear_occurrences_outside_post_types( $scanned_after );
 		}
 
 		// Custom fields or comments switched on or off: every post is read

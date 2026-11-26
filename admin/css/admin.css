@@ -75,3 +75,33 @@
 	margin-left: 8px;
 	color: #50575e;
 }
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-inline-edit {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-inline-edit input[type="url"] {
+	flex: 1 1 260px;
+	max-width: 100%;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-inline-error {
+	flex-basis: 100%;
+	margin: 2px 0 0;
+	color: #b32d2e;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-notices .notice {
+	margin: 12px 0 4px;
+}
+
+.dragonbrokenlinks-wrap .dragonbrokenlinks-notices .notice .button {
+	margin-left: 6px;
+	vertical-align: baseline;
+}

@@ -11,8 +11,11 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Handles the scan and fix actions from the report screen. Every handler
- * verifies the nonce and the caller's capability; content-mutating actions
- * additionally require edit rights on the specific post.
+ * verifies the nonce and the caller's capability (the report capability from
+ * Settings: manage_options, or edit_others_posts when editors may use the
+ * report; Create redirect always needs manage_options, since it changes the
+ * site's routing); content-mutating actions additionally require edit rights
+ * on the specific post.
  */
 class Ajax {
 
@@ -32,6 +35,7 @@ class Ajax {
 		add_action( 'wp_ajax_dragonbrokenlinks_dismiss', array( $this, 'dismiss' ) );
 		add_action( 'wp_ajax_dragonbrokenlinks_restore', array( $this, 'restore' ) );
 		add_action( 'wp_ajax_dragonbrokenlinks_create_redirect', array( $this, 'create_redirect' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_use_final_url', array( $this, 'use_final_url' ) );
 	}
 
 	/**
@@ -46,7 +50,7 @@ class Ajax {
 	 */
 	public function scan_tick(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( Settings::report_capability() ) ) {
 			$this->deny();
 		}
 
@@ -95,7 +99,7 @@ class Ajax {
 	 */
 	public function recheck(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( Settings::report_capability() ) ) {
 			$this->deny();
 		}
 
@@ -114,6 +118,7 @@ class Ajax {
 				'state'       => $after['state'],
 				'http_status' => $after['http_status'],
 				'reason'      => $after['reason'],
+				'message'     => __( 'Link re-checked.', 'dragon-broken-links' ),
 			)
 		);
 	}
@@ -123,7 +128,7 @@ class Ajax {
 	 */
 	public function edit(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( Settings::report_capability() ) ) {
 			$this->deny();
 		}
 
@@ -144,9 +149,10 @@ class Ajax {
 		}
 
 		$post_id = (int) $occurrence['post_id'];
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		if ( ! current_user_can( 'edit_post', $post_id ) || ( Site_Sources::is_theme_type( self::post_type( $post_id ) ) && ! current_user_can( 'edit_theme_options' ) ) ) {
 			wp_send_json_error( array( 'message' => __( 'You cannot edit that post.', 'dragon-broken-links' ) ), 403 );
 		}
+		$this->send_menu_error( $post_id );
 
 		$fixer = new Fixer();
 		$ok    = $fixer->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
@@ -161,11 +167,58 @@ class Ajax {
 	}
 
 	/**
+	 * Point a link that permanently redirects at its final address, through
+	 * the same block-aware edit as Edit URL. The final address is read from
+	 * the store, never from the request, and only while the link is still
+	 * listed under Redirected.
+	 */
+	public function use_final_url(): void {
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( Settings::report_capability() ) ) {
+			$this->deny();
+		}
+
+		$occurrence_id = isset( $_POST['occurrence_id'] ) ? absint( wp_unslash( $_POST['occurrence_id'] ) ) : 0;
+		$store         = new Url_Store();
+		$occurrence    = $store->get_occurrence( $occurrence_id );
+		if ( null === $occurrence ) {
+			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		$row = $store->get_url( (int) $occurrence['url_id'] );
+		if ( null === $row || 'ok' !== (string) $row['state'] || 1 !== (int) ( $row['moved_permanently'] ?? 0 ) || ! in_array( (string) $row['link_type'], array( 'external', 'image_external' ), true ) ) {
+			wp_send_json_error( array( 'message' => __( 'This link is no longer listed as permanently redirected, so nothing was changed. Reload the report to see its current state.', 'dragon-broken-links' ) ) );
+		}
+
+		$raw    = (string) $occurrence['raw_url'];
+		$target = Url_Tools::final_target( $raw, (string) $row['final_url'] );
+		if ( ! Url_Tools::is_writable_url( $target ) ) {
+			wp_send_json_error( array( 'message' => __( 'The address this link redirects to contains characters that cannot be written into a link safely, so nothing was changed. Use Edit URL to enter the address yourself.', 'dragon-broken-links' ) ) );
+		}
+
+		$post_id = (int) $occurrence['post_id'];
+		if ( ! current_user_can( 'edit_post', $post_id ) || ( Site_Sources::is_theme_type( self::post_type( $post_id ) ) && ! current_user_can( 'edit_theme_options' ) ) ) {
+			wp_send_json_error( array( 'message' => __( 'You cannot edit that post.', 'dragon-broken-links' ) ), 403 );
+		}
+		$this->send_menu_error( $post_id );
+
+		$fixer = new Fixer();
+		if ( ! $fixer->replace_url( $post_id, $raw, $target ) ) {
+			$this->send_builder_error( $fixer, $post_id );
+			$this->send_pattern_error( $fixer, $post_id, $raw );
+			$this->send_elsewhere_error( $fixer, $post_id, $raw );
+			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been edited in the post.', 'dragon-broken-links' ) ) );
+		}
+
+		wp_send_json_success( array( 'message' => __( 'Link updated to its final address.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
 	 * Remove (unlink) a link in its post.
 	 */
 	public function remove(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( Settings::report_capability() ) ) {
 			$this->deny();
 		}
 
@@ -176,20 +229,80 @@ class Ajax {
 		}
 
 		$post_id = (int) $occurrence['post_id'];
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		if ( ! current_user_can( 'edit_post', $post_id ) || ( Site_Sources::is_theme_type( self::post_type( $post_id ) ) && ! current_user_can( 'edit_theme_options' ) ) ) {
 			wp_send_json_error( array( 'message' => __( 'You cannot edit that post.', 'dragon-broken-links' ) ), 403 );
 		}
+		$this->send_menu_error( $post_id );
 
 		$fixer = new Fixer();
 		$ok    = $fixer->remove_link( $post_id, (string) $occurrence['raw_url'] );
 		if ( ! $ok ) {
 			$this->send_builder_error( $fixer, $post_id );
+			$this->send_attribute_link_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			$this->send_elsewhere_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been removed from the post.', 'dragon-broken-links' ) ) );
 		}
 
 		wp_send_json_success( array( 'message' => __( 'Link removed.', 'dragon-broken-links' ) ) );
+	}
+
+	/**
+	 * A post's type, or '' when there is no such post.
+	 *
+	 * @param int $post_id Post id.
+	 * @return string
+	 */
+	private static function post_type( int $post_id ): string {
+		$post = get_post( $post_id );
+		return $post instanceof \WP_Post ? (string) $post->post_type : '';
+	}
+
+	/**
+	 * A link in a classic menu is changed in the menu itself: say so, with
+	 * the menu's address for those who may edit menus. Returns without
+	 * sending for any other post.
+	 *
+	 * @param int $post_id Post the link was found in.
+	 */
+	private function send_menu_error( int $post_id ): void {
+		if ( Site_Sources::MENU_ITEM !== self::post_type( $post_id ) ) {
+			return;
+		}
+		$data = array(
+			'message' => __( 'This link is in a navigation menu, so it is changed under Appearance > Menus, not from here.', 'dragon-broken-links' ),
+		);
+		$menu = Site_Sources::menu_of_item( $post_id );
+		if ( null !== $menu && current_user_can( 'edit_theme_options' ) ) {
+			$data['edit_url'] = Site_Sources::menu_edit_url( (int) $menu->term_id );
+			$data['open']     = 'menu';
+		}
+		wp_send_json_error( $data );
+	}
+
+	/**
+	 * A navigation link or social icon is the link itself, so it cannot be
+	 * unlinked while keeping its text: say so. Returns without sending for
+	 * any other link.
+	 *
+	 * @param Fixer  $fixer   Fixer.
+	 * @param int    $post_id Post the link was found in.
+	 * @param string $raw_url The link as recorded.
+	 */
+	private function send_attribute_link_error( Fixer $fixer, int $post_id, string $raw_url ): void {
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post || ! $fixer->is_block_attribute_link( (string) $post->post_content, $raw_url ) ) {
+			return;
+		}
+		$data = array(
+			'message' => __( 'This is a navigation link or social icon, which is the link itself, so it cannot be removed while keeping its text. Use Edit URL to change it, or remove the item in the editor.', 'dragon-broken-links' ),
+		);
+		$edit = get_edit_post_link( $post_id, 'raw' );
+		if ( is_string( $edit ) && '' !== $edit ) {
+			$data['edit_url'] = $edit;
+			$data['open']     = 'post';
+		}
+		wp_send_json_error( $data );
 	}
 
 	/**
@@ -294,7 +407,7 @@ class Ajax {
 	 */
 	public function dismiss(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( Settings::report_capability() ) ) {
 			$this->deny();
 		}
 
@@ -313,7 +426,7 @@ class Ajax {
 	 */
 	public function restore(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( Settings::report_capability() ) ) {
 			$this->deny();
 		}
 

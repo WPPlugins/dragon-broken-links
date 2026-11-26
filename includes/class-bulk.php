@@ -159,8 +159,8 @@ class Bulk {
 	/**
 	 * Apply a domain replacement to report rows. Each link is written once per
 	 * post (the fixer replaces every copy in the post at once). A link the
-	 * fixer could not change - it is in a custom field, a comment or a synced
-	 * pattern, on a page a page builder renders from its own copy, or the user
+	 * fixer could not change - it is in a custom field, a comment, a menu or
+	 * a synced pattern, on a page a page builder renders from its own copy, or the user
 	 * cannot edit the post - and a link on the old host whose host cannot be
 	 * rewritten safely are counted as skipped; a link already on the new
 	 * domain is left alone. Page-builder pages are listed by title.
@@ -199,7 +199,8 @@ class Bulk {
 				continue; // Already on the new domain; spaces alone are not a change.
 			}
 
-			if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			$type = (string) ( $row['post_type'] ?? '' );
+			if ( ! current_user_can( 'edit_post', $post_id ) || ( Site_Sources::is_theme_type( $type ) && ! current_user_can( 'edit_theme_options' ) ) ) {
 				++$skipped;
 				continue;
 			}
@@ -290,8 +291,8 @@ class Bulk {
 			$message .= ' ' . sprintf(
 				/* translators: %s: number of links not changed. */
 				_n(
-					'%s link was skipped: it is in a custom field, a comment or a synced pattern, on a page built with a page builder, in a post you cannot edit, or written in a form whose domain could not be changed safely. Fix it in place.',
-					'%s links were skipped: they are in custom fields, comments or synced patterns, on pages built with a page builder, in posts you cannot edit, or written in a form whose domain could not be changed safely. Fix them in place.',
+					'%s link was skipped: it is in a custom field, a comment, a menu or a synced pattern, on a page built with a page builder, in a post you cannot edit, or written in a form whose domain could not be changed safely. Fix it in place.',
+					'%s links were skipped: they are in custom fields, comments, menus or synced patterns, on pages built with a page builder, in posts you cannot edit, or written in a form whose domain could not be changed safely. Fix them in place.',
 					$skipped,
 					'dragon-broken-links'
 				),
@@ -305,7 +306,7 @@ class Bulk {
 			$more   = $pages - count( $titles );
 			if ( $more > 0 ) {
 				$list .= ' ' . sprintf(
-					/* translators: %s: number of further pages not named. */
+					/* translators: %s: number of further items not listed. */
 					_n( '(and %s more)', '(and %s more)', $more, 'dragon-broken-links' ),
 					number_format_i18n( $more )
 				);

@@ -80,6 +80,76 @@ class Checker {
 	}
 
 	/**
+	 * Most URL rows one exclusion sync reads in each direction.
+	 */
+	const MAX_SYNC_ROWS = 200000;
+
+	/**
+	 * URL rows read per query during an exclusion sync.
+	 */
+	const SYNC_PAGE = 1000;
+
+	/**
+	 * Whether the check filter allows a URL to be checked (the exclusion
+	 * rules from Settings apply through it).
+	 *
+	 * @param string $url The URL.
+	 * @return bool
+	 */
+	public static function allows( string $url ): bool {
+		return self::should_check( $url );
+	}
+
+	/**
+	 * Bring stored URLs in line with the check filter right away, without
+	 * fetching anything: a URL the filter now refuses becomes excluded (a
+	 * dismissed one stays dismissed), and every excluded URL is reviewed, so
+	 * one whose rule was removed goes back into the queue and is checked next.
+	 *
+	 * @return array{excluded:int,reviewed:int}
+	 */
+	public function apply_exclusion_rules(): array {
+		$excluded = 0;
+		$after    = 0;
+		for ( $read = 0; $read < self::MAX_SYNC_ROWS; $read += self::SYNC_PAGE ) {
+			$rows = $this->store->exclusion_review_rows( $after, self::SYNC_PAGE, false );
+			$ids  = array();
+			foreach ( $rows as $row ) {
+				$after = max( $after, (int) $row['id'] );
+				if ( ! self::should_check( (string) $row['url'] ) ) {
+					$ids[] = (int) $row['id'];
+				}
+			}
+			if ( ! empty( $ids ) ) {
+				$this->store->mark_excluded( $ids, $this->future( self::recheck_interval() ) );
+				$excluded += count( $ids );
+			}
+			if ( count( $rows ) < self::SYNC_PAGE ) {
+				break;
+			}
+		}
+
+		$reviewed = 0;
+		$after    = 0;
+		for ( $read = 0; $read < self::MAX_SYNC_ROWS; $read += self::SYNC_PAGE ) {
+			$rows = $this->store->exclusion_review_rows( $after, self::SYNC_PAGE, true );
+			foreach ( $rows as $row ) {
+				$after = max( $after, (int) $row['id'] );
+				$this->reconsider_excluded( $row );
+				++$reviewed;
+			}
+			if ( count( $rows ) < self::SYNC_PAGE ) {
+				break;
+			}
+		}
+
+		return array(
+			'excluded' => $excluded,
+			'reviewed' => $reviewed,
+		);
+	}
+
+	/**
 	 * Whether the check filter allows a URL to be checked.
 	 *
 	 * @param string $url The URL.
@@ -154,12 +224,13 @@ class Checker {
 		if ( 'internal' === $link_type || 'image_internal' === $link_type ) {
 			$result = $this->check_internal( $url );
 			$fields = array(
-				'state'           => $result['state'],
-				'reason'          => $result['reason'],
-				'http_status'     => isset( $result['http_status'] ) ? (int) $result['http_status'] : null,
-				'retry_count'     => 0,
-				'last_checked_at' => current_time( 'mysql', true ),
-				'next_check_at'   => $this->future( self::recheck_interval() ),
+				'state'             => $result['state'],
+				'reason'            => $result['reason'],
+				'http_status'       => isset( $result['http_status'] ) ? (int) $result['http_status'] : null,
+				'moved_permanently' => 0,
+				'retry_count'       => 0,
+				'last_checked_at'   => current_time( 'mysql', true ),
+				'next_check_at'     => $this->future( self::recheck_interval() ),
 			);
 		} else {
 			$fields = $this->check_external( $url, $url_row );
@@ -621,9 +692,11 @@ class Checker {
 	 *           `retry_threshold` consecutive checks.
 	 * warning = 401/403/429/5xx/timeout - ambiguous (bot-blocking or transient);
 	 *           surfaced for review and never auto-promoted to broken.
-	 * ok      = a 2xx (possibly after following redirects).
+	 * ok      = a 2xx (possibly after following redirects); moved_permanently
+	 *           is set when every redirect was a 301 or 308 to an address
+	 *           worth updating to.
 	 *
-	 * @param array{status:?int,final_url:?string,error:?string} $probe The probe result.
+	 * @param array{status:?int,final_url:?string,error:?string,permanent?:bool} $probe The probe result.
 	 * @param array<string,mixed>                                $prev  The current URL row.
 	 * @return array<string,mixed>
 	 */
@@ -639,10 +712,16 @@ class Checker {
 		$error     = $probe['error'];
 		$final_url = $probe['final_url'] ?? null;
 
+		// Listed under Redirected: a working link whose every redirect was
+		// permanent (the probe only says so for a 2xx reached that way) and
+		// whose final address differs by more than https, www. or a slash.
+		$moved = ! empty( $probe['permanent'] ) && is_string( $final_url ) && Url_Tools::worth_updating( (string) ( $prev['url'] ?? '' ), $final_url );
+
 		$base = array(
-			'http_status'     => is_int( $status ) ? $status : null,
-			'final_url'       => $final_url,
-			'last_checked_at' => $now,
+			'http_status'       => is_int( $status ) ? $status : null,
+			'final_url'         => $final_url,
+			'moved_permanently' => $moved ? 1 : 0,
+			'last_checked_at'   => $now,
 		);
 
 		// Success - including a redirect that landed back on this site, which
