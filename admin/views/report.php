@@ -1,33 +1,27 @@
 <?php
 /**
- * Broken-links report screen.
+ * Report screen: one frame with the views rail, the list of problem
+ * addresses and the reading pane. admin/js/report.js fills it from the
+ * first page embedded by Admin::enqueue() and from the report AJAX actions.
  *
  * @package DragonBrokenLinks
- * @var \DragonBrokenLinks\Links_Table $dragonbrokenlinks_table    Prepared list table.
- * @var array<string,mixed>            $dragonbrokenlinks_progress Progress snapshot.
- * @var array<string,int>              $dragonbrokenlinks_tab_counts Report rows per state.
- * @var int                            $dragonbrokenlinks_redirected Rows in the Redirected view.
  */
 
 defined( 'ABSPATH' ) || exit;
 
-$dragonbrokenlinks_base   = admin_url( 'tools.php?page=dragon-broken-links' );
-$dragonbrokenlinks_state  = isset( $_GET['state'] ) ? sanitize_key( wp_unslash( $_GET['state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter.
-$dragonbrokenlinks_counts = isset( $dragonbrokenlinks_tab_counts ) ? (array) $dragonbrokenlinks_tab_counts : array();
-
-$dragonbrokenlinks_filters = array(
-	''           => array( __( 'Needs attention', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) + (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
-	'broken'     => array( __( 'Broken', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 ) ),
-	'suspected'  => array( __( 'Suspected', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['suspected'] ?? 0 ) ),
-	'warning'    => array( __( 'Needs review', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 ) ),
-	'redirected' => array( __( 'Redirected', 'dragon-broken-links' ), isset( $dragonbrokenlinks_redirected ) ? (int) $dragonbrokenlinks_redirected : 0 ),
-	'dismissed'  => array( __( 'Dismissed', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['dismissed'] ?? 0 ) ),
-	'excluded'   => array( __( 'Excluded', 'dragon-broken-links' ), (int) ( $dragonbrokenlinks_counts['excluded'] ?? 0 ) ),
+$dragonbrokenlinks_initial = \DragonBrokenLinks\Admin::initial_payload();
+$dragonbrokenlinks_status  = is_array( $dragonbrokenlinks_initial ) && isset( $dragonbrokenlinks_initial['status'] ) ? (string) $dragonbrokenlinks_initial['status'] : '';
+$dragonbrokenlinks_key     = array(
+	'broken'     => array( __( 'Broken', 'dragon-broken-links' ), __( 'Failed three checks, hours apart.', 'dragon-broken-links' ) ),
+	'review'     => array( __( 'Needs review', 'dragon-broken-links' ), __( 'The other site refused or did not answer. Often it only blocks checkers.', 'dragon-broken-links' ) ),
+	'suspected'  => array( __( 'Suspected', 'dragon-broken-links' ), __( 'Failed once. Being checked again before it counts.', 'dragon-broken-links' ) ),
+	'redirected' => array( __( 'Redirected', 'dragon-broken-links' ), __( 'Still works, but has moved permanently.', 'dragon-broken-links' ) ),
 );
+$dragonbrokenlinks_chev    = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 ?>
-<div class="wrap dragon-ui dragonbrokenlinks-wrap">
-	<h1 class="dragon-title"><span class="dragon-mark" aria-hidden="true"></span><?php esc_html_e( 'Dragon Broken Links', 'dragon-broken-links' ); ?></h1>
-	<p class="dragon-sub"><?php esc_html_e( 'Local link checking - unlimited, no cloud, no credits.', 'dragon-broken-links' ); ?></p>
+<div class="wrap dbl-app" id="dbl-app">
+	<?php \DragonBrokenLinks\Admin::render_header( 'report', $dragonbrokenlinks_status ); ?>
+	<hr class="wp-header-end">
 
 	<?php \DragonBrokenLinks\Admin::render_pro_addon_notice(); ?>
 
@@ -37,73 +31,68 @@ $dragonbrokenlinks_filters = array(
 
 	<?php \DragonBrokenLinks\Admin::render_tabs( 'report' ); ?>
 
-	<div id="dragonbrokenlinks-notices" class="dragonbrokenlinks-notices"></div>
-
-	<form method="get">
-		<input type="hidden" name="page" value="dragon-broken-links" />
-		<?php if ( '' !== $dragonbrokenlinks_state ) : ?>
-			<input type="hidden" name="state" value="<?php echo esc_attr( $dragonbrokenlinks_state ); ?>" />
-		<?php endif; ?>
-
-		<div class="dragon-toolbar">
-			<button type="button" class="button button-primary" id="dragonbrokenlinks-scan"><?php esc_html_e( 'Scan now', 'dragon-broken-links' ); ?></button>
-			<span class="dragonbrokenlinks-scan-status" id="dragonbrokenlinks-scan-status" aria-live="polite"></span>
-			<span class="dragonbrokenlinks-summary">
-				<?php
-				$dragonbrokenlinks_broken_count = (int) ( $dragonbrokenlinks_counts['broken'] ?? 0 );
-				$dragonbrokenlinks_review_count = (int) ( $dragonbrokenlinks_counts['warning'] ?? 0 );
-				$dragonbrokenlinks_posts_done   = (int) ( $dragonbrokenlinks_progress['posts_scanned'] ?? 0 );
-				$dragonbrokenlinks_posts_total  = (int) ( $dragonbrokenlinks_progress['posts_total'] ?? 0 );
-				echo esc_html(
-					sprintf(
-						/* translators: 1: broken-links phrase, 2: needs-review phrase, 3: scanned-posts phrase. */
-						__( '%1$s · %2$s · %3$s', 'dragon-broken-links' ),
-						sprintf(
-							/* translators: %s: number of broken links. */
-							_n( '%s broken', '%s broken', $dragonbrokenlinks_broken_count, 'dragon-broken-links' ),
-							number_format_i18n( $dragonbrokenlinks_broken_count )
-						),
-						sprintf(
-							/* translators: %s: number of links needing review. */
-							_n( '%s needs review', '%s need review', $dragonbrokenlinks_review_count, 'dragon-broken-links' ),
-							number_format_i18n( $dragonbrokenlinks_review_count )
-						),
-						sprintf(
-							/* translators: 1: posts scanned, 2: total posts. */
-							_n( 'scanned %1$s of %2$s post', 'scanned %1$s of %2$s posts', $dragonbrokenlinks_posts_total, 'dragon-broken-links' ),
-							number_format_i18n( $dragonbrokenlinks_posts_done ),
-							number_format_i18n( $dragonbrokenlinks_posts_total )
-						)
-					)
-				);
-				?>
-			</span>
-
-			<ul class="subsubsub">
-				<?php foreach ( $dragonbrokenlinks_filters as $dragonbrokenlinks_key => $dragonbrokenlinks_filter ) : ?>
-					<?php
-					$dragonbrokenlinks_url = '' === $dragonbrokenlinks_key ? $dragonbrokenlinks_base : add_query_arg( 'state', $dragonbrokenlinks_key, $dragonbrokenlinks_base );
-					$dragonbrokenlinks_cur = $dragonbrokenlinks_state === $dragonbrokenlinks_key ? ' class="current"' : '';
-					?>
-					<li>
-						<a href="<?php echo esc_url( $dragonbrokenlinks_url ); ?>" data-dbl-view="<?php echo esc_attr( '' === $dragonbrokenlinks_key ? 'attention' : $dragonbrokenlinks_key ); ?>"<?php echo $dragonbrokenlinks_cur; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static markup. ?>><?php echo esc_html( $dragonbrokenlinks_filter[0] ); ?> <span class="count">(<?php echo esc_html( number_format_i18n( (int) $dragonbrokenlinks_filter[1] ) ); ?>)</span></a>
-					</li>
-				<?php endforeach; ?>
-			</ul>
-
-			<?php $dragonbrokenlinks_table->search_box( esc_html__( 'Search URLs', 'dragon-broken-links' ), 'dragonbrokenlinks' ); ?>
+	<section class="dbl-frame dbl-reportframe" id="dbl-frame" aria-label="<?php esc_attr_e( 'Broken links report', 'dragon-broken-links' ); ?>">
+		<div class="dbl-onboard" id="dbl-onboard" hidden></div>
+		<div class="dbl-report" id="dbl-report">
+			<div class="dbl-railcol">
+				<nav aria-label="<?php esc_attr_e( 'Report views', 'dragon-broken-links' ); ?>" id="dbl-rail"></nav>
+				<details class="dbl-key" id="dbl-key" data-dbl-key>
+					<summary><?php esc_html_e( 'What the statuses mean', 'dragon-broken-links' ); ?> <?php echo $dragonbrokenlinks_chev; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></summary>
+					<ul class="dbl-keylist">
+						<?php foreach ( $dragonbrokenlinks_key as $dragonbrokenlinks_state => $dragonbrokenlinks_text ) : ?>
+							<li class="is-<?php echo esc_attr( $dragonbrokenlinks_state ); ?>"><span class="dbl-dot dbl-sdot" aria-hidden="true"></span><span><strong><?php echo esc_html( $dragonbrokenlinks_text[0] ); ?></strong><span class="dbl-muted"><?php echo esc_html( $dragonbrokenlinks_text[1] ); ?></span></span></li>
+						<?php endforeach; ?>
+					</ul>
+				</details>
+			</div>
+			<section class="dbl-listcol" aria-labelledby="dbl-list-title">
+				<div class="dbl-listhead">
+					<div class="dbl-lt">
+						<div class="dbl-viewpick">
+							<label class="screen-reader-text" for="dbl-viewselect"><?php esc_html_e( 'Show', 'dragon-broken-links' ); ?></label>
+							<select id="dbl-viewselect" class="dbl-input" style="font-weight:600" data-dbl-viewselect></select>
+							<button type="button" class="dbl-btn dbl-btn-icon dbl-btn-text" id="dbl-keybtn" aria-expanded="false" aria-controls="dbl-keypop" aria-label="<?php esc_attr_e( 'What the statuses mean', 'dragon-broken-links' ); ?>" title="<?php esc_attr_e( 'What the statuses mean', 'dragon-broken-links' ); ?>" data-dbl-keybtn>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4"/><path d="M12 17h.01"/></svg>
+							</button>
+							<div class="dbl-keypop" id="dbl-keypop" role="dialog" aria-label="<?php esc_attr_e( 'What the statuses mean', 'dragon-broken-links' ); ?>" hidden>
+								<div class="dbl-keypop-title"><?php esc_html_e( 'What the statuses mean', 'dragon-broken-links' ); ?></div>
+								<ul class="dbl-keylist">
+									<?php foreach ( $dragonbrokenlinks_key as $dragonbrokenlinks_state => $dragonbrokenlinks_text ) : ?>
+										<li class="is-<?php echo esc_attr( $dragonbrokenlinks_state ); ?>"><span class="dbl-dot dbl-sdot" aria-hidden="true"></span><span><strong><?php echo esc_html( $dragonbrokenlinks_text[0] ); ?></strong><span class="dbl-muted"><?php echo esc_html( $dragonbrokenlinks_text[1] ); ?></span></span></li>
+									<?php endforeach; ?>
+								</ul>
+							</div>
+						</div>
+						<h2 id="dbl-list-title"></h2>
+						<span class="dbl-count" id="dbl-count"></span>
+					</div>
+					<div class="dbl-lc" id="dbl-tools">
+						<div class="dbl-search">
+							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+							<label for="dbl-q" class="screen-reader-text"><?php esc_html_e( 'Search links', 'dragon-broken-links' ); ?></label>
+							<input id="dbl-q" type="search" class="dbl-input" placeholder="<?php esc_attr_e( 'Search links or posts', 'dragon-broken-links' ); ?>" autocomplete="off" data-dbl-search>
+						</div>
+						<label for="dbl-type" class="screen-reader-text"><?php esc_html_e( 'Type', 'dragon-broken-links' ); ?></label>
+						<select id="dbl-type" class="dbl-input" data-dbl-type>
+							<option value="all"><?php esc_html_e( 'All types', 'dragon-broken-links' ); ?></option>
+							<option value="link"><?php esc_html_e( 'Links', 'dragon-broken-links' ); ?></option>
+							<option value="image"><?php esc_html_e( 'Images', 'dragon-broken-links' ); ?></option>
+							<option value="embed"><?php esc_html_e( 'Embeds', 'dragon-broken-links' ); ?></option>
+						</select>
+						<span class="dbl-sortwrap">
+							<label for="dbl-sort" class="screen-reader-text"><?php esc_html_e( 'Sort', 'dragon-broken-links' ); ?></label>
+							<select id="dbl-sort" class="dbl-input" data-dbl-sort></select>
+						</span>
+					</div>
+				</div>
+				<p class="dbl-note" id="dbl-note" hidden></p>
+				<div id="dbl-colhead"></div>
+				<ul class="dbl-list" id="dbl-list" aria-labelledby="dbl-list-title"></ul>
+				<div id="dbl-pager"></div>
+			</section>
+			<div class="dbl-detailcol" id="dbl-detail" tabindex="-1" aria-label="<?php esc_attr_e( 'Selected link', 'dragon-broken-links' ); ?>"></div>
 		</div>
-
-		<?php if ( 'redirected' === $dragonbrokenlinks_state ) : ?>
-			<p class="description dragonbrokenlinks-view-note"><?php esc_html_e( 'These links work, but every redirect on the way is permanent (301 or 308) and ends at a different address. Use final URL points the link straight there, through the same revision-safe edit as Edit URL. Temporary redirects (302, 303, 307) and links through well-known link shorteners are never listed, and neither are moves that only add https, www or a trailing slash; to keep any other link as it is, add it under Do not check these links.', 'dragon-broken-links' ); ?></p>
-		<?php endif; ?>
-
-		<ul class="dragonbrokenlinks-legend" aria-label="<?php esc_attr_e( 'Status key', 'dragon-broken-links' ); ?>">
-			<li><span class="dragon-pill dragon-pill--broken"><?php esc_html_e( 'Broken', 'dragon-broken-links' ); ?></span> <?php esc_html_e( '404, 410 or no such domain - confirmed on three separate checks', 'dragon-broken-links' ); ?></li>
-			<li><span class="dragon-pill dragon-pill--suspected"><?php esc_html_e( 'Suspected', 'dragon-broken-links' ); ?></span> <?php esc_html_e( 'failed once - re-checked before it counts', 'dragon-broken-links' ); ?></li>
-			<li><span class="dragon-pill dragon-pill--warning"><?php esc_html_e( 'Needs review', 'dragon-broken-links' ); ?></span> <?php esc_html_e( '403, 429, timeout or server error - often bot-blocking; dismiss it if it works', 'dragon-broken-links' ); ?></li>
-		</ul>
-
-		<?php $dragonbrokenlinks_table->display(); ?>
-	</form>
+	</section>
+	<noscript><p><?php esc_html_e( 'The report needs JavaScript. Turn it on in your browser to see and fix broken links.', 'dragon-broken-links' ); ?></p></noscript>
 </div>
+<div class="dbl-toast" id="dbl-toast" hidden></div>

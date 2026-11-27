@@ -1,6 +1,6 @@
 <?php
 /**
- * The "Do not check these links" rules from Settings.
+ * The "Excluded addresses" rules from Settings.
  *
  * @package DragonBrokenLinks
  */

@@ -66,14 +66,37 @@ class Extractor {
 		}
 
 		// Embedded frames and media reference a URL that can rot just like an
-		// image; they are recorded as image-type (a "resource", not a link).
+		// image; they are recorded as image-type (a "resource", not a link),
+		// with EMBED_MARKER at the start of their context so the report can
+		// tell them from images.
 		foreach ( array( 'iframe', 'video', 'audio', 'source', 'embed' ) as $tag ) {
 			foreach ( $dom->getElementsByTagName( $tag ) as $node ) {
-				$this->collect( $found, $node->getAttribute( 'src' ), true, $tag, $base_url, $site_host );
+				$this->collect( $found, $node->getAttribute( 'src' ), true, $tag, $base_url, $site_host, null, true );
 			}
 		}
 
 		return $found;
+	}
+
+	/**
+	 * Start of the stored context of an embedded frame or media element (an
+	 * iframe, video, audio, source or embed). No other context can start with
+	 * it in any letter case (see without_marker()), so the report tells embeds
+	 * from images reliably whatever their alt text says.
+	 */
+	const EMBED_MARKER = '[embed]';
+
+	/**
+	 * A context with any leading EMBED_MARKER removed, in any letter case.
+	 *
+	 * @param string $context Context.
+	 * @return string
+	 */
+	private static function without_marker( string $context ): string {
+		while ( 0 === stripos( $context, self::EMBED_MARKER ) ) {
+			$context = substr( $context, strlen( self::EMBED_MARKER ) );
+		}
+		return $context;
 	}
 
 	/**
@@ -327,8 +350,9 @@ class Extractor {
 	 * @param string                          $base_url  Base URL.
 	 * @param string                          $site_host Site host.
 	 * @param string|null                     $stored    The value as stored in the content, when it differs from the address checked.
+	 * @param bool                            $embed     Whether from an embedded frame or media element.
 	 */
-	private function collect( array &$found, string $raw, bool $is_image, string $anchor, string $base_url, string $site_host, ?string $stored = null ): void {
+	private function collect( array &$found, string $raw, bool $is_image, string $anchor, string $base_url, string $site_host, ?string $stored = null, bool $embed = false ): void {
 		if ( '' === trim( $raw ) ) {
 			return;
 		}
@@ -343,7 +367,7 @@ class Extractor {
 			'normalized' => $normalized,
 			'type'       => Url_Tools::classify( $normalized, $is_image, $site_host ),
 			'anchor'     => $anchor,
-			'context'    => mb_substr( '' !== $anchor ? $anchor : $raw, 0, 140 ),
+			'context'    => $embed ? self::EMBED_MARKER . $anchor : mb_substr( self::without_marker( '' !== $anchor ? $anchor : $raw ), 0, 140 ),
 			'is_image'   => $is_image,
 		);
 	}

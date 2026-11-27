@@ -36,6 +36,109 @@ class Ajax {
 		add_action( 'wp_ajax_dragonbrokenlinks_restore', array( $this, 'restore' ) );
 		add_action( 'wp_ajax_dragonbrokenlinks_create_redirect', array( $this, 'create_redirect' ) );
 		add_action( 'wp_ajax_dragonbrokenlinks_use_final_url', array( $this, 'use_final_url' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_report_list', array( $this, 'report_list' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_report_detail', array( $this, 'report_detail' ) );
+		add_action( 'wp_ajax_dragonbrokenlinks_undo', array( $this, 'undo' ) );
+	}
+
+	/**
+	 * A success payload with where the address stands now, every view's
+	 * count, and the undo token for a content change (or '').
+	 *
+	 * @param array<string,mixed> $data   Response fields.
+	 * @param int                 $url_id URL acted on.
+	 * @param string              $undo   Undo token.
+	 * @return array<string,mixed>
+	 */
+	private static function with_after( array $data, int $url_id, string $undo = '' ): array {
+		return $data + array(
+			'after'  => Report_Data::after( $url_id ),
+			'counts' => Report_Data::counts(),
+			'undo'   => $undo,
+		);
+	}
+
+	/**
+	 * A fix's success message, saying so when the fix cannot be undone from
+	 * the report (the post is very large, or the undo record could not be
+	 * stored): the change itself is written either way.
+	 *
+	 * @param string $message Success message.
+	 * @param string $undo    Undo token ('' when there is none).
+	 * @return string
+	 */
+	private static function undo_note( string $message, string $undo ): string {
+		return '' === $undo ? $message . ' ' . __( 'Undo is not available for this change.', 'dragon-broken-links' ) : $message;
+	}
+
+	/**
+	 * A post's content as stored, or '' when there is no such post.
+	 *
+	 * @param int $post_id Post id.
+	 * @return string
+	 */
+	private static function post_content( int $post_id ): string {
+		$post = get_post( $post_id );
+		return $post instanceof \WP_Post ? (string) $post->post_content : '';
+	}
+
+	/**
+	 * The report list: every view's count and one page of addresses.
+	 */
+	public function report_list(): void {
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( Settings::report_capability() ) ) {
+			$this->deny();
+		}
+
+		$args = array(
+			'view' => isset( $_POST['view'] ) ? sanitize_key( wp_unslash( $_POST['view'] ) ) : '',
+			'q'    => isset( $_POST['q'] ) ? sanitize_text_field( wp_unslash( $_POST['q'] ) ) : '',
+			'type' => isset( $_POST['type'] ) ? sanitize_key( wp_unslash( $_POST['type'] ) ) : '',
+			'sort' => isset( $_POST['sort'] ) ? sanitize_key( wp_unslash( $_POST['sort'] ) ) : '',
+			'dir'  => isset( $_POST['dir'] ) ? sanitize_key( wp_unslash( $_POST['dir'] ) ) : '',
+			'page' => isset( $_POST['page'] ) ? absint( wp_unslash( $_POST['page'] ) ) : 1,
+		);
+
+		wp_send_json_success( Report_Data::list_payload( $args ) );
+	}
+
+	/**
+	 * One address with every place it appears.
+	 */
+	public function report_detail(): void {
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( Settings::report_capability() ) ) {
+			$this->deny();
+		}
+
+		$url_id = isset( $_POST['url_id'] ) ? absint( wp_unslash( $_POST['url_id'] ) ) : 0;
+		$detail = Report_Data::detail_payload( $url_id );
+		if ( null === $detail ) {
+			wp_send_json_error( array( 'message' => __( 'This link is no longer in any post, so it has left the report.', 'dragon-broken-links' ) ), 404 );
+		}
+
+		wp_send_json_success( $detail );
+	}
+
+	/**
+	 * Undo a change made from the report, while the post still holds exactly
+	 * what the change wrote.
+	 */
+	public function undo(): void {
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( ! current_user_can( Settings::report_capability() ) ) {
+			$this->deny();
+		}
+
+		$token  = isset( $_POST['token'] ) ? sanitize_key( wp_unslash( $_POST['token'] ) ) : '';
+		$store  = new Url_Store();
+		$result = Undo::apply( $token, $store, new Fixer() );
+		if ( ! $result['ok'] ) {
+			wp_send_json_error( array( 'message' => $result['message'] ) );
+		}
+
+		wp_send_json_success( self::with_after( array( 'message' => $result['message'] ), (int) $result['url_id'] ) );
 	}
 
 	/**
@@ -114,11 +217,14 @@ class Ajax {
 		$after = $store->get_url( $url_id );
 
 		wp_send_json_success(
-			array(
-				'state'       => $after['state'],
-				'http_status' => $after['http_status'],
-				'reason'      => $after['reason'],
-				'message'     => __( 'Link re-checked.', 'dragon-broken-links' ),
+			self::with_after(
+				array(
+					'state'       => is_array( $after ) ? $after['state'] : '',
+					'http_status' => is_array( $after ) ? $after['http_status'] : null,
+					'reason'      => is_array( $after ) ? $after['reason'] : null,
+					'message'     => __( 'Link re-checked.', 'dragon-broken-links' ),
+				),
+				$url_id
 			)
 		);
 	}
@@ -154,8 +260,10 @@ class Ajax {
 		}
 		$this->send_menu_error( $post_id );
 
-		$fixer = new Fixer();
-		$ok    = $fixer->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
+		$before  = self::post_content( $post_id );
+		$url_row = ( new Url_Store() )->get_url( (int) $occurrence['url_id'] );
+		$fixer   = new Fixer();
+		$ok      = $fixer->replace_url( $post_id, (string) $occurrence['raw_url'], $new_url );
 		if ( ! $ok ) {
 			$this->send_builder_error( $fixer, $post_id );
 			$this->send_pattern_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
@@ -163,12 +271,13 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been edited in the post.', 'dragon-broken-links' ) ) );
 		}
 
-		wp_send_json_success( array( 'message' => __( 'Link updated.', 'dragon-broken-links' ) ) );
+		$undo = Undo::record( $post_id, $before, $url_row ?? array() );
+		wp_send_json_success( self::with_after( array( 'message' => self::undo_note( __( 'Link updated.', 'dragon-broken-links' ), $undo ) ), (int) $occurrence['url_id'], $undo ) );
 	}
 
 	/**
 	 * Point a link that permanently redirects at its final address, through
-	 * the same block-aware edit as Edit URL. The final address is read from
+	 * the same block-aware edit as a typed fix. The final address is read from
 	 * the store, never from the request, and only while the link is still
 	 * listed under Redirected.
 	 */
@@ -193,7 +302,7 @@ class Ajax {
 		$raw    = (string) $occurrence['raw_url'];
 		$target = Url_Tools::final_target( $raw, (string) $row['final_url'] );
 		if ( ! Url_Tools::is_writable_url( $target ) ) {
-			wp_send_json_error( array( 'message' => __( 'The address this link redirects to contains characters that cannot be written into a link safely, so nothing was changed. Use Edit URL to enter the address yourself.', 'dragon-broken-links' ) ) );
+			wp_send_json_error( array( 'message' => __( 'The address this link redirects to contains characters that cannot be written into a link safely, so nothing was changed. Type the new address yourself instead.', 'dragon-broken-links' ) ) );
 		}
 
 		$post_id = (int) $occurrence['post_id'];
@@ -202,7 +311,8 @@ class Ajax {
 		}
 		$this->send_menu_error( $post_id );
 
-		$fixer = new Fixer();
+		$before = self::post_content( $post_id );
+		$fixer  = new Fixer();
 		if ( ! $fixer->replace_url( $post_id, $raw, $target ) ) {
 			$this->send_builder_error( $fixer, $post_id );
 			$this->send_pattern_error( $fixer, $post_id, $raw );
@@ -210,7 +320,8 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been edited in the post.', 'dragon-broken-links' ) ) );
 		}
 
-		wp_send_json_success( array( 'message' => __( 'Link updated to its final address.', 'dragon-broken-links' ) ) );
+		$undo = Undo::record( $post_id, $before, $row );
+		wp_send_json_success( self::with_after( array( 'message' => self::undo_note( __( 'Link updated to its final address.', 'dragon-broken-links' ), $undo ) ), (int) $occurrence['url_id'], $undo ) );
 	}
 
 	/**
@@ -234,8 +345,10 @@ class Ajax {
 		}
 		$this->send_menu_error( $post_id );
 
-		$fixer = new Fixer();
-		$ok    = $fixer->remove_link( $post_id, (string) $occurrence['raw_url'] );
+		$before  = self::post_content( $post_id );
+		$url_row = ( new Url_Store() )->get_url( (int) $occurrence['url_id'] );
+		$fixer   = new Fixer();
+		$ok      = $fixer->remove_link( $post_id, (string) $occurrence['raw_url'] );
 		if ( ! $ok ) {
 			$this->send_builder_error( $fixer, $post_id );
 			$this->send_attribute_link_error( $fixer, $post_id, (string) $occurrence['raw_url'] );
@@ -244,7 +357,8 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been removed from the post.', 'dragon-broken-links' ) ) );
 		}
 
-		wp_send_json_success( array( 'message' => __( 'Link removed.', 'dragon-broken-links' ) ) );
+		$undo = Undo::record( $post_id, $before, $url_row ?? array() );
+		wp_send_json_success( self::with_after( array( 'message' => self::undo_note( __( 'Link removed.', 'dragon-broken-links' ), $undo ) ), (int) $occurrence['url_id'], $undo ) );
 	}
 
 	/**
@@ -295,7 +409,7 @@ class Ajax {
 			return;
 		}
 		$data = array(
-			'message' => __( 'This is a navigation link or social icon, which is the link itself, so it cannot be removed while keeping its text. Use Edit URL to change it, or remove the item in the editor.', 'dragon-broken-links' ),
+			'message' => __( 'This is a navigation link or social icon, which is the link itself, so it cannot be removed while keeping its text. Change its address instead, or remove the item in the editor.', 'dragon-broken-links' ),
 		);
 		$edit = get_edit_post_link( $post_id, 'raw' );
 		if ( is_string( $edit ) && '' !== $edit ) {
@@ -417,8 +531,14 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
 		}
 
-		$store->dismiss_url( $url_id );
-		wp_send_json_success( array( 'message' => __( 'Link dismissed everywhere it appears.', 'dragon-broken-links' ) ) );
+		$undo = Undo::record_dismiss( (array) $store->get_url( $url_id ) );
+		if ( ! $store->dismiss_url( $url_id ) ) {
+			if ( '' !== $undo ) {
+				delete_transient( Undo::PREFIX . $undo );
+			}
+			wp_send_json_error( array( 'message' => __( 'The link could not be dismissed: the database refused the change. Try again.', 'dragon-broken-links' ) ) );
+		}
+		wp_send_json_success( self::with_after( array( 'message' => __( 'Link dismissed everywhere it appears.', 'dragon-broken-links' ) ), $url_id, $undo ) );
 	}
 
 	/**
@@ -437,9 +557,11 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
 		}
 
-		$store->restore_url( $url_id );
+		if ( ! $store->restore_url( $url_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'The link could not be brought back: the database refused the change. Try again.', 'dragon-broken-links' ) ) );
+		}
 		( new Checker( $store ) )->check_url_row( $store->get_url( $url_id ) ?? $row );
-		wp_send_json_success( array( 'message' => __( 'Link restored and re-checked.', 'dragon-broken-links' ) ) );
+		wp_send_json_success( self::with_after( array( 'message' => __( 'Link restored and re-checked.', 'dragon-broken-links' ) ), $url_id ) );
 	}
 
 	/**
@@ -489,7 +611,7 @@ class Ajax {
 		$store = new Url_Store();
 		self::settle_redirected( $store, new Checker( $store ), $url_id );
 
-		wp_send_json_success( array( 'message' => __( 'Redirect created.', 'dragon-broken-links' ) ) );
+		wp_send_json_success( self::with_after( array( 'message' => __( 'Redirect created.', 'dragon-broken-links' ) ), $url_id ) );
 	}
 
 	/**

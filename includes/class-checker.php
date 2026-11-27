@@ -80,6 +80,20 @@ class Checker {
 	}
 
 	/**
+	 * Hours, rounded up, from a link's first hard failure until it is
+	 * confirmed as broken: the re-checks still owed, each a backoff apart.
+	 * 0 when a single failure already confirms it.
+	 *
+	 * @return int
+	 */
+	public static function confirm_hours(): int {
+		$policy  = self::policy();
+		$waits   = max( 0, (int) $policy['retry_threshold'] - 1 );
+		$seconds = $waits * max( 0, (int) $policy['retry_backoff'] );
+		return (int) ceil( $seconds / HOUR_IN_SECONDS );
+	}
+
+	/**
 	 * Most URL rows one exclusion sync reads in each direction.
 	 */
 	const MAX_SYNC_ROWS = 200000;

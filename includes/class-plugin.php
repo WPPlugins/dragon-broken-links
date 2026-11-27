@@ -73,6 +73,9 @@ final class Plugin {
 
 		if ( is_admin() ) {
 			require_once $dir . 'class-links-table.php';
+			require_once $dir . 'class-upload-suggest.php';
+			require_once $dir . 'class-report-data.php';
+			require_once $dir . 'class-undo.php';
 			require_once $dir . 'class-admin.php';
 			require_once $dir . 'class-ajax.php';
 			require_once $dir . 'class-importer.php';

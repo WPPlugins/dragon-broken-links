@@ -106,6 +106,24 @@ class Fixer {
 	}
 
 	/**
+	 * Put a post's content back to what it was before a fix (the report's
+	 * Undo), through the same save as the fix itself so revisions and kses
+	 * handling match. The caller has checked the content is still exactly
+	 * what the fix wrote and that the user may edit the post.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $content The content as it was before the fix.
+	 * @return bool True if the post was written.
+	 */
+	public function restore_content( int $post_id, string $content ): bool {
+		$post = get_post( $post_id );
+		if ( ! self::fixable( $post ) || '' !== $this->page_builder( $post_id ) ) {
+			return false;
+		}
+		return $this->save( $post_id, $content );
+	}
+
+	/**
 	 * Whether a post's links can be changed here. A classic menu item is
 	 * not: its link is in the menu's own data, changed under Appearance >
 	 * Menus (its content is a description, which a fix must not touch).

@@ -278,8 +278,10 @@ class Url_Store {
 	 *
 	 * @param int                  $url_id URL id.
 	 * @param array<string,mixed>  $fields Column => value (state, http_status, final_url, moved_permanently, reason, retry_count, last_checked_at, next_check_at, link_type).
+	 * @return bool False when the database refused the update (an update that
+	 *              changed nothing because the values were already stored is a success).
 	 */
-	public function set_state( int $url_id, array $fields ): void {
+	public function set_state( int $url_id, array $fields ): bool {
 		global $wpdb;
 
 		$allowed = array( 'state', 'http_status', 'final_url', 'reason', 'retry_count', 'last_checked_at', 'next_check_at', 'link_type' );
@@ -290,11 +292,11 @@ class Url_Store {
 		}
 		$data = array_intersect_key( $fields, array_flip( $allowed ) );
 		if ( empty( $data ) ) {
-			return;
+			return true;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table update.
-		$wpdb->update( $this->urls(), $data, array( 'id' => $url_id ), null, array( '%d' ) );
+		return false !== $wpdb->update( $this->urls(), $data, array( 'id' => $url_id ), null, array( '%d' ) );
 	}
 
 	/**
@@ -340,9 +342,10 @@ class Url_Store {
 	 * Dismiss (ignore) a URL so it drops out of the report.
 	 *
 	 * @param int $url_id URL id.
+	 * @return bool Whether the dismissal was stored.
 	 */
-	public function dismiss_url( int $url_id ): void {
-		$this->set_state(
+	public function dismiss_url( int $url_id ): bool {
+		return $this->set_state(
 			$url_id,
 			array(
 				'state'         => 'dismissed',
@@ -355,9 +358,10 @@ class Url_Store {
 	 * Undo a dismissal: the URL goes back into the queue and is checked next.
 	 *
 	 * @param int $url_id URL id.
+	 * @return bool Whether the restore was stored.
 	 */
-	public function restore_url( int $url_id ): void {
-		$this->set_state(
+	public function restore_url( int $url_id ): bool {
+		return $this->set_state(
 			$url_id,
 			array(
 				'state'         => 'pending',
@@ -694,5 +698,392 @@ class Url_Store {
 		}
 
 		return $counts;
+	}
+
+	/**
+	 * Start of an embed occurrence's context. Must equal
+	 * Extractor::EMBED_MARKER (a unit test holds them together); repeated
+	 * here so the store does not need the extractor loaded.
+	 */
+	const EMBED_MARKER = '[embed]';
+
+	/**
+	 * The report views, by key.
+	 */
+	const ADDRESS_VIEWS = array( 'attention', 'broken', 'review', 'suspected', 'redirected', 'dismissed', 'excluded' );
+
+	/**
+	 * The SQL condition (on the urls table aliased u) for a report view.
+	 *
+	 * @param string $view View key (see ADDRESS_VIEWS); anything else is Needs attention.
+	 * @return string
+	 */
+	private static function view_where( string $view ): string {
+		switch ( $view ) {
+			case 'broken':
+				return "u.state = 'broken'";
+			case 'review':
+				return "u.state = 'warning'";
+			case 'suspected':
+				return "u.state = 'suspected'";
+			case 'redirected':
+				return self::redirected_where();
+			case 'dismissed':
+				return "u.state = 'dismissed'";
+			case 'excluded':
+				return "u.state = 'excluded'";
+			default:
+				return "u.state IN ( 'broken', 'warning' )";
+		}
+	}
+
+	/**
+	 * Whether any of a group's occurrences is an embedded frame or media
+	 * element (see Extractor::EMBED_MARKER), as SQL.
+	 *
+	 * @param string $alias Occurrence table alias.
+	 * @return string
+	 */
+	private static function embed_case( string $alias ): string {
+		return 'MAX( CASE WHEN LEFT( ' . $alias . '.context, ' . strlen( self::EMBED_MARKER ) . " ) = '" . self::EMBED_MARKER . "' THEN 1 ELSE 0 END )";
+	}
+
+	/**
+	 * The grouped address query for a filter set, without ORDER BY or LIMIT:
+	 * one row per URL with its place count (a place is one link, in one post,
+	 * as written there) and whether it is an embed.
+	 *
+	 * @param array<string,mixed> $filters view, q, type.
+	 * @return array{0:string,1:array<int,mixed>} SQL with placeholders, and its values.
+	 */
+	private function address_query( array $filters ): array {
+		global $wpdb;
+
+		$view = (string) ( $filters['view'] ?? 'attention' );
+		$type = (string) ( $filters['type'] ?? 'all' );
+		$q    = trim( (string) ( $filters['q'] ?? '' ) );
+
+		$sql    = 'SELECT o.url_id, COUNT( DISTINCT o.post_id, o.raw_url ) AS places, ' . self::embed_case( 'o' ) . ' AS is_embed, MIN( u.url ) AS sort_url, MAX( u.created_at ) AS sort_created, MAX( u.last_checked_at ) AS sort_checked, '
+			. "MIN( CASE u.state WHEN 'broken' THEN 0 WHEN 'warning' THEN 1 WHEN 'suspected' THEN 2 WHEN 'ok' THEN 3 WHEN 'dismissed' THEN 4 WHEN 'excluded' THEN 5 ELSE 6 END ) AS sort_severity, MIN( COALESCE( u.reason, u.final_url, '' ) ) AS sort_reason "
+			. 'FROM %i o JOIN %i u ON u.id = o.url_id JOIN %i p ON p.ID = o.post_id '
+			. 'WHERE o.dismissed = 0 AND ' . self::view_where( $view );
+		$params = array( $this->occurrences(), $this->urls(), $wpdb->posts );
+
+		if ( 'link' === $type ) {
+			$sql .= " AND u.link_type IN ( 'internal', 'external' )";
+		} elseif ( 'image' === $type || 'embed' === $type ) {
+			$sql .= " AND u.link_type IN ( 'image_internal', 'image_external' )";
+		}
+
+		if ( '' !== $q ) {
+			$like     = '%' . $wpdb->esc_like( $q ) . '%';
+			$sql     .= ' AND ( u.url LIKE %s OR EXISTS ( SELECT 1 FROM %i os JOIN %i ps ON ps.ID = os.post_id WHERE os.url_id = u.id AND os.dismissed = 0 AND ps.post_title LIKE %s ) )';
+			$params[] = $like;
+			$params[] = $this->occurrences();
+			$params[] = $wpdb->posts;
+			$params[] = $like;
+		}
+
+		$sql .= ' GROUP BY o.url_id';
+		if ( 'image' === $type ) {
+			$sql .= ' HAVING is_embed = 0';
+		} elseif ( 'embed' === $type ) {
+			$sql .= ' HAVING is_embed = 1';
+		}
+
+		return array( $sql, $params );
+	}
+
+	/**
+	 * One page of report addresses: each URL once, with its place count.
+	 *
+	 * @param array<string,mixed> $filters view, q, type, sort (used|newest|az), per_page, offset.
+	 * @return array<int,array<string,mixed>> URL rows (every urls column) plus places and is_embed, in order.
+	 */
+	public function address_rows( array $filters ): array {
+		global $wpdb;
+
+		list( $sql, $params ) = $this->address_query( $filters );
+
+		$sql     .= ' ORDER BY ' . self::address_order( (string) ( $filters['sort'] ?? 'used' ), (string) ( $filters['dir'] ?? '' ) );
+		$sql     .= ' LIMIT %d OFFSET %d';
+		$params[] = isset( $filters['per_page'] ) ? max( 1, (int) $filters['per_page'] ) : 25;
+		$params[] = isset( $filters['offset'] ) ? max( 0, (int) $filters['offset'] ) : 0;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Built in address_query(); every value is a placeholder.
+		$groups = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
+		if ( ! is_array( $groups ) || empty( $groups ) ) {
+			return array();
+		}
+
+		$rows = $this->urls_by_ids( array_map( static fn( $g ) => (int) $g['url_id'], $groups ) );
+		$out  = array();
+		foreach ( $groups as $group ) {
+			$id = (int) $group['url_id'];
+			if ( ! isset( $rows[ $id ] ) ) {
+				continue;
+			}
+			$out[] = $rows[ $id ] + array(
+				'places'   => (int) $group['places'],
+				'is_embed' => (int) $group['is_embed'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Sort keys for the report list and the direction each takes when none
+	 * is given.
+	 */
+	const ADDRESS_SORTS = array(
+		'used'    => 'desc',
+		'newest'  => 'desc',
+		'az'      => 'asc',
+		'checked' => 'desc',
+		'problem' => 'asc',
+	);
+
+	/**
+	 * The ORDER BY for a sort key and direction (both allowlisted here), with
+	 * the address then the id as a stable tiebreak. Links never checked come
+	 * last whichever way Last checked is sorted.
+	 *
+	 * @param string $sort Sort key (see ADDRESS_SORTS).
+	 * @param string $dir  asc or desc ('' for the key's default).
+	 * @return string
+	 */
+	private static function address_order( string $sort, string $dir ): string {
+		if ( ! isset( self::ADDRESS_SORTS[ $sort ] ) ) {
+			$sort = 'used';
+		}
+		$dir  = in_array( $dir, array( 'asc', 'desc' ), true ) ? $dir : self::ADDRESS_SORTS[ $sort ];
+		$way  = 'desc' === $dir ? 'DESC' : 'ASC';
+		$tail = 'sort_url ASC, o.url_id ASC';
+		switch ( $sort ) {
+			case 'newest':
+				return 'sort_created ' . $way . ', ' . $tail;
+			case 'az':
+				return 'sort_url ' . $way . ', o.url_id ' . $way;
+			case 'checked':
+				return 'MAX( u.last_checked_at ) IS NULL ASC, sort_checked ' . $way . ', ' . $tail;
+			case 'problem':
+				return 'sort_severity ' . $way . ', sort_reason ' . $way . ', ' . $tail;
+			default:
+				return 'places ' . $way . ', ' . $tail;
+		}
+	}
+
+	/**
+	 * How many addresses, and places in them, a filter set matches.
+	 *
+	 * @param array<string,mixed> $filters view, q, type.
+	 * @return array{addresses:int,places:int}
+	 */
+	public function address_totals( array $filters ): array {
+		global $wpdb;
+
+		list( $sql, $params ) = $this->address_query( $filters );
+
+		$sql = 'SELECT COUNT(*) AS addresses, COALESCE( SUM( t.places ), 0 ) AS places FROM ( ' . $sql . ' ) t';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Built in address_query(); every value is a placeholder.
+		$row = $wpdb->get_row( $wpdb->prepare( $sql, $params ), ARRAY_A );
+
+		return array(
+			'addresses' => is_array( $row ) ? (int) ( $row['addresses'] ?? 0 ) : 0,
+			'places'    => is_array( $row ) ? (int) ( $row['places'] ?? 0 ) : 0,
+		);
+	}
+
+	/**
+	 * Addresses per report view, counting each URL once whatever number of
+	 * places it appears in, and only while a post still links to it.
+	 *
+	 * @return array<string,int> View key => addresses.
+	 */
+	public function address_counts(): array {
+		global $wpdb;
+
+		$sql = 'SELECT u.state, COUNT(*) AS n, SUM( CASE WHEN ' . self::redirected_where() . ' THEN 1 ELSE 0 END ) AS moved FROM %i u WHERE EXISTS ( SELECT 1 FROM %i o JOIN %i p ON p.ID = o.post_id WHERE o.url_id = u.id AND o.dismissed = 0 ) GROUP BY u.state';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The CASE condition is a fixed string; tables are placeholders.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $this->urls(), $this->occurrences(), $wpdb->posts ), ARRAY_A );
+
+		$by_state = array();
+		$moved    = 0;
+		foreach ( (array) $rows as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$by_state[ (string) ( $row['state'] ?? '' ) ] = (int) ( $row['n'] ?? 0 );
+			$moved                                       += (int) ( $row['moved'] ?? 0 );
+		}
+
+		return array(
+			'attention'  => ( $by_state['broken'] ?? 0 ) + ( $by_state['warning'] ?? 0 ),
+			'broken'     => $by_state['broken'] ?? 0,
+			'review'     => $by_state['warning'] ?? 0,
+			'suspected'  => $by_state['suspected'] ?? 0,
+			'redirected' => $moved,
+			'dismissed'  => $by_state['dismissed'] ?? 0,
+			'excluded'   => $by_state['excluded'] ?? 0,
+		);
+	}
+
+	/**
+	 * One address as the report lists it (whatever its state), or null when
+	 * no post links to it any more.
+	 *
+	 * @param int $url_id URL id.
+	 * @return array<string,mixed>|null URL row plus places and is_embed.
+	 */
+	public function address_row( int $url_id ): ?array {
+		global $wpdb;
+
+		$sql = 'SELECT COUNT( DISTINCT o.post_id, o.raw_url ) AS places, ' . self::embed_case( 'o' ) . ' AS is_embed FROM %i o JOIN %i p ON p.ID = o.post_id WHERE o.url_id = %d AND o.dismissed = 0';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The CASE condition is a fixed string; every value is a placeholder.
+		$group  = $wpdb->get_row( $wpdb->prepare( $sql, $this->occurrences(), $wpdb->posts, $url_id ), ARRAY_A );
+		$places = is_array( $group ) ? (int) ( $group['places'] ?? 0 ) : 0;
+		if ( $places < 1 ) {
+			return null;
+		}
+		$row = $this->get_url( $url_id );
+		if ( null === $row ) {
+			return null;
+		}
+		return $row + array(
+			'places'   => $places,
+			'is_embed' => (int) ( $group['is_embed'] ?? 0 ),
+		);
+	}
+
+	/**
+	 * The places a URL appears: one per post and link as written there (the
+	 * same link twice in one post is one place, since a fix changes both).
+	 *
+	 * @param int $url_id URL id.
+	 * @param int $limit  Most places returned.
+	 * @return array<int,array<string,mixed>> occurrence_id, post_id, raw_url, anchor_text, is_embed, post_title, post_type, post_status.
+	 */
+	public function url_places( int $url_id, int $limit = 500 ): array {
+		global $wpdb;
+
+		$sql = 'SELECT MIN( o.id ) AS occurrence_id, o.post_id, o.raw_url, MIN( o.anchor_text ) AS anchor_text, ' . self::embed_case( 'o' ) . ' AS is_embed, MIN( p.post_title ) AS post_title, MIN( p.post_type ) AS post_type, MIN( p.post_status ) AS post_status FROM %i o JOIN %i p ON p.ID = o.post_id WHERE o.url_id = %d AND o.dismissed = 0 GROUP BY o.post_id, o.raw_url ORDER BY occurrence_id ASC LIMIT %d';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- The CASE condition is a fixed string; every value is a placeholder.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $this->occurrences(), $wpdb->posts, $url_id, max( 1, $limit ) ), ARRAY_A );
+
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * How many places a URL appears (see url_places()).
+	 *
+	 * @param int $url_id URL id.
+	 * @return int
+	 */
+	public function url_places_count( int $url_id ): int {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table aggregate.
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT( DISTINCT o.post_id, o.raw_url ) FROM %i o JOIN %i p ON p.ID = o.post_id WHERE o.url_id = %d AND o.dismissed = 0',
+				$this->occurrences(),
+				$wpdb->posts,
+				$url_id
+			)
+		);
+	}
+
+	/**
+	 * The one post each of these URLs appears in (for addresses with a
+	 * single place, listed by that post's name).
+	 *
+	 * @param array<int,int> $url_ids URL ids.
+	 * @return array<int,array<string,mixed>> By URL id: post_id, post_title, post_type.
+	 */
+	public function single_places( array $url_ids ): array {
+		global $wpdb;
+
+		$url_ids = array_values( array_unique( array_filter( array_map( 'intval', $url_ids ) ) ) );
+		if ( empty( $url_ids ) ) {
+			return array();
+		}
+		$in = implode( ', ', array_fill( 0, count( $url_ids ), '%d' ) );
+
+		// The IN() list is all %d placeholders and every value is bound.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$sql = "SELECT o.url_id, MIN( o.post_id ) AS post_id, MIN( p.post_title ) AS post_title, MIN( p.post_type ) AS post_type FROM %i o JOIN %i p ON p.ID = o.post_id WHERE o.dismissed = 0 AND o.url_id IN ( {$in} ) GROUP BY o.url_id";
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Placeholders built above.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $this->occurrences(), $wpdb->posts ), $url_ids ) ), ARRAY_A );
+
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			if ( is_array( $row ) ) {
+				$out[ (int) $row['url_id'] ] = $row;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * URL rows by id.
+	 *
+	 * @param array<int,int> $url_ids URL ids.
+	 * @return array<int,array<string,mixed>> By id.
+	 */
+	private function urls_by_ids( array $url_ids ): array {
+		global $wpdb;
+
+		$url_ids = array_values( array_unique( array_filter( array_map( 'intval', $url_ids ) ) ) );
+		if ( empty( $url_ids ) ) {
+			return array();
+		}
+		$in = implode( ', ', array_fill( 0, count( $url_ids ), '%d' ) );
+
+		// The IN() list is all %d placeholders and every value is bound.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$sql = "SELECT * FROM %i WHERE id IN ( {$in} )";
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Placeholders built above.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $this->urls() ), $url_ids ) ), ARRAY_A );
+
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			if ( is_array( $row ) ) {
+				$out[ (int) $row['id'] ] = $row;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Whether a scan has read a link on this site that the report can list:
+	 * one recorded in a post that still exists. URLs that only came from the
+	 * Broken Link Checker import have no such place and do not count.
+	 *
+	 * @return bool
+	 */
+	public function has_urls(): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table existence check.
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SELECT o.id FROM %i o JOIN %i p ON p.ID = o.post_id WHERE o.dismissed = 0 LIMIT 1', $this->occurrences(), $wpdb->posts ) );
+	}
+
+	/**
+	 * The id of a stored (normalized) URL, or 0.
+	 *
+	 * @param string $normalized Normalized URL.
+	 * @return int
+	 */
+	public function id_for_url( string $normalized ): int {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table lookup by unique hash.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE url_hash = %s', $this->urls(), Url_Tools::hash( $normalized ) ) );
 	}
 }

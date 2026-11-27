@@ -19,9 +19,11 @@ defined( 'ABSPATH' ) || exit;
 class Installer {
 
 	/**
-	 * Schema version. Bump when the table structure changes.
+	 * Schema version. Bump when the table structure changes, or when stored
+	 * rows must be read again from the content (the bump rewinds the reader):
+	 * 5 records embedded frames and media with a marker (1.4.0).
 	 */
-	const DB_VERSION = '4';
+	const DB_VERSION = '5';
 
 	/**
 	 * Columns added after the first schema, by the version that added them:
@@ -51,6 +53,12 @@ class Installer {
 	 * the upgrade does not need the Scanner class loaded.
 	 */
 	const CURSOR_OPTION = 'dragonbrokenlinks_scan_cursor';
+
+	/**
+	 * When the last scan finished (Scanner::LAST_SCAN_OPTION), named here for
+	 * the same reason.
+	 */
+	const LAST_SCAN_OPTION = 'dragonbrokenlinks_last_scan_finished';
 
 	/**
 	 * Fully-qualified name of the urls table.
@@ -209,8 +217,32 @@ class Installer {
 			self::install();
 		}
 		if ( get_option( self::REWOUND_OPTION ) !== self::DB_VERSION ) {
+			self::remember_last_scan();
 			delete_option( self::CURSOR_OPTION );
 			update_option( self::REWOUND_OPTION, self::DB_VERSION, false );
+		}
+	}
+
+	/**
+	 * A site upgraded from a version that did not record when its scans
+	 * finished, and that has scanned (it has URL rows), gets the time of its
+	 * latest check as its last scan, so the report does not mistake the
+	 * rewound reader for a site that was never scanned.
+	 */
+	private static function remember_last_scan(): void {
+		global $wpdb;
+
+		if ( (int) get_option( self::LAST_SCAN_OPTION, 0 ) > 0 || ! self::tables_exist() ) {
+			return;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-time upgrade read.
+		$latest = $wpdb->get_var( $wpdb->prepare( 'SELECT MAX( last_checked_at ) FROM %i', self::urls_table_name( $wpdb->prefix ) ) );
+		if ( ! is_string( $latest ) || '' === $latest ) {
+			return;
+		}
+		$time = strtotime( $latest . ' UTC' );
+		if ( false !== $time && $time > 0 ) {
+			update_option( self::LAST_SCAN_OPTION, min( $time, time() ), false );
 		}
 	}
 

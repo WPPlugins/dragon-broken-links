@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,9 +12,11 @@ Broken link checker that runs on your own server: find and fix dead internal, ex
 
 == Description ==
 
-Dragon Broken Links is a broken link checker that scans your posts, pages and every other public post type (WooCommerce products included) for links, images, embeds and media that no longer work, and lets you fix them without leaving WordPress. The checking runs on your own server - there is no third-party checking service, no account, no per-link credits and no monthly quota.
+Dragon Broken Links is a broken link checker that scans your posts, pages and every other public post type (WooCommerce products included) for links, images, embeds and media that no longer work, and lets you fix them without leaving WordPress. The checking runs on your own server - there is no third-party checking service, no account, no per-link credits and no monthly quota. Everything is free: there is no paid version.
 
-https://www.youtube.com/watch?v=xorq0UxhQOg
+An external link only counts as broken after it fails three checks a few hours apart, and answers that usually mean bot-blocking or rate limits are kept apart for you to review, so you are not sent chasing links that were only down for a moment.
+
+https://www.youtube.com/watch?v=bWBHSVifQvk
 
 = Why this one =
 
@@ -37,16 +39,20 @@ Most broken-link plugins either meter the free version to a few hundred links a 
 
 = Fix in place =
 
-* Edit a link's URL or remove the link (keeping its text) straight from the report - block-editor aware, so both the block data and the rendered HTML are updated together and the editor never reports invalid content.
-* **Redirected links**: working links that permanently moved (every redirect a 301 or 308) are listed under Redirected with their new address, and **Use final URL** points the link straight there. Temporary redirects (302, 303, 307) and links through well-known link shorteners are never listed; to keep any other link as it is, add it under Do not check these links.
-* Dismiss a URL everywhere it appears, and restore it later from the Dismissed view.
+* **One calm report**: views on the left, the problem links in the middle, and the link you pick opens on the right with what went wrong, where it appears and how to fix it. Each address is listed once, however many posts use it.
+* **Fix it everywhere it appears**: type the new address once, then save it in each post or page - block-editor aware, so both the block data and the rendered HTML are updated together and the editor never reports invalid content. Or remove the link and keep its text.
+* **Undo**: every fix, removal and dismissal can be undone from the message that confirms it.
+* **Images**: pick a replacement from the Media Library. When an uploaded image has gone missing but a file with the same name is still in your Media Library, the report suggests it.
+* **Redirected links**: working links that permanently moved (every redirect a 301 or 308) are listed under Redirected with their new address, and one click updates each place to it. Temporary redirects (302, 303, 307) and links through well-known link shorteners are never listed; to keep any other link as it is, add it under Excluded addresses.
+* Dismiss a URL everywhere it appears, and bring it back later from the Dismissed view.
 * Re-check any single link on demand.
+* **Keyboard friendly**: arrow keys move through the list, Enter opens a link, J and K step to the next and previous link, Esc closes it.
 * **Scan now** with live progress, plus a background re-check every 15 minutes that works through every link on the cadence you choose - daily, weekly, monthly or never (a very large site, or slow hosts, can take longer).
 * **WP-CLI**: `wp dragon-broken-links scan`, `list` and `recheck` for large or headless sites.
 
 = Your rules, your team =
 
-* **Do not check these links**: list URLs, domains, subdomains or URL patterns with `*` (such as `https://amzn.to/*`) under Settings, and matching links are skipped and shown under Excluded. A line that is not a rule is refused and named, never dropped silently.
+* **Excluded addresses**: list URLs, domains, subdomains or URL patterns with `*` (such as `https://amzn.to/*`) under Settings, and matching links are skipped and shown under Excluded. A line that is not a rule is refused and named, never dropped silently.
 * **Editors can use the report**: let editors scan, re-check, dismiss and fix links in the posts they can edit, while settings and bulk tools stay with administrators.
 
 = Bulk tools =
@@ -122,11 +128,11 @@ Yes. Links are re-checked automatically in the background (every 15 minutes, wor
 
 = Does it scan WooCommerce products and custom post types? =
 
-Yes. Every public post type is scanned by default - posts, pages, WooCommerce products and any custom post type your theme or plugins register. Untick the ones you do not want under **Settings → Content scanned**.
+Yes. Every public post type is scanned by default - posts, pages, WooCommerce products and any custom post type your theme or plugins register. Untick the ones you do not want under **Settings → What to scan**.
 
 = Does it scan comments or custom fields? =
 
-Yes, if you switch it on: tick **Custom fields** and/or **Approved comments** under **Settings → Also scan**. Links found there are reported with the post they belong to. Edit URL, Remove link and domain replace only change post content, so fix those links where they are stored (the report tells you when a link is in a custom field or comment).
+Yes, if you switch it on: tick **Custom fields** and/or **Approved comments** under **Settings → What to scan**. Links found there are reported with the post they belong to. Fixes and removals from the report, and domain replace, only change post content, so fix those links where they are stored (the report tells you when a link is in a custom field or comment).
 
 = Can it email me when a link breaks? =
 
@@ -142,7 +148,7 @@ Yes: **Bulk tools → Export findings (CSV)** downloads the broken and needs-rev
 
 = I'm coming from Broken Link Checker - can I keep my dismissed links? =
 
-Yes. If Broken Link Checker's data is still in your database, **Settings → Import from Broken Link Checker** carries your dismissed links over so you do not have to re-triage them. Nothing is removed from Broken Link Checker.
+Yes. If Broken Link Checker's data is still in your database, **Bulk tools → Import from Broken Link Checker** carries your dismissed links over so you do not have to re-triage them. Nothing is removed from Broken Link Checker.
 
 = My scan does not seem to run on its own. =
 
@@ -150,15 +156,15 @@ Background scanning uses WP-Cron, which only runs when your site gets traffic. O
 
 = Does editing a link change my content safely? =
 
-Yes. Fixes are applied through the block parser, updating both the block data and the rendered HTML together, so the editor never reports invalid content. Classic (non-block) content is handled too, and on posts and pages every fix creates a revision you can restore from (some post types, such as WooCommerce products, keep no revisions). Removing a link from a button keeps the button and its text. Pages built with Elementor, Beaver Builder or Bricks keep their own copy of the content, so their links are fixed in the builder; the report says so and offers to open the page.
+Yes. Fixes are applied through the block parser, updating both the block data and the rendered HTML together, so the editor never reports invalid content. Classic (non-block) content is handled too, and on posts and pages every fix creates a revision you can restore from (some post types, such as WooCommerce products, keep no revisions). Right after a fix or removal, Undo in the confirmation puts the content back as it was, as long as nobody has changed the post since. Removing a link from a button keeps the button and its text. Pages built with Elementor, Beaver Builder or Bricks keep their own copy of the content, so their links are fixed in the builder; the report says so and offers to open the page.
 
 = Can I stop some links from being checked? =
 
-Yes. Under **Settings → Do not check these links**, enter one rule per line: a full URL (`https://example.com/page`), a domain (`example.com`, which also covers `www.example.com`), every subdomain of a domain (`*.example.com`), or a URL pattern with `*` as a wildcard (`https://amzn.to/*`). Domains are not case-sensitive; paths are. Matching links leave the report straight away and are listed under **Excluded**; remove a rule and its links are checked again. A line that is not a rule is not saved, and a notice names it.
+Yes. Under **Settings → Excluded addresses**, enter one rule per line: a full URL (`https://example.com/page`), a domain (`example.com`, which also covers `www.example.com`), every subdomain of a domain (`*.example.com`), or a URL pattern with `*` as a wildcard (`https://amzn.to/*`). Domains are not case-sensitive; paths are. Matching links leave the report straight away and are listed under **Excluded**; remove a rule and its links are checked again. A line that is not a rule is not saved, and a notice names it.
 
 = What does the Redirected view show? =
 
-Links that work but whose every redirect is permanent (301 or 308) and ends at a different address - a page that moved, or a site that changed domain. **Use final URL** points the link straight at the new address, with the same revision-safe edit as **Edit URL**. Temporary redirects (302, 303, 307) and links through well-known link shorteners (such as bit.ly, t.co and amzn.to) are never listed, and neither are moves that only add https, www or a trailing slash. To keep any other link as it is, add it under **Settings → Do not check these links**. A link joins the view when it is next checked.
+Links that work but whose every redirect is permanent (301 or 308) and ends at a different address - a page that moved, or a site that changed domain. Open one and the new address is filled in for you: save it in each place, with the same revision-safe edit as any other fix. Temporary redirects (302, 303, 307) and links through well-known link shorteners (such as bit.ly, t.co and amzn.to) are never listed, and neither are moves that only add https, www or a trailing slash. To keep any other link as it is, add it under **Settings → Excluded addresses**. A link joins the view when it is next checked.
 
 = Can editors use the report? =
 
@@ -166,7 +172,7 @@ Yes. Under **Settings → Who can use the report**, choose **Editors and adminis
 
 = Does it check menus and templates? =
 
-Yes, by default. **Navigation menus** covers the custom links in your classic menus (Appearance → Menus); they are reported with the menu they are in and changed there. **Templates and navigation (site editor)** covers the templates, template parts and navigation menus you have edited in the site editor, for the active theme; their links are fixed from the report like a post's. A theme's own template files are not read. Untick either under **Settings → Also scan**.
+Yes, by default. **Navigation menus** covers the custom links in your classic menus (Appearance → Menus); they are reported with the menu they are in and changed there. **Templates and navigation (site editor)** covers the templates, template parts and navigation menus you have edited in the site editor, for the active theme; their links are fixed from the report like a post's. A theme's own template files are not read. Untick either under **Settings → What to scan**.
 
 = Does it work on multisite? =
 
@@ -174,13 +180,17 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Screenshots ==
 
-1. The report: every broken link, where it was found and a plain-English reason - with Re-check, Edit URL, Remove link, Dismiss and Create redirect on each row.
-2. Scan now runs on your own server with live progress ("Checking links - 18 remaining") - no cloud, no credits.
-3. Ambiguous answers (bot-blocking 403s, rate limits, server errors) go to Needs review and are never counted as broken.
-4. Dismissed links stay out of the report until you restore them.
-5. Settings: which post types are scanned, how often links are re-checked, the request timeout and the data-retention opt-in; a Broken Link Checker import appears here when that plugin's data is present.
+1. The report: views on the left and every problem link in one list, each address once with what went wrong, how many places use it and when it was last checked.
+2. Pick a link and it opens beside the list: what is wrong, the new address, and a Save for each place it appears. Places the plugin cannot change, such as Elementor pages and menus, open where they are changed.
+3. A missing image: choose a replacement from the Media Library, or take the suggested file with the same name.
+4. Suspected links failed their first check. They are checked again a few hours apart before they count as broken, so a site that was only down for a moment is not reported.
+5. Settings: what is scanned, how often, excluded addresses, email alerts and who can use the report.
+6. Bulk tools: replace a domain across every failing link, dismiss all needs-review links, export to CSV, and import dismissed links from Broken Link Checker.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+A redesigned report: pick a link, see what is wrong, and fix it in every place it appears, with Undo. Import from Broken Link Checker moves to Bulk tools.
 
 = 1.3.0 =
 Adds exclusion rules, a Redirected view with one-click Use final URL, report access for editors, and scanning of menus and site editor templates (on by default). Edit URL now edits in place in the report.
@@ -205,9 +215,6 @@ Faster internal link checking and more accurate reports.
 
 = 1.1.9 =
 Translation-ready throughout.
-
-= 1.1.8 =
-Readme correction only: Dragon Broken Links Pro is an annual licence. No code changes.
 
 = 1.1.6 =
 A redirect target without a #fragment now inherits the fragment of the address it was redirected from (RFC 9110), so the recorded final address of a redirect chain is complete. Reported by Mike Kuketz.
@@ -235,6 +242,18 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: the report is redesigned as one screen: views on the left, the problem links in the middle, and the link you pick opens on the right with what went wrong, where it appears and how to fix it. Each address is listed once, with the number of places it appears; 25 per page. Click a column heading to sort by it.
+* New: fix a link in every place it appears: type the new address once, then save it in each post or page. Places the plugin cannot change (pages built with Elementor, Beaver Builder or Bricks, and menus) are listed with a button that opens them where they are changed.
+* New: Undo in the confirmation after a fix, a removal or a dismissal. A fix is only undone while nobody has changed the post since.
+* New: choose a replacement image from the Media Library, and a suggestion when a missing upload has a file with the same name elsewhere in the Media Library.
+* New: Needs review links start with "Check it yourself": open the link, and dismiss it if it works.
+* New: keyboard support: arrow keys move through the list, Enter opens a link, J and K step to the next and previous link, Esc closes it.
+* New: Report and Settings links on the Plugins screen.
+* Changed: the first scan counts links that failed their first check, and the report says when they will be confirmed, so a first scan whose dead links are all external no longer reads as "0 broken".
+* Changed: Settings and Bulk tools are redesigned to match the report, and Import from Broken Link Checker moves from Settings to Bulk tools.
+* Changed: the report's fonts ship inside the plugin; nothing is loaded from outside.
 
 = 1.3.0 =
 * New: "Do not check these links" under Settings. One rule per line: a full URL, a domain (`example.com` also covers `www.example.com`), every subdomain (`*.example.com`) or a URL pattern with `*` (`https://amzn.to/*`). Matching links are excluded at once and listed under the new Excluded view; removing a rule brings its links back on the next check. Lines that are not rules are refused and named, never dropped silently.

@@ -219,10 +219,20 @@ class Deep_Scan {
 	 * @return string
 	 */
 	private function meta_links( int $post_id ): string {
-		$out  = '';
+		return implode( '', self::meta_links_by_key( $post_id ) );
+	}
+
+	/**
+	 * The anchors meta_links() builds, by custom field name.
+	 *
+	 * @param int $post_id Post id.
+	 * @return array<string,string>
+	 */
+	private static function meta_links_by_key( int $post_id ): array {
+		$out  = array();
 		$meta = get_post_meta( $post_id );
 		if ( ! is_array( $meta ) ) {
-			return '';
+			return array();
 		}
 
 		foreach ( $meta as $key => $values ) {
@@ -235,12 +245,73 @@ class Deep_Scan {
 				}
 				if ( preg_match_all( '#https?://[^\s"\'<>\]]+#i', $value, $matches ) ) {
 					foreach ( $matches[0] as $url ) {
-						$out .= '<a href="' . esc_url( self::trim_url( $url ) ) . '"></a>';
+						$out[ (string) $key ] = ( $out[ (string) $key ] ?? '' ) . '<a href="' . esc_url( self::trim_url( $url ) ) . '"></a>';
 					}
 				}
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Where a link recorded for a post sits when it is not in the post's
+	 * content: in one of its custom fields, or in one of its approved
+	 * comments, read the way the scan reads them.
+	 *
+	 * @param int       $post_id   Post id.
+	 * @param string    $raw_url   The link exactly as the scan recorded it.
+	 * @param Extractor $extractor Extractor.
+	 * @return array{source:string,field:string,comment_id:int,author:string} source is field, comment or ''.
+	 */
+	public static function locate( int $post_id, string $raw_url, Extractor $extractor ): array {
+		$none      = array(
+			'source'     => '',
+			'field'      => '',
+			'comment_id' => 0,
+			'author'     => '',
+		);
+		$base_url  = home_url();
+		$site_host = (string) wp_parse_url( $base_url, PHP_URL_HOST );
+		$holds     = static function ( string $html ) use ( $extractor, $raw_url, $base_url, $site_host ): bool {
+			foreach ( $extractor->extract_links( $html, $base_url, $site_host ) as $link ) {
+				if ( $raw_url === $link['raw'] ) {
+					return true;
+				}
+			}
+			return false;
+		};
+
+		if ( self::meta_enabled() ) {
+			foreach ( self::meta_links_by_key( $post_id ) as $key => $html ) {
+				if ( $holds( $html ) ) {
+					return array(
+						'source' => 'field',
+						'field'  => (string) $key,
+					) + $none;
+				}
+			}
+		}
+
+		if ( self::comments_enabled() ) {
+			$comments = get_comments(
+				array(
+					'post_id' => $post_id,
+					'status'  => 'approve',
+					'number'  => self::MAX_COMMENTS,
+				)
+			);
+			foreach ( (array) $comments as $comment ) {
+				if ( is_object( $comment ) && $holds( (string) ( $comment->comment_content ?? '' ) ) ) {
+					return array(
+						'source'     => 'comment',
+						'comment_id' => (int) ( $comment->comment_ID ?? 0 ),
+						'author'     => (string) ( $comment->comment_author ?? '' ),
+					) + $none;
+				}
+			}
+		}
+
+		return $none;
 	}
 
 	/**

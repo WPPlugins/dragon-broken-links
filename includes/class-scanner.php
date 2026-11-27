@@ -39,6 +39,11 @@ class Scanner {
 	const SCANNING_FLAG = 'dragonbrokenlinks_scanning';
 
 	/**
+	 * When the last scan session finished (Unix time), for the report header.
+	 */
+	const LAST_SCAN_OPTION = 'dragonbrokenlinks_last_scan_finished';
+
+	/**
 	 * Max URLs from any single host checked in one batch (politeness).
 	 */
 	const PER_HOST_LIMIT = 3;
@@ -537,6 +542,7 @@ class Scanner {
 
 			if ( $done && get_transient( self::SCANNING_FLAG ) ) {
 				delete_transient( self::SCANNING_FLAG );
+				update_option( self::LAST_SCAN_OPTION, time(), false );
 				/**
 				 * Fires when a scan session completes.
 				 *
@@ -663,6 +669,19 @@ class Scanner {
 			'suspected'     => (int) ( $counts['suspected'] ?? 0 ),
 			'due'           => $due,
 			'scanning'      => (bool) get_transient( self::SCANNING_FLAG ),
+		);
+	}
+
+	/**
+	 * Published posts of the scanned types, and how many of them the current
+	 * extraction pass has read.
+	 *
+	 * @return array{total:int,scanned:int}
+	 */
+	public function posts_counts(): array {
+		return array(
+			'total'   => $this->count_posts(),
+			'scanned' => $this->count_posts( (int) get_option( self::CURSOR_OPTION, 0 ) ),
 		);
 	}
 

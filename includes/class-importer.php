@@ -39,6 +39,48 @@ class Importer {
 	}
 
 	/**
+	 * How many links Broken Link Checker has dismissed (0 when its data is
+	 * not on this site), so the Bulk tools screen can say when there is
+	 * nothing to carry over.
+	 *
+	 * @return int
+	 */
+	public static function blc_dismissed_count(): int {
+		if ( ! self::blc_available() ) {
+			return 0;
+		}
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Read of another plugin's table for the import screen.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE dismissed = 1', $wpdb->prefix . 'blc_links' ) );
+	}
+
+	/**
+	 * The notice after an import.
+	 *
+	 * @param int  $imported  URLs carried over.
+	 * @param bool $available Whether Broken Link Checker's data is on this site.
+	 * @return string
+	 */
+	public static function result_message( int $imported, bool $available ): string {
+		if ( ! $available ) {
+			return __( 'Broken Link Checker\'s data was not found on this site, so there was nothing to carry over.', 'dragon-broken-links' );
+		}
+		if ( 0 === $imported ) {
+			return __( 'Broken Link Checker has no dismissed links to carry over, so nothing was imported.', 'dragon-broken-links' );
+		}
+		return sprintf(
+			/* translators: %s: number of dismissed URLs carried over. */
+			_n(
+				'Import finished: %s dismissed URL carried over from Broken Link Checker. It will stay out of your report.',
+				'Import finished: %s dismissed URLs carried over from Broken Link Checker. They will stay out of your report.',
+				$imported,
+				'dragon-broken-links'
+			),
+			number_format_i18n( $imported )
+		);
+	}
+
+	/**
 	 * Handle the import (admin-post).
 	 */
 	public function handle(): void {
@@ -49,22 +91,9 @@ class Importer {
 
 		$imported = self::import_dismissals();
 
-		set_transient(
-			'dragonbrokenlinks_import_notice',
-			sprintf(
-				/* translators: %s: number of dismissed URLs carried over. */
-				_n(
-					'Import finished: %s dismissed URL carried over from Broken Link Checker. It will stay out of your report.',
-					'Import finished: %s dismissed URLs carried over from Broken Link Checker. They will stay out of your report.',
-					$imported,
-					'dragon-broken-links'
-				),
-				number_format_i18n( $imported )
-			),
-			60
-		);
+		set_transient( 'dragonbrokenlinks_import_notice', self::result_message( $imported, self::blc_available() ), 60 );
 
-		wp_safe_redirect( admin_url( 'tools.php?page=dragon-broken-links&tab=settings' ) );
+		wp_safe_redirect( admin_url( 'tools.php?page=dragon-broken-links&tab=tools' ) );
 		exit;
 	}
 

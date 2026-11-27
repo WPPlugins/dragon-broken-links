@@ -61,6 +61,28 @@ class Links_Table extends \WP_List_Table {
 	private string $view = '';
 
 	/**
+	 * Rows in the Suspected view, so an empty Needs attention or Broken view
+	 * can say where the links that failed once are.
+	 *
+	 * @var int
+	 */
+	private int $suspected = 0;
+
+	/**
+	 * Rows in the listed view before paging.
+	 *
+	 * @var int
+	 */
+	private int $view_total = 0;
+
+	/**
+	 * Whether a search or link-type filter narrows the view.
+	 *
+	 * @var bool
+	 */
+	private bool $filtered = false;
+
+	/**
 	 * Human labels for the check reason codes.
 	 *
 	 * @return array<string,string>
@@ -95,8 +117,18 @@ class Links_Table extends \WP_List_Table {
 			'offset'    => ( $paged - 1 ) * $per_page,
 		);
 
-		$this->view = (string) $filters['state'];
-		$total      = $store->report_count( $filters );
+		$this->view     = (string) $filters['state'];
+		$this->filtered = '' !== $filters['search'] || '' !== $filters['link_type'];
+		$total          = $store->report_count( $filters );
+
+		$this->view_total = (int) $total;
+
+		// A page past the last (a search sent from page 2, or the last row of
+		// the last page fixed) reads the last page instead of an empty one.
+		$last = max( 1, (int) ceil( $total / $per_page ) );
+		if ( $paged > $last ) {
+			$filters['offset'] = ( $last - 1 ) * $per_page;
+		}
 
 		$this->has_scanned     = (int) get_option( Scanner::CURSOR_OPTION, 0 ) > 0;
 		$this->items           = $store->report_rows( $filters );
@@ -388,10 +420,58 @@ class Links_Table extends \WP_List_Table {
 	 */
 	public function no_items(): void {
 		if ( ! $this->has_scanned ) {
-			esc_html_e( 'Nothing has been scanned yet. Click “Scan now” to check the links and images in your published content.', 'dragon-broken-links' );
+			echo esc_html__( 'Nothing has been scanned yet. Click “Scan now” to check the links and images in your published content.', 'dragon-broken-links' );
+			return;
+		}
+		// Only when the whole view is empty: not for a search or type filter
+		// with no match, or a page past the last one.
+		if ( $this->suspected > 0 && ! $this->filtered && 0 === $this->view_total && in_array( $this->view, array( '', 'broken' ), true ) ) {
+			$this->suspected_note();
 			return;
 		}
 		echo esc_html( __( 'No links match this view.', 'dragon-broken-links' ) . ' ' . Settings::recheck_note( Checker::recheck_interval() ) );
+	}
+
+	/**
+	 * Set the Suspected view's row count.
+	 *
+	 * @param int $count Rows.
+	 */
+	public function set_suspected_count( int $count ): void {
+		$this->suspected = max( 0, $count );
+	}
+
+	/**
+	 * Whether the status key (Broken / Suspected / Needs review) applies: on
+	 * the views that list those states, once something has been scanned.
+	 *
+	 * @return bool
+	 */
+	public function shows_status_key(): bool {
+		return $this->has_scanned && in_array( $this->view, array( '', 'broken', 'suspected', 'warning' ), true );
+	}
+
+	/**
+	 * Empty Needs attention or Broken view while links wait to be confirmed:
+	 * a first scan whose dead links are all external would otherwise look
+	 * like it found nothing.
+	 */
+	private function suspected_note(): void {
+		$text = __( 'No confirmed broken links yet.', 'dragon-broken-links' ) . ' ' . sprintf(
+			/* translators: %s: number of links that failed their first check. */
+			_n( '%s link failed its first check.', '%s links failed their first check.', $this->suspected, 'dragon-broken-links' ),
+			number_format_i18n( $this->suspected )
+		);
+		$hours = Checker::confirm_hours();
+		if ( $hours > 0 ) {
+			$text .= ' ' . sprintf(
+				/* translators: %s: number of hours. */
+				_n( 'Failed links are checked again over the next %s hour before they count as broken, so a site that is only down for a moment is not reported.', 'Failed links are checked again over the next %s hours before they count as broken, so a site that is only down for a moment is not reported.', $hours, 'dragon-broken-links' ),
+				number_format_i18n( $hours )
+			);
+		}
+		$url = add_query_arg( 'state', 'suspected', admin_url( 'tools.php?page=dragon-broken-links' ) );
+		echo esc_html( $text ) . ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'View suspected links', 'dragon-broken-links' ) . '</a>';
 	}
 
 	/**

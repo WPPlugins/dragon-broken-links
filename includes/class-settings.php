@@ -420,8 +420,8 @@ class Settings {
 					sprintf(
 						/* translators: %s: the refused lines, separated by commas. */
 						_n(
-							'This line under "Do not check these links" was not saved because it is not a full URL, a domain or a URL pattern: %s',
-							'These lines under "Do not check these links" were not saved because they are not full URLs, domains or URL patterns: %s',
+							'This line under "Excluded addresses" was not saved because it is not a full URL, a domain or a URL pattern: %s',
+							'These lines under "Excluded addresses" were not saved because they are not full URLs, domains or URL patterns: %s',
 							count( $parsed['invalid'] ),
 							'dragon-broken-links'
 						),
@@ -438,8 +438,8 @@ class Settings {
 					sprintf(
 						/* translators: 1: most rules kept, 2: number of rules not saved. */
 						_n(
-							'"Do not check these links" holds up to %1$s rules, so %2$s rule at the end was not saved.',
-							'"Do not check these links" holds up to %1$s rules, so %2$s rules at the end were not saved.',
+							'"Excluded addresses" holds up to %1$s rules, so %2$s rule at the end was not saved.',
+							'"Excluded addresses" holds up to %1$s rules, so %2$s rules at the end were not saved.',
 							$parsed['over_limit'],
 							'dragon-broken-links'
 						),
