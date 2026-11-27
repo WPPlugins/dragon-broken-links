@@ -72,6 +72,24 @@ class Ajax {
 	}
 
 	/**
+	 * Where a brought-back link went: "Back in Broken."
+	 *
+	 * @param array<string,mixed> $row URL row after Bring it back.
+	 * @return string
+	 */
+	private static function back_in( array $row ): string {
+		$state = Report_Data::state_key( $row );
+		if ( in_array( $state, array( 'broken', 'review', 'suspected', 'redirected' ), true ) ) {
+			return sprintf(
+				/* translators: %s: report view name, e.g. Broken or Needs review. */
+				__( 'Back in %s.', 'dragon-broken-links' ),
+				Labels::state_label( $state )
+			);
+		}
+		return __( 'Link brought back. It is checked again in the background.', 'dragon-broken-links' );
+	}
+
+	/**
 	 * A post's content as stored, or '' when there is no such post.
 	 *
 	 * @param int $post_id Post id.
@@ -357,8 +375,16 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Nothing was changed - the link may already have been removed from the post.', 'dragon-broken-links' ) ) );
 		}
 
-		$undo = Undo::record( $post_id, $before, $url_row ?? array() );
-		wp_send_json_success( self::with_after( array( 'message' => self::undo_note( __( 'Link removed.', 'dragon-broken-links' ), $undo ) ), (int) $occurrence['url_id'], $undo ) );
+		$undo    = Undo::record( $post_id, $before, $url_row ?? array() );
+		$removed = $fixer->last_removed();
+		if ( $removed['embeds'] > 0 && $removed['links'] > 0 ) {
+			$message = __( 'Embed taken out of the post and link removed.', 'dragon-broken-links' );
+		} elseif ( $removed['embeds'] > 0 ) {
+			$message = __( 'Embed taken out of the post.', 'dragon-broken-links' );
+		} else {
+			$message = __( 'Link removed.', 'dragon-broken-links' );
+		}
+		wp_send_json_success( self::with_after( array( 'message' => self::undo_note( $message, $undo ) ), (int) $occurrence['url_id'], $undo ) );
 	}
 
 	/**
@@ -557,8 +583,15 @@ class Ajax {
 			wp_send_json_error( array( 'message' => __( 'Link not found.', 'dragon-broken-links' ) ), 404 );
 		}
 
-		if ( ! $store->restore_url( $url_id ) ) {
+		// A dismissal that kept the link's check fields puts them back and
+		// queues the next background check; an older or imported one is
+		// checked again now.
+		$back = 'dismissed' === (string) $row['state'] ? $store->bring_back( $url_id ) : 'none';
+		if ( 'failed' === $back || ( 'none' === $back && ! $store->restore_url( $url_id ) ) ) {
 			wp_send_json_error( array( 'message' => __( 'The link could not be brought back: the database refused the change. Try again.', 'dragon-broken-links' ) ) );
+		}
+		if ( 'restored' === $back ) {
+			wp_send_json_success( self::with_after( array( 'message' => self::back_in( $store->get_url( $url_id ) ?? $row ) ), $url_id ) );
 		}
 		( new Checker( $store ) )->check_url_row( $store->get_url( $url_id ) ?? $row );
 		wp_send_json_success( self::with_after( array( 'message' => __( 'Link restored and re-checked.', 'dragon-broken-links' ) ), $url_id ) );

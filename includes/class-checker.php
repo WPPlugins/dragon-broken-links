@@ -692,9 +692,204 @@ class Checker {
 	 */
 	protected function check_external( string $url, array $url_row ): array {
 		$policy = self::policy();
-		$probe  = ( new Http_Probe() )->probe( $url, (int) $policy['timeout'], (int) $policy['max_redirects'] );
+
+		// A deleted YouTube or Vimeo video's page still answers 200: ask the
+		// provider's oEmbed endpoint instead, and check the page only when its
+		// answer says nothing either way.
+		$endpoint = self::oembed_endpoint( $url );
+		if ( '' !== $endpoint ) {
+			$answer = $this->probe_oembed( $endpoint, (int) $policy['timeout'], (int) $policy['max_redirects'] );
+			$fields = self::classify_oembed( $answer, $url, $url_row );
+			if ( null !== $fields ) {
+				return $fields;
+			}
+		}
+
+		$probe = ( new Http_Probe() )->probe( $url, (int) $policy['timeout'], (int) $policy['max_redirects'] );
 
 		return self::classify_external( $probe, $url_row );
+	}
+
+	/**
+	 * Ask an oEmbed endpoint, through the same safe probe as every link
+	 * check (address checks, pinned connections, size cap).
+	 *
+	 * @param string $endpoint Endpoint request URL.
+	 * @param int    $timeout  Timeout seconds.
+	 * @param int    $max_hops Redirect hops.
+	 * @return array<string,mixed>
+	 */
+	protected function probe_oembed( string $endpoint, int $timeout, int $max_hops ): array {
+		return ( new Http_Probe() )->probe( $endpoint, $timeout, $max_hops, true );
+	}
+
+	/**
+	 * The video providers checked through their oEmbed endpoint, by provider:
+	 * only these, because their endpoint answers "not found" exactly when
+	 * the video is gone. Other oEmbed providers (stores, photo and music
+	 * sites) answer 404 for ordinary pages that simply cannot be embedded,
+	 * so their links get the normal page check.
+	 */
+	const VIDEO_ENDPOINTS = array(
+		'youtube' => 'https://www.youtube.com/oembed',
+		'vimeo'   => 'https://vimeo.com/api/oembed.json',
+	);
+
+	/**
+	 * Which allowlisted video a URL is, as [ provider, canonical video URL ],
+	 * or null. YouTube: watch, youtu.be, shorts, live and embed forms (also
+	 * m., music. and youtube-nocookie.com); Vimeo: vimeo.com/<id> and
+	 * player.vimeo.com/video/<id> (an unlisted video's address, which carries
+	 * its hash, is left to the page check).
+	 *
+	 * @param string $url URL.
+	 * @return array{0:string,1:string}|null
+	 */
+	public static function video_of( string $url ): ?array {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), array( 'http', 'https' ), true ) ) {
+			return null;
+		}
+		$host = strtolower( (string) ( $parts['host'] ?? '' ) );
+		$host = (string) preg_replace( '/^(www|m|music)\./', '', $host );
+		$path = (string) ( $parts['path'] ?? '' );
+		$id   = '';
+
+		if ( 'youtu.be' === $host ) {
+			$id = (string) preg_replace( '#^/([^/]+).*$#', '$1', $path );
+		} elseif ( in_array( $host, array( 'youtube.com', 'youtube-nocookie.com' ), true ) ) {
+			if ( '/watch' === rtrim( $path, '/' ) ) {
+				parse_str( (string) ( $parts['query'] ?? '' ), $query );
+				$id = is_string( $query['v'] ?? null ) ? $query['v'] : '';
+			} elseif ( preg_match( '#^/(?:shorts|live|embed|v)/([^/?]+)#', $path, $m ) ) {
+				$id = $m[1];
+			}
+		}
+		// A playlist or channel live player (embed/videoseries?list=,
+		// embed/live_stream?channel=) is not a video: asked as one, the
+		// endpoint answers "not found", so it gets the page check.
+		if ( '' !== $id ) {
+			return 1 === preg_match( '/^[A-Za-z0-9_-]{6,20}$/', $id ) && ! in_array( strtolower( $id ), array( 'videoseries', 'live_stream' ), true ) ? array( 'youtube', 'https://www.youtube.com/watch?v=' . $id ) : null;
+		}
+
+		if ( 'vimeo.com' === $host && preg_match( '#^/(\d{1,12})/?$#', $path, $m ) ) {
+			return array( 'vimeo', 'https://vimeo.com/' . $m[1] );
+		}
+		// An unlisted video's player address carries its hash (h=); asked
+		// without it the endpoint answers 404, so it gets the page check.
+		parse_str( (string) ( $parts['query'] ?? '' ), $query );
+		if ( 'player.vimeo.com' === $host && ! isset( $query['h'] ) && preg_match( '#^/video/(\d{1,12})/?$#', $path, $m ) ) {
+			return array( 'vimeo', 'https://vimeo.com/' . $m[1] );
+		}
+		return null;
+	}
+
+	/**
+	 * The oEmbed endpoint request for an allowlisted video ('' otherwise).
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	public static function oembed_endpoint( string $url ): string {
+		$video = self::video_of( $url );
+		if ( null === $video ) {
+			return '';
+		}
+		return add_query_arg(
+			array(
+				'url'    => rawurlencode( $video[1] ),
+				'format' => 'json',
+			),
+			self::VIDEO_ENDPOINTS[ $video[0] ]
+		);
+	}
+
+	/**
+	 * The host a URL's checks count against for the per-host politeness cap:
+	 * an allowlisted video counts against its provider's oEmbed endpoint, so
+	 * youtube.com, www., m. and youtu.be links share one cap.
+	 *
+	 * @param string $url URL.
+	 * @return string
+	 */
+	public static function politeness_host( string $url ): string {
+		$endpoint = self::oembed_endpoint( $url );
+		return strtolower( (string) wp_parse_url( '' !== $endpoint ? $endpoint : $url, PHP_URL_HOST ) );
+	}
+
+	/**
+	 * Turn an oEmbed endpoint's answer into store fields, or null when the
+	 * page should be checked instead.
+	 *
+	 * - 200 with an oEmbed object (it has type and version): the video exists.
+	 * - Not found (YouTube 400 or 404, Vimeo 404) or 410: gone; the usual
+	 *   repeated-check rules apply before it counts as broken (embed_missing).
+	 * - 401 or 403: private, or embedding turned off (needs review, embed_private).
+	 * - 429, a server error, or no answer at all: an ordinary passing failure
+	 *   (needs review, retried), never a page check, since a deleted video's
+	 *   page still answers 200.
+	 * - Anything else: null (page check).
+	 *
+	 * @param array<string,mixed> $answer Probe result, with its body.
+	 * @param string              $url    The link's own URL.
+	 * @param array<string,mixed> $prev   The current URL row.
+	 * @return array<string,mixed>|null
+	 */
+	public static function classify_oembed( array $answer, string $url, array $prev ): ?array {
+		$video    = self::video_of( $url );
+		$provider = null !== $video ? $video[0] : '';
+		$status   = $answer['status'] ?? null;
+		$missing  = 'youtube' === $provider ? array( 400, 404, 410 ) : array( 404, 410 );
+
+		if ( ! is_int( $status ) ) {
+			// No answer from the endpoint (timeout, refused, no such host).
+			return array(
+				'state'             => 'warning',
+				'reason'            => in_array( $answer['error'] ?? '', array( 'dns', 'connect' ), true ) ? $answer['error'] . '_fail' : (string) ( $answer['error'] ?? 'unknown' ),
+				'http_status'       => null,
+				'final_url'         => null,
+				'moved_permanently' => 0,
+				'retry_count'       => 0,
+				'last_checked_at'   => current_time( 'mysql', true ),
+				'next_check_at'     => gmdate( 'Y-m-d H:i:s', time() + self::recheck_interval() ),
+			);
+		}
+		if ( 200 === $status ) {
+			$data = json_decode( (string) ( $answer['body'] ?? '' ), true );
+			if ( ! is_array( $data ) || ! isset( $data['type'], $data['version'] ) ) {
+				return null;
+			}
+			return self::classify_external(
+				array(
+					'status'    => 200,
+					'final_url' => $url,
+					'error'     => null,
+					'permanent' => false,
+				),
+				$prev
+			);
+		}
+		$fake = array(
+			'final_url' => null,
+			'error'     => null,
+			'permanent' => false,
+		);
+		if ( in_array( $status, $missing, true ) ) {
+			$fields                = self::classify_external( array( 'status' => 404 ) + $fake, $prev );
+			$fields['reason']      = 'embed_missing';
+			$fields['http_status'] = null;
+			return $fields;
+		}
+		if ( in_array( $status, array( 401, 403 ), true ) ) {
+			$fields                = self::classify_external( array( 'status' => $status ) + $fake, $prev );
+			$fields['reason']      = 'embed_private';
+			$fields['http_status'] = null;
+			return $fields;
+		}
+		if ( 429 === $status || $status >= 500 ) {
+			return self::classify_external( array( 'status' => $status ) + $fake, $prev );
+		}
+		return null;
 	}
 
 	/**

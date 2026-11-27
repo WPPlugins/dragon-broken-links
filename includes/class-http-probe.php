@@ -38,6 +38,15 @@ class Http_Probe {
 	private ?array $pin = null;
 
 	/**
+	 * True while asking an oEmbed endpoint with GET: the request carries no
+	 * Range header (endpoints answer a ranged request with a partial 206),
+	 * and the size cap alone bounds the body.
+	 *
+	 * @var bool
+	 */
+	private bool $whole_body = false;
+
+	/**
 	 * The User-Agent sent with every check, carrying the plugin version.
 	 *
 	 * @return string
@@ -62,11 +71,13 @@ class Http_Probe {
 	 * @param string $url       Normalized external URL.
 	 * @param int    $timeout   Request timeout in seconds.
 	 * @param int    $max_hops  Maximum redirect hops.
+	 * @param bool   $get       Ask with GET from the start and return the
+	 *                          (size-capped) body as `body` (an oEmbed endpoint's answer).
 	 * @return array{status:?int,final_url:?string,error:?string,permanent:bool}
 	 *         `permanent` is true only for a 2xx answer reached through at
 	 *         least one redirect, every one of them a 301 or 308.
 	 */
-	public function probe( string $url, int $timeout = 10, int $max_hops = 5 ): array {
+	public function probe( string $url, int $timeout = 10, int $max_hops = 5, bool $get = false ): array {
 		// Scheme allowlist: only http/https are checkable.
 		if ( '' === (string) esc_url_raw( $url, array( 'http', 'https' ) ) ) {
 			return array(
@@ -89,8 +100,9 @@ class Http_Probe {
 		$hash_at          = strpos( $url, '#' );
 		$fragment         = false === $hash_at ? '' : substr( $url, $hash_at + 1 );
 		$current          = false === $hash_at ? $url : substr( $url, 0, $hash_at );
-		$method           = 'HEAD';
-		$did_get_fallback = false;
+		$method           = $get ? 'GET' : 'HEAD';
+		$this->whole_body = $get;
+		$did_get_fallback = $get;
 		$status           = null;
 		$hops             = array();
 		$site_host        = self::strip_www( strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
@@ -161,17 +173,21 @@ class Http_Probe {
 					$fragment = substr( $next, $hash_at + 1 );
 				}
 				$current          = self::strip_fragment( $next );
-				$method           = 'HEAD';
-				$did_get_fallback = false;
+				$method           = $get ? 'GET' : 'HEAD';
+				$did_get_fallback = $get;
 				continue;
 			}
 
-			return array(
+			$answer = array(
 				'status'    => $status,
 				'final_url' => self::with_fragment( $current, $fragment ),
 				'error'     => null,
 				'permanent' => $status >= 200 && $status < 300 && ! empty( $hops ) && array() === array_diff( $hops, array( 301, 308 ) ),
 			);
+			if ( $get ) {
+				$answer['body'] = (string) wp_remote_retrieve_body( $response );
+			}
+			return $answer;
 		}
 
 		return array(
@@ -203,7 +219,7 @@ class Http_Probe {
 			// compressed bomb cannot get past it either.
 			'limit_response_size' => self::MAX_BODY_BYTES,
 		);
-		if ( 'GET' === $method ) {
+		if ( 'GET' === $method && ! $this->whole_body ) {
 			$args['headers']['Range'] = 'bytes=0-' . ( self::MAX_BODY_BYTES - 1 );
 		}
 

@@ -128,7 +128,7 @@ class Importer {
 			}
 			$id = $store->upsert_url( $normalized, Url_Tools::classify( $normalized, false, $site_host ) );
 			if ( $id > 0 ) {
-				$store->dismiss_url( $id );
+				$store->dismiss_url( $id, false ); // An imported dismissal comes back the old way (checked again).
 				++$imported;
 			}
 		}

@@ -468,6 +468,8 @@ class Admin {
 			'removeLink'      => __( 'Remove link', 'dragon-broken-links' ),
 			'removeImage'     => __( 'Remove image', 'dragon-broken-links' ),
 			'removeEmbed'     => __( 'Remove embed', 'dragon-broken-links' ),
+			'removeMixedT'    => __( 'Remove it', 'dragon-broken-links' ),
+			'removeMixedH'    => __( 'Where it is a link, only the link is taken out and the words stay. Where it is embedded, the embed is taken out. A revision is kept.', 'dragon-broken-links' ),
 			'choosePlaces'    => __( 'Choose places', 'dragon-broken-links' ),
 			'done'            => __( 'Done', 'dragon-broken-links' ),
 			'removeHere'      => __( 'Remove here', 'dragon-broken-links' ),

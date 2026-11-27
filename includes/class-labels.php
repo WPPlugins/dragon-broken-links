@@ -35,6 +35,8 @@ class Labels {
 			'excluded'           => __( 'Excluded by a rule', 'dragon-broken-links' ),
 			'redirected'         => __( 'Redirected', 'dragon-broken-links' ),
 			'unknown'            => __( 'No response', 'dragon-broken-links' ),
+			'embed_missing'      => __( 'Video or embed not found', 'dragon-broken-links' ),
+			'embed_private'      => __( 'Private, or embedding is turned off', 'dragon-broken-links' ),
 		);
 	}
 
@@ -249,6 +251,10 @@ class Labels {
 					_n( 'The other site took more than %s second to answer. It may be slow or down for a while, so check it yourself.', 'The other site took more than %s seconds to answer. It may be slow or down for a while, so check it yourself.', (int) Checker::policy()['timeout'], 'dragon-broken-links' ),
 					number_format_i18n( (int) Checker::policy()['timeout'] )
 				);
+			case 'embed_missing':
+				return __( 'The provider says this video or item no longer exists, so visitors see an empty or error box where it was embedded.', 'dragon-broken-links' );
+			case 'embed_private':
+				return __( 'The provider says this video or item is private, or its owner turned embedding off, so it may not show on your site. Check it yourself.', 'dragon-broken-links' );
 			case 'too_many_redirects':
 				return __( 'This address sends visitors round a loop of redirects, so they never reach a page.', 'dragon-broken-links' );
 			case 'blocked':

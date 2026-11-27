@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dragon Broken Links 1.4.0\n"
+"Project-Id-Version: Dragon Broken Links 1.4.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-broken-links\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T18:09:08+00:00\n"
+"POT-Creation-Date: 2026-11-27T19:26:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dragon-broken-links\n"
@@ -17,7 +17,7 @@ msgstr ""
 #. Plugin Name of the plugin
 #: dragon-broken-links.php
 #: includes/class-admin.php:83
-#: includes/class-admin.php:530
+#: includes/class-admin.php:532
 msgid "Dragon Broken Links"
 msgstr ""
 
@@ -43,7 +43,7 @@ msgstr ""
 
 #: admin/views/report.php:15
 #: includes/class-admin.php:288
-#: includes/class-labels.php:68
+#: includes/class-labels.php:70
 msgid "Broken"
 msgstr ""
 
@@ -53,7 +53,7 @@ msgstr ""
 
 #: admin/views/report.php:16
 #: includes/class-admin.php:289
-#: includes/class-labels.php:69
+#: includes/class-labels.php:71
 msgid "Needs review"
 msgstr ""
 
@@ -63,7 +63,7 @@ msgstr ""
 
 #: admin/views/report.php:17
 #: includes/class-admin.php:290
-#: includes/class-labels.php:70
+#: includes/class-labels.php:72
 msgid "Suspected"
 msgstr ""
 
@@ -74,7 +74,7 @@ msgstr ""
 #: admin/views/report.php:18
 #: includes/class-admin.php:291
 #: includes/class-labels.php:36
-#: includes/class-labels.php:142
+#: includes/class-labels.php:144
 msgid "Redirected"
 msgstr ""
 
@@ -98,12 +98,12 @@ msgstr ""
 #: admin/views/report.php:54
 #: admin/views/report.php:57
 #: admin/views/report.php:58
-#: includes/class-admin.php:495
+#: includes/class-admin.php:497
 msgid "What the statuses mean"
 msgstr ""
 
 #: admin/views/report.php:52
-#: includes/class-admin.php:496
+#: includes/class-admin.php:498
 msgid "Show"
 msgstr ""
 
@@ -359,12 +359,12 @@ msgid "Nothing to import: Broken Link Checker's data is not in this site's datab
 msgstr ""
 
 #: includes/class-admin.php:70
-#: includes/class-admin.php:508
+#: includes/class-admin.php:510
 msgid "Report"
 msgstr ""
 
 #: includes/class-admin.php:73
-#: includes/class-admin.php:513
+#: includes/class-admin.php:515
 msgid "Settings"
 msgstr ""
 
@@ -399,13 +399,13 @@ msgstr ""
 
 #: includes/class-admin.php:292
 #: includes/class-admin.php:401
-#: includes/class-labels.php:71
-#: includes/class-report-data.php:647
+#: includes/class-labels.php:73
+#: includes/class-report-data.php:665
 msgid "Dismissed"
 msgstr ""
 
 #: includes/class-admin.php:293
-#: includes/class-labels.php:72
+#: includes/class-labels.php:74
 msgid "Excluded"
 msgstr ""
 
@@ -656,7 +656,7 @@ msgid "Scan progress"
 msgstr ""
 
 #: includes/class-admin.php:360
-#: includes/class-admin.php:536
+#: includes/class-admin.php:538
 msgid "Scan now"
 msgstr ""
 
@@ -805,7 +805,7 @@ msgstr ""
 
 #: includes/class-admin.php:403
 #: includes/class-labels.php:35
-#: includes/class-report-data.php:627
+#: includes/class-report-data.php:645
 msgid "Excluded by a rule"
 msgstr ""
 
@@ -1037,81 +1037,89 @@ msgid "Remove embed"
 msgstr ""
 
 #: includes/class-admin.php:471
-msgid "Choose places"
+msgid "Remove it"
 msgstr ""
 
 #: includes/class-admin.php:472
-msgid "Done"
+msgid "Where it is a link, only the link is taken out and the words stay. Where it is embedded, the embed is taken out. A revision is kept."
 msgstr ""
 
 #: includes/class-admin.php:473
+msgid "Choose places"
+msgstr ""
+
+#: includes/class-admin.php:474
+msgid "Done"
+msgstr ""
+
+#: includes/class-admin.php:475
 msgid "Remove here"
 msgstr ""
 
 #. translators: %s: post title.
-#: includes/class-admin.php:475
+#: includes/class-admin.php:477
 msgid "Remove it from %s"
 msgstr ""
 
 #. translators: %s: post title.
-#: includes/class-admin.php:479
+#: includes/class-admin.php:481
 msgid "Saved in “%s”. A revision was kept."
 msgstr ""
 
 #. translators: %s: post title.
-#: includes/class-admin.php:481
+#: includes/class-admin.php:483
 msgid "Removed from “%s”. A revision was kept."
 msgstr ""
 
 #. translators: %s: how many places are left to fix, e.g. "3 places left".
-#: includes/class-admin.php:483
+#: includes/class-admin.php:485
 msgid "%s."
 msgstr ""
 
-#: includes/class-admin.php:484
+#: includes/class-admin.php:486
 msgid "Dismissed. Hidden from this report wherever it appears."
 msgstr ""
 
-#: includes/class-admin.php:485
+#: includes/class-admin.php:487
 msgid "Undo"
 msgstr ""
 
 #. translators: keyboard shortcut for undo on Windows and Linux; use the key names printed on keyboards in your language.
-#: includes/class-admin.php:487
+#: includes/class-admin.php:489
 msgid "Ctrl+Z"
 msgstr ""
 
 #. translators: keyboard shortcut for undo on a Mac.
-#: includes/class-admin.php:489
+#: includes/class-admin.php:491
 msgid "Command+Z"
 msgstr ""
 
 #. translators: %s: keyboard shortcut, e.g. Ctrl+Z.
-#: includes/class-admin.php:491
+#: includes/class-admin.php:493
 msgid "Press %s to undo."
 msgstr ""
 
-#: includes/class-admin.php:492
+#: includes/class-admin.php:494
 msgid "Open in the editor"
 msgstr ""
 
-#: includes/class-admin.php:493
+#: includes/class-admin.php:495
 msgid "Open the menu"
 msgstr ""
 
-#: includes/class-admin.php:494
+#: includes/class-admin.php:496
 msgid "Open the pattern in the editor"
 msgstr ""
 
-#: includes/class-admin.php:515
+#: includes/class-admin.php:517
 msgid "Bulk tools"
 msgstr ""
 
-#: includes/class-admin.php:549
+#: includes/class-admin.php:551
 msgid "Broken Links sections"
 msgstr ""
 
-#: includes/class-admin.php:568
+#: includes/class-admin.php:570
 msgid "Dragon Broken Links Pro is still active. Scheduled scans, email alerts, custom field and comment scanning, bulk fixes and CSV export are now built into Dragon Broken Links, and stay off while the add-on is active. Deactivate the Pro add-on on the Plugins screen, then turn on email alerts and custom field or comment scanning under Settings if you want them: the add-on's settings are not carried over. Webhook and Slack alerts and the scan history chart are not part of Dragon Broken Links."
 msgstr ""
 
@@ -1119,11 +1127,20 @@ msgstr ""
 msgid "Undo is not available for this change."
 msgstr ""
 
-#: includes/class-ajax.php:118
+#. translators: %s: report view name, e.g. Broken or Needs review.
+#: includes/class-ajax.php:85
+msgid "Back in %s."
+msgstr ""
+
+#: includes/class-ajax.php:89
+msgid "Link brought back. It is checked again in the background."
+msgstr ""
+
+#: includes/class-ajax.php:136
 msgid "This link is no longer in any post, so it has left the report."
 msgstr ""
 
-#: includes/class-ajax.php:148
+#: includes/class-ajax.php:166
 #: includes/class-bulk.php:91
 #: includes/class-bulk.php:348
 #: includes/class-export.php:61
@@ -1133,136 +1150,144 @@ msgid "Permission denied."
 msgstr ""
 
 #. translators: 1: posts read so far, 2: total posts.
-#: includes/class-ajax.php:187
+#: includes/class-ajax.php:205
 msgid "Reading post %1$s of %2$s…"
 msgid_plural "Reading posts %1$s of %2$s…"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of links still to check.
-#: includes/class-ajax.php:195
+#: includes/class-ajax.php:213
 msgid "Checking links - %s remaining…"
 msgid_plural "Checking links - %s remaining…"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-ajax.php:213
-#: includes/class-ajax.php:254
-#: includes/class-ajax.php:294
-#: includes/class-ajax.php:339
-#: includes/class-ajax.php:531
+#: includes/class-ajax.php:231
+#: includes/class-ajax.php:272
+#: includes/class-ajax.php:312
+#: includes/class-ajax.php:357
 #: includes/class-ajax.php:557
-#: includes/class-ajax.php:589
+#: includes/class-ajax.php:583
+#: includes/class-ajax.php:622
 msgid "Link not found."
 msgstr ""
 
-#: includes/class-ajax.php:225
+#: includes/class-ajax.php:243
 msgid "Link re-checked."
 msgstr ""
 
-#: includes/class-ajax.php:249
+#: includes/class-ajax.php:267
 msgid "Enter a valid http or https URL."
 msgstr ""
 
-#: includes/class-ajax.php:259
-#: includes/class-ajax.php:310
-#: includes/class-ajax.php:344
+#: includes/class-ajax.php:277
+#: includes/class-ajax.php:328
+#: includes/class-ajax.php:362
 #: includes/class-undo.php:162
 msgid "You cannot edit that post."
 msgstr ""
 
-#: includes/class-ajax.php:271
-#: includes/class-ajax.php:320
+#: includes/class-ajax.php:289
+#: includes/class-ajax.php:338
 msgid "Nothing was changed - the link may already have been edited in the post."
 msgstr ""
 
-#: includes/class-ajax.php:275
+#: includes/class-ajax.php:293
 msgid "Link updated."
 msgstr ""
 
-#: includes/class-ajax.php:299
+#: includes/class-ajax.php:317
 msgid "This link is no longer listed as permanently redirected, so nothing was changed. Reload the report to see its current state."
 msgstr ""
 
-#: includes/class-ajax.php:305
+#: includes/class-ajax.php:323
 msgid "The address this link redirects to contains characters that cannot be written into a link safely, so nothing was changed. Type the new address yourself instead."
 msgstr ""
 
-#: includes/class-ajax.php:324
+#: includes/class-ajax.php:342
 msgid "Link updated to its final address."
 msgstr ""
 
-#: includes/class-ajax.php:357
+#: includes/class-ajax.php:375
 msgid "Nothing was changed - the link may already have been removed from the post."
 msgstr ""
 
-#: includes/class-ajax.php:361
+#: includes/class-ajax.php:381
+msgid "Embed taken out of the post and link removed."
+msgstr ""
+
+#: includes/class-ajax.php:383
+msgid "Embed taken out of the post."
+msgstr ""
+
+#: includes/class-ajax.php:385
 msgid "Link removed."
 msgstr ""
 
-#: includes/class-ajax.php:387
+#: includes/class-ajax.php:413
 msgid "This link is in a navigation menu, so it is changed under Appearance > Menus, not from here."
 msgstr ""
 
-#: includes/class-ajax.php:412
+#: includes/class-ajax.php:438
 msgid "This is a navigation link or social icon, which is the link itself, so it cannot be removed while keeping its text. Change its address instead, or remove the item in the editor."
 msgstr ""
 
 #. translators: %1$s, %2$s: page builder name, e.g. Elementor.
-#: includes/class-ajax.php:439
+#: includes/class-ajax.php:465
 msgid "This page is built with %1$s, which keeps its own copy of the content, so the link cannot be changed from here. Edit it in %2$s; the report updates on the next scan."
 msgstr ""
 
 #. translators: %s: synced pattern title.
-#: includes/class-ajax.php:471
+#: includes/class-ajax.php:497
 msgid "This link is inside the synced pattern \"%s\", so it cannot be changed from this post. Edit the pattern to fix it everywhere the pattern is used."
 msgstr ""
 
-#: includes/class-ajax.php:501
+#: includes/class-ajax.php:527
 msgid "Nothing was changed - this link is no longer in the post, so the report is out of date. Click \"Scan now\" to refresh it."
 msgstr ""
 
-#: includes/class-ajax.php:510
+#: includes/class-ajax.php:536
 msgid "This link is not in the post content. It was found in another part of the post, such as a custom field or a comment, which cannot be changed from here. Fix it in place, where it is stored."
 msgstr ""
 
-#: includes/class-ajax.php:539
+#: includes/class-ajax.php:565
 msgid "The link could not be dismissed: the database refused the change. Try again."
 msgstr ""
 
-#: includes/class-ajax.php:541
+#: includes/class-ajax.php:567
 msgid "Link dismissed everywhere it appears."
 msgstr ""
 
-#: includes/class-ajax.php:561
+#: includes/class-ajax.php:591
 msgid "The link could not be brought back: the database refused the change. Try again."
 msgstr ""
 
-#: includes/class-ajax.php:564
+#: includes/class-ajax.php:597
 msgid "Link restored and re-checked."
 msgstr ""
 
-#: includes/class-ajax.php:577
+#: includes/class-ajax.php:610
 msgid "Dragon Redirect Manager is not active."
 msgstr ""
 
-#: includes/class-ajax.php:584
+#: includes/class-ajax.php:617
 msgid "Enter a valid destination URL."
 msgstr ""
 
-#: includes/class-ajax.php:595
+#: includes/class-ajax.php:628
 msgid "Only internal links can be redirected."
 msgstr ""
 
-#: includes/class-ajax.php:603
+#: includes/class-ajax.php:636
 msgid "Only links with their own path (like /old-page/) can be redirected - this one is a query-string link."
 msgstr ""
 
-#: includes/class-ajax.php:608
+#: includes/class-ajax.php:641
 msgid "Could not create the redirect."
 msgstr ""
 
-#: includes/class-ajax.php:614
+#: includes/class-ajax.php:647
 msgid "Redirect created."
 msgstr ""
 
@@ -1431,191 +1456,207 @@ msgstr ""
 msgid "No response"
 msgstr ""
 
-#: includes/class-labels.php:73
+#: includes/class-labels.php:38
+msgid "Video or embed not found"
+msgstr ""
+
+#: includes/class-labels.php:39
+msgid "Private, or embedding is turned off"
+msgstr ""
+
+#: includes/class-labels.php:75
 #: includes/class-report-data.php:238
 #: includes/class-report-data.php:281
-#: includes/class-report-data.php:629
+#: includes/class-report-data.php:647
 msgid "Not checked yet"
 msgstr ""
 
-#: includes/class-labels.php:74
+#: includes/class-labels.php:76
 msgid "OK"
 msgstr ""
 
-#: includes/class-labels.php:85
-#: includes/class-report-data.php:586
+#: includes/class-labels.php:87
+#: includes/class-report-data.php:604
 msgid "Internal link"
 msgstr ""
 
-#: includes/class-labels.php:86
-#: includes/class-report-data.php:586
+#: includes/class-labels.php:88
+#: includes/class-report-data.php:604
 msgid "External link"
 msgstr ""
 
-#: includes/class-labels.php:87
-#: includes/class-report-data.php:584
+#: includes/class-labels.php:89
+#: includes/class-report-data.php:602
 msgid "Internal image"
 msgstr ""
 
-#: includes/class-labels.php:88
-#: includes/class-report-data.php:584
+#: includes/class-labels.php:90
+#: includes/class-report-data.php:602
 msgid "External image"
 msgstr ""
 
 #. translators: 1: broken-links phrase, 2: suspected-links phrase, 3: needs-review phrase, 4: scanned-posts phrase.
-#: includes/class-labels.php:108
+#: includes/class-labels.php:110
 msgid "%1$s · %2$s · %3$s · %4$s"
 msgstr ""
 
 #. translators: %s: number of broken links.
-#: includes/class-labels.php:111
+#: includes/class-labels.php:113
 msgid "%s broken"
 msgid_plural "%s broken"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of suspected links (failed once, not yet confirmed as broken).
-#: includes/class-labels.php:116
+#: includes/class-labels.php:118
 msgid "%s suspected"
 msgid_plural "%s suspected"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of links needing review.
-#: includes/class-labels.php:121
+#: includes/class-labels.php:123
 msgid "%s needs review"
 msgid_plural "%s need review"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: posts scanned, 2: total posts.
-#: includes/class-labels.php:126
+#: includes/class-labels.php:128
 msgid "scanned %1$s of %2$s post"
 msgid_plural "scanned %1$s of %2$s posts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-labels.php:147
+#: includes/class-labels.php:149
 #: includes/class-links-table.php:296
 msgid "Unknown"
 msgstr ""
 
 #. translators: %d: HTTP status code, e.g. 403.
-#: includes/class-labels.php:164
+#: includes/class-labels.php:166
 msgid "The site refused the check (%d)"
 msgstr ""
 
 #. translators: %d: HTTP status code 429.
-#: includes/class-labels.php:168
+#: includes/class-labels.php:170
 msgid "The site asked us to slow down (%d)"
 msgstr ""
 
 #. translators: %d: HTTP status code 404.
-#: includes/class-labels.php:172
+#: includes/class-labels.php:174
 msgid "Page not found (%d)"
 msgstr ""
 
 #. translators: %d: HTTP status code 410.
-#: includes/class-labels.php:176
+#: includes/class-labels.php:178
 msgid "Page removed (%d)"
 msgstr ""
 
 #. translators: %d: HTTP status code, e.g. 503.
-#: includes/class-labels.php:180
+#: includes/class-labels.php:182
 msgid "Server error (%d)"
 msgstr ""
 
 #. translators: %s: number of seconds.
-#: includes/class-labels.php:186
+#: includes/class-labels.php:188
 msgid "No answer within %s second"
 msgid_plural "No answer within %s seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-labels.php:208
+#: includes/class-labels.php:210
 msgid "It failed once. It is checked again a few hours apart before it can count as broken, so a site that was only down for a moment does not end up on your list."
 msgstr ""
 
-#: includes/class-labels.php:210
+#: includes/class-labels.php:212
 msgid "This address still works, but it now sends visitors on to a new one. Pointing straight at the new address saves them the extra hop."
 msgstr ""
 
-#: includes/class-labels.php:212
+#: includes/class-labels.php:214
 msgid "You dismissed this address, so it is hidden from the report wherever it appears and is not checked any more."
 msgstr ""
 
-#: includes/class-labels.php:214
+#: includes/class-labels.php:216
 msgid "This address matches one of your excluded addresses under Settings, so it is never checked."
 msgstr ""
 
-#: includes/class-labels.php:218
+#: includes/class-labels.php:220
 msgid "The other site refused our check. Many sites block link checkers but open fine for people, so check it yourself."
 msgstr ""
 
-#: includes/class-labels.php:221
+#: includes/class-labels.php:223
 msgid "The other site asked us to slow down. It usually opens fine for people, so check it yourself."
 msgstr ""
 
-#: includes/class-labels.php:224
+#: includes/class-labels.php:226
 msgid "The other site had an error when we checked. It may be a passing problem, so check it yourself."
 msgstr ""
 
-#: includes/class-labels.php:227
+#: includes/class-labels.php:229
 msgid "The other site says this page does not exist, so visitors get a “page not found” error."
 msgstr ""
 
-#: includes/class-labels.php:230
+#: includes/class-labels.php:232
 msgid "The other site says this page was removed on purpose, so visitors get an error."
 msgstr ""
 
-#: includes/class-labels.php:235
+#: includes/class-labels.php:237
 msgid "The page this points to is in the trash, a draft or deleted, so visitors get a “page not found” error."
 msgstr ""
 
-#: includes/class-labels.php:237
+#: includes/class-labels.php:239
 msgid "Nothing on your site lives at this address, so visitors get a “page not found” error."
 msgstr ""
 
-#: includes/class-labels.php:240
+#: includes/class-labels.php:242
 msgid "The image file is no longer in your uploads folder, so the post shows a broken image."
 msgstr ""
 
-#: includes/class-labels.php:241
+#: includes/class-labels.php:243
 msgid "The file is no longer in your uploads folder, so visitors get a “not found” error."
 msgstr ""
 
-#: includes/class-labels.php:243
+#: includes/class-labels.php:245
 msgid "This web address does not exist any more. The site may have closed."
 msgstr ""
 
-#: includes/class-labels.php:245
+#: includes/class-labels.php:247
 msgid "The other site did not accept a connection. It may be down or gone."
 msgstr ""
 
 #. translators: %s: number of seconds.
-#: includes/class-labels.php:249
+#: includes/class-labels.php:251
 msgid "The other site took more than %s second to answer. It may be slow or down for a while, so check it yourself."
 msgid_plural "The other site took more than %s seconds to answer. It may be slow or down for a while, so check it yourself."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-labels.php:253
-msgid "This address sends visitors round a loop of redirects, so they never reach a page."
-msgstr ""
-
 #: includes/class-labels.php:255
-msgid "This address points at a private network address, so it is not checked from this server."
+msgid "The provider says this video or item no longer exists, so visitors see an empty or error box where it was embedded."
 msgstr ""
 
 #: includes/class-labels.php:257
-msgid "This address uses an IPv6-only or international domain this server cannot check, so check it yourself."
+msgid "The provider says this video or item is private, or its owner turned embedding off, so it may not show on your site. Check it yourself."
+msgstr ""
+
+#: includes/class-labels.php:259
+msgid "This address sends visitors round a loop of redirects, so they never reach a page."
 msgstr ""
 
 #: includes/class-labels.php:261
+msgid "This address points at a private network address, so it is not checked from this server."
+msgstr ""
+
+#: includes/class-labels.php:263
+msgid "This address uses an IPv6-only or international domain this server cannot check, so check it yourself."
+msgstr ""
+
+#: includes/class-labels.php:267
 msgid "We could not confirm this link works, so check it yourself."
 msgstr ""
 
-#: includes/class-labels.php:262
+#: includes/class-labels.php:268
 msgid "This link did not work on repeated checks a few hours apart."
 msgstr ""
 
@@ -1652,8 +1693,8 @@ msgstr ""
 
 #: includes/class-links-table.php:330
 #: includes/class-links-table.php:369
-#: includes/class-report-data.php:500
-#: includes/class-report-data.php:503
+#: includes/class-report-data.php:510
+#: includes/class-report-data.php:513
 msgid "(no title)"
 msgstr ""
 
@@ -1674,8 +1715,8 @@ msgstr ""
 
 #. translators: %s: human-readable time difference, e.g. "3 hours".
 #: includes/class-links-table.php:401
-#: includes/class-report-data.php:668
-#: includes/class-report-data.php:766
+#: includes/class-report-data.php:686
+#: includes/class-report-data.php:784
 msgid "%s ago"
 msgstr ""
 
@@ -1799,110 +1840,115 @@ msgstr ""
 msgid "not in the post content, so it is changed where it is stored"
 msgstr ""
 
-#. translators: %s: the link's text.
-#: includes/class-report-data.php:397
-msgid "linked as “%s”"
+#. translators: %s: embed provider name, e.g. YouTube.
+#: includes/class-report-data.php:400
+msgid "embedded from %s"
 msgstr ""
 
-#: includes/class-report-data.php:399
-msgid "linked with no text"
-msgstr ""
-
-#: includes/class-report-data.php:401
+#: includes/class-report-data.php:402
 msgid "shown as an embed"
 msgstr ""
 
-#: includes/class-report-data.php:401
+#. translators: %s: the link's text.
+#: includes/class-report-data.php:406
+msgid "linked as “%s”"
+msgstr ""
+
+#: includes/class-report-data.php:408
+msgid "linked with no text"
+msgstr ""
+
+#: includes/class-report-data.php:410
 msgid "shown as an image"
 msgstr ""
 
-#: includes/class-report-data.php:472
+#: includes/class-report-data.php:482
 msgid "Post"
 msgstr ""
 
-#: includes/class-report-data.php:475
+#: includes/class-report-data.php:485
 msgid "Page"
 msgstr ""
 
-#: includes/class-report-data.php:478
+#: includes/class-report-data.php:488
 msgid "Synced pattern"
 msgstr ""
 
 #. translators: %s: number of places a link appears.
-#: includes/class-report-data.php:526
+#: includes/class-report-data.php:536
 msgid "%s place"
 msgid_plural "%s places"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-report-data.php:582
+#: includes/class-report-data.php:600
 msgid "Internal embed"
 msgstr ""
 
-#: includes/class-report-data.php:582
+#: includes/class-report-data.php:600
 msgid "External embed"
 msgstr ""
 
 #. translators: %s: the address the link now leads to.
-#: includes/class-report-data.php:618
+#: includes/class-report-data.php:636
 msgid "Moves to %s"
 msgstr ""
 
-#: includes/class-report-data.php:631
+#: includes/class-report-data.php:649
 msgid "Works"
 msgstr ""
 
-#: includes/class-report-data.php:638
+#: includes/class-report-data.php:656
 msgid "Failed twice"
 msgstr ""
 
-#: includes/class-report-data.php:638
+#: includes/class-report-data.php:656
 msgid "Failed once"
 msgstr ""
 
 #. translators: %s: what went wrong, e.g. "Page not found (404)".
-#: includes/class-report-data.php:642
+#: includes/class-report-data.php:660
 msgid "Failed twice: %s"
 msgstr ""
 
 #. translators: %s: what went wrong, e.g. "Page not found (404)".
-#: includes/class-report-data.php:644
+#: includes/class-report-data.php:662
 msgid "Failed once: %s"
 msgstr ""
 
-#: includes/class-report-data.php:664
-#: includes/class-report-data.php:764
+#: includes/class-report-data.php:682
+#: includes/class-report-data.php:782
 msgid "just now"
 msgstr ""
 
-#: includes/class-report-data.php:686
+#: includes/class-report-data.php:704
 msgid "any time now"
 msgstr ""
 
 #. translators: %s: human-readable time difference, e.g. "5 hours".
-#: includes/class-report-data.php:690
+#: includes/class-report-data.php:708
 msgid "in about %s"
 msgstr ""
 
 #. translators: %s: human-readable time difference, e.g. "6 hours".
-#: includes/class-report-data.php:699
+#: includes/class-report-data.php:717
 msgid "about %s after that"
 msgstr ""
 
 #. translators: 1: when the last scan finished, e.g. "2 hours ago", 2: number of posts and pages phrase.
-#: includes/class-report-data.php:763
+#: includes/class-report-data.php:781
 msgid "Last scan %1$s · %2$s"
 msgstr ""
 
 #. translators: %s: number of published posts, pages and other content scanned.
-#: includes/class-report-data.php:771
+#: includes/class-report-data.php:789
 msgid "%s post or page"
 msgid_plural "%s posts and pages"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: posts and pages read so far, 2: total.
-#: includes/class-report-data.php:778
+#: includes/class-report-data.php:796
 msgid "Scanned %1$s of %2$s post or page"
 msgid_plural "Scanned %1$s of %2$s posts and pages"
 msgstr[0] ""

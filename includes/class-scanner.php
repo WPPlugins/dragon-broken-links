@@ -452,9 +452,12 @@ class Scanner {
 				// per-host politeness cap only applies to external rows. (The one
 				// internal case that makes a request, a Media Library file served
 				// from another host, is bounded by the batch's time budget.)
-				$host = self::is_local_check( $row ) ? null : (string) wp_parse_url( (string) $row['url'], PHP_URL_HOST );
+				// A YouTube or Vimeo video counts against its oEmbed endpoint's
+				// host, which is what is asked, so every form of its address
+				// shares one cap.
+				$host = self::is_local_check( $row ) ? null : Checker::politeness_host( (string) $row['url'] );
 				if ( null !== $host && isset( $per_host[ $host ] ) && $per_host[ $host ] >= self::PER_HOST_LIMIT ) {
-					$full[ $host ] = true;
+					$full[ strtolower( (string) wp_parse_url( (string) $row['url'], PHP_URL_HOST ) ) ] = true;
 					continue; // Leave it due; a later batch will take it.
 				}
 

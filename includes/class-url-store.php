@@ -286,9 +286,19 @@ class Url_Store {
 
 		$allowed = array( 'state', 'http_status', 'final_url', 'reason', 'retry_count', 'last_checked_at', 'next_check_at', 'link_type' );
 		// A column added by a schema upgrade that has not run yet would make
-		// the whole update fail, so it is written only once the schema is current.
-		if ( Installer::schema_current() ) {
+		// the whole update fail, so each is written only once it is in place.
+		if ( Installer::column_ready( 'moved_permanently' ) ) {
 			$allowed[] = 'moved_permanently';
+		}
+		if ( Installer::column_ready( 'dismissed_state' ) ) {
+			$allowed[] = 'dismissed_state';
+			// Leaving the dismissed state on any path, or a change of link
+			// type, drops the copy kept for Bring it back, so a stale copy can
+			// never come back later.
+			$leaves = isset( $fields['state'] ) && 'dismissed' !== $fields['state'];
+			if ( ( $leaves || isset( $fields['link_type'] ) ) && ! array_key_exists( 'dismissed_state', $fields ) ) {
+				$fields['dismissed_state'] = null;
+			}
 		}
 		$data = array_intersect_key( $fields, array_flip( $allowed ) );
 		if ( empty( $data ) ) {
@@ -339,19 +349,53 @@ class Url_Store {
 	}
 
 	/**
-	 * Dismiss (ignore) a URL so it drops out of the report.
+	 * Check fields kept with a dismissal, so Bring it back can put the link
+	 * back exactly where it was.
+	 */
+	const DISMISSED_FIELDS = array( 'state', 'http_status', 'reason', 'retry_count', 'last_checked_at', 'final_url', 'moved_permanently' );
+
+	/**
+	 * Dismiss (ignore) a URL so it drops out of the report. When it is in a
+	 * report view (broken, needs review, checking again, or redirected), its
+	 * check fields are kept for Bring it back.
 	 *
-	 * @param int $url_id URL id.
+	 * @param int  $url_id URL id.
+	 * @param bool $keep   Keep the check fields (false for an imported
+	 *                     dismissal, which comes back the old way).
 	 * @return bool Whether the dismissal was stored.
 	 */
-	public function dismiss_url( int $url_id ): bool {
-		return $this->set_state(
-			$url_id,
-			array(
-				'state'         => 'dismissed',
-				'next_check_at' => gmdate( 'Y-m-d H:i:s', time() + Checker::NEVER_SECONDS ),
-			)
+	public function dismiss_url( int $url_id, bool $keep = true ): bool {
+		$fields = array(
+			'state'         => 'dismissed',
+			'next_check_at' => gmdate( 'Y-m-d H:i:s', time() + Checker::NEVER_SECONDS ),
 		);
+		$row    = $keep && Installer::column_ready( 'dismissed_state' ) ? $this->get_url( $url_id ) : null;
+		if ( is_array( $row ) && self::in_report_view( $row ) ) {
+			$kept = array();
+			foreach ( self::DISMISSED_FIELDS as $field ) {
+				$kept[ $field ] = $row[ $field ] ?? null;
+			}
+			$fields['dismissed_state'] = wp_json_encode( $kept );
+		}
+		return $this->set_state( $url_id, $fields );
+	}
+
+	/**
+	 * Whether a URL row's check fields put it in one of the report's views:
+	 * broken, needs review, checking again, or (a working external link
+	 * whose redirects were all permanent, see redirected_where()) Redirected.
+	 *
+	 * @param array<string,mixed> $row URL row, or kept check fields with its link_type.
+	 * @return bool
+	 */
+	public static function in_report_view( array $row ): bool {
+		$state = (string) ( $row['state'] ?? '' );
+		if ( in_array( $state, array( 'broken', 'warning', 'suspected' ), true ) ) {
+			return true;
+		}
+		return 'ok' === $state
+			&& 1 === (int) ( $row['moved_permanently'] ?? 0 )
+			&& in_array( (string) ( $row['link_type'] ?? '' ), array( 'external', 'image_external' ), true );
 	}
 
 	/**
@@ -370,6 +414,35 @@ class Url_Store {
 				'next_check_at' => current_time( 'mysql', true ),
 			)
 		);
+	}
+
+	/**
+	 * Bring a dismissed URL back with the check fields it had when it was
+	 * dismissed, queued for its next background check without checking it
+	 * now (so no alert is sent again) and keeping its failed-check count.
+	 *
+	 * @param int $url_id URL id.
+	 * @return string 'restored' when the kept fields went back, 'none' when
+	 *                nothing was kept (an older or imported dismissal), or
+	 *                'failed' when the database refused the write.
+	 */
+	public function bring_back( int $url_id ): string {
+		$row  = $this->get_url( $url_id );
+		$kept = is_array( $row ) && isset( $row['dismissed_state'] ) ? json_decode( (string) $row['dismissed_state'], true ) : null;
+		if ( ! is_array( $kept ) ) {
+			return 'none';
+		}
+		$fields = array_intersect_key( $kept, array_flip( self::DISMISSED_FIELDS ) );
+		// The kept fields come back only when they still put the link in a
+		// report view and it is still checked (an exclusion rule added since
+		// would hide it); otherwise it is checked again the old way.
+		if ( ! self::in_report_view( $fields + array( 'link_type' => (string) ( $row['link_type'] ?? '' ) ) ) || ! Checker::allows( (string) ( $row['url'] ?? '' ) ) ) {
+			return 'none';
+		}
+
+		$fields['next_check_at']   = current_time( 'mysql', true );
+		$fields['dismissed_state'] = null;
+		return $this->set_state( $url_id, $fields ) ? 'restored' : 'failed';
 	}
 
 	/**
@@ -428,10 +501,11 @@ class Url_Store {
 		if ( empty( $url_ids ) ) {
 			return;
 		}
-		$in = implode( ', ', array_fill( 0, count( $url_ids ), '%d' ) );
-		// The IN() list is all %d placeholders and every value is bound below.
+		$in    = implode( ', ', array_fill( 0, count( $url_ids ), '%d' ) );
+		$clear = Installer::column_ready( 'dismissed_state' ) ? ', dismissed_state = NULL' : '';
+		// The IN() list is all %d placeholders and every value is bound below; $clear is fixed SQL.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-		$sql = "UPDATE %i SET state = 'excluded', reason = 'excluded', last_checked_at = %s, next_check_at = %s WHERE state NOT IN ( 'dismissed', 'excluded' ) AND id IN ( {$in} )";
+		$sql = "UPDATE %i SET state = 'excluded', reason = 'excluded', last_checked_at = %s, next_check_at = %s{$clear} WHERE state NOT IN ( 'dismissed', 'excluded' ) AND id IN ( {$in} )";
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table bulk update; placeholders built above.
 		$wpdb->query( $wpdb->prepare( $sql, array_merge( array( $this->urls(), current_time( 'mysql', true ), $next_check_at ), $url_ids ) ) );
 	}
@@ -573,7 +647,7 @@ class Url_Store {
 	 * @return string SQL condition on the urls table aliased u.
 	 */
 	private static function redirected_where(): string {
-		if ( ! Installer::schema_current() ) {
+		if ( ! Installer::column_ready( 'moved_permanently' ) ) {
 			return '1 = 0';
 		}
 		return "u.state = 'ok' AND u.moved_permanently = 1 AND u.link_type IN ( 'external', 'image_external' )";
@@ -769,9 +843,11 @@ class Url_Store {
 			. 'WHERE o.dismissed = 0 AND ' . self::view_where( $view );
 		$params = array( $this->occurrences(), $this->urls(), $wpdb->posts );
 
+		// Embeds are the addresses with any embed place, whatever else they
+		// are; links and images are the rest.
 		if ( 'link' === $type ) {
 			$sql .= " AND u.link_type IN ( 'internal', 'external' )";
-		} elseif ( 'image' === $type || 'embed' === $type ) {
+		} elseif ( 'image' === $type ) {
 			$sql .= " AND u.link_type IN ( 'image_internal', 'image_external' )";
 		}
 
@@ -785,7 +861,7 @@ class Url_Store {
 		}
 
 		$sql .= ' GROUP BY o.url_id';
-		if ( 'image' === $type ) {
+		if ( 'link' === $type || 'image' === $type ) {
 			$sql .= ' HAVING is_embed = 0';
 		} elseif ( 'embed' === $type ) {
 			$sql .= ' HAVING is_embed = 1';

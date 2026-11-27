@@ -32,6 +32,16 @@ class Fixer {
 	private bool $regex_failed = false;
 
 	/**
+	 * What the last remove_link() took out: embed blocks and unlinked links.
+	 *
+	 * @var array{embeds:int,links:int}
+	 */
+	private array $removed = array(
+		'embeds' => 0,
+		'links'  => 0,
+	);
+
+	/**
 	 * Replace every occurrence of a URL in a post's content.
 	 *
 	 * @param int    $post_id Post id.
@@ -84,15 +94,26 @@ class Fixer {
 			return false;
 		}
 
-		$count  = 0;
-		$blocks = $this->parse_content_blocks( (string) $post->post_content );
+		$this->removed = array(
+			'embeds' => 0,
+			'links'  => 0,
+		);
+		$count         = 0;
+		$blocks        = $this->parse_content_blocks( (string) $post->post_content );
 		// A navigation link, submenu or social icon is the link itself: it
 		// cannot be unlinked while keeping its text, so a remove of its
 		// address is refused (the report says so) rather than half done.
 		if ( self::attribute_link_in( $blocks, $old_url ) ) {
 			return false;
 		}
-		$blocks = $this->unlink_in_blocks( $blocks, $old_url, $count );
+		// An embed block is the embed itself: removing it takes the block out.
+		$blocks        = $this->remove_embed_blocks( $blocks, $old_url, $count );
+		$embeds        = $count;
+		$blocks        = $this->unlink_in_blocks( $blocks, $old_url, $count );
+		$this->removed = array(
+			'embeds' => $embeds,
+			'links'  => $count - $embeds,
+		);
 
 		if ( 0 === $count || $this->regex_failed ) {
 			return false;
@@ -103,6 +124,15 @@ class Fixer {
 		}
 		$this->after_fix( $post_id, $old_url, 'remove' );
 		return true;
+	}
+
+	/**
+	 * What the last successful remove_link() took out.
+	 *
+	 * @return array{embeds:int,links:int}
+	 */
+	public function last_removed(): array {
+		return $this->removed;
 	}
 
 	/**
@@ -333,6 +363,82 @@ class Fixer {
 	}
 
 	/**
+	 * Replace the address line in an embed block's markup: the line in its
+	 * wrapper div, or, in the oldest embed blocks, the line straight inside
+	 * the figure. The line is compared decoded, since the editor writes & as
+	 * &amp; and older content as &#038;.
+	 *
+	 * @param string $html    Block markup.
+	 * @param string $old     Old URL.
+	 * @param string $new_url New URL.
+	 * @return string
+	 */
+	private function replace_embed_wrapper( string $html, string $old, string $new_url ): string {
+		foreach ( array( '#(<div class="wp-block-embed__wrapper">\s*)([^<]*?)(\s*</div>)#', '#(<figure\b[^>]*>\s*)([^<]*?)(\s*</figure>)#' ) as $pattern ) {
+			$result = preg_replace_callback(
+				$pattern,
+				static function ( array $m ) use ( $old, $new_url ): string {
+					if ( html_entity_decode( trim( $m[2] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) !== $old ) {
+						return $m[0];
+					}
+					return $m[1] . htmlspecialchars( $new_url, ENT_NOQUOTES, 'UTF-8' ) . $m[3];
+				},
+				$html
+			);
+			if ( ! is_string( $result ) ) {
+				$this->regex_failed = true;
+				return $html;
+			}
+			$html = $result;
+		}
+		return $html;
+	}
+
+	/**
+	 * Take every embed block showing a URL out of a block tree, keeping each
+	 * parent's markup in step with its remaining inner blocks.
+	 *
+	 * @param array<int,array<string,mixed>> $blocks Parsed blocks.
+	 * @param string                         $old    URL.
+	 * @param int                            $count  Removals (by reference).
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function remove_embed_blocks( array $blocks, string $old, int &$count ): array {
+		$out = array();
+		foreach ( $blocks as $block ) {
+			if ( Extractor::is_embed_block( $block ) && Extractor::embed_url( $block ) === $old ) {
+				++$count;
+				continue;
+			}
+			if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
+				$inner   = array_values( $block['innerBlocks'] );
+				$kept    = array();
+				$content = array();
+				$next    = 0;
+				foreach ( (array) ( $block['innerContent'] ?? array() ) as $chunk ) {
+					if ( null !== $chunk ) {
+						$content[] = $chunk;
+						continue;
+					}
+					$child = $inner[ $next ] ?? null;
+					++$next;
+					if ( ! is_array( $child ) ) {
+						continue;
+					}
+					foreach ( $this->remove_embed_blocks( array( $child ), $old, $count ) as $left ) {
+						$kept[]    = $left;
+						$content[] = null;
+					}
+				}
+				$block['innerBlocks']  = $kept;
+				$block['innerContent'] = $content;
+			}
+			$out[] = $block;
+		}
+		return $out;
+	}
+
+	/**
 	 * Recursively replace a URL string inside a block tree.
 	 *
 	 * @param array<int,array<string,mixed>> $blocks  Parsed blocks.
@@ -349,6 +455,31 @@ class Fixer {
 		$new_enc = htmlspecialchars( $new_url, ENT_QUOTES );
 
 		foreach ( $blocks as &$block ) {
+			// An embed block shows its address twice, in its url attribute and
+			// as the line in its wrapper; both change together or the editor
+			// reports the block as invalid.
+			$embed = Extractor::is_embed_block( $block ) && Extractor::embed_url( $block ) === $old;
+			if ( $embed ) {
+				$changed = false;
+				if ( isset( $block['attrs']['url'] ) && is_string( $block['attrs']['url'] ) && trim( $block['attrs']['url'] ) === $old ) {
+					$block['attrs']['url'] = $new_url;
+					$changed               = $old !== $new_url;
+				}
+				if ( isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ) {
+					$before             = $block['innerHTML'];
+					$block['innerHTML'] = $this->replace_embed_wrapper( $before, $old, $new_url );
+					$changed            = $changed || $before !== $block['innerHTML'];
+				}
+				foreach ( (array) ( $block['innerContent'] ?? array() ) as $i => $chunk ) {
+					if ( is_string( $chunk ) ) {
+						$block['innerContent'][ $i ] = $this->replace_embed_wrapper( $chunk, $old, $new_url );
+					}
+				}
+				if ( $changed ) {
+					++$count;
+				}
+			}
+
 			if ( ! empty( $block['innerBlocks'] ) ) {
 				$block['innerBlocks'] = $this->replace_in_blocks( $block['innerBlocks'], $old, $new_url, $count );
 			}

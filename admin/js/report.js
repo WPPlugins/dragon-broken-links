@@ -1008,7 +1008,19 @@
 			rows.push( [ T.redirTitle, T.redirHelp, redirBtn, redirExtra ] );
 		}
 		if ( ed.length && ( 'broken' === d.state || 'review' === d.state ) ) {
-			var k = 'image' === d.type ? 'Image' : ( 'embed' === d.type ? 'Embed' : 'Link' );
+			// Per place: an address can be an embed in one post and a plain link
+			// in another, and removing them does different things.
+			var base = 'image' === d.type ? 'Image' : 'Link';
+			var kindOf = function ( p ) {
+				if ( undefined === p.embed ) {
+					return 'embed' === d.type ? 'Embed' : base;
+				}
+				return p.embed ? 'Embed' : base;
+			};
+			var kinds = ed.map( kindOf ).filter( function ( v, i, arr ) {
+				return arr.indexOf( v ) === i;
+			} );
+			var k = 1 === kinds.length ? kinds[ 0 ] : 'Mixed';
 			var btn;
 			var extra = '';
 			if ( 1 === ed.length ) {
@@ -1017,7 +1029,7 @@
 				btn = '<button type="button" class="dbl-btn" data-act="removeopen" data-dbl-remove-open aria-expanded="' + ( S.removeOpen ? 'true' : 'false' ) + '">' + esc( S.removeOpen ? T.done : T.choosePlaces ) + '</button>';
 				if ( S.removeOpen ) {
 					extra = '<div class="dbl-places">' + ed.map( function ( p ) {
-						return '<div class="dbl-place" data-dbl-place="' + p.id + '"><div class="dbl-grow dbl-ptitle" style="font-weight:500">' + esc( p.title ) + '</div><div class="dbl-acts"><button type="button" class="dbl-btn dbl-btn-sm" data-act="remove" data-v="' + p.id + '" data-dbl-remove="' + p.id + '" aria-label="' + esc( fmt( T.removeFrom, p.title ) ) + '"' + ( busy ? ' disabled' : '' ) + '>' + esc( T.removeHere ) + '</button></div>' + placeErrHtml( p ) + '</div>';
+						return '<div class="dbl-place" data-dbl-place="' + p.id + '"><div class="dbl-grow"><div class="dbl-ptitle" style="font-weight:500">' + esc( p.title ) + '</div>' + ( 'Mixed' === k ? '<div class="dbl-psub">' + esc( T[ 'remove' + kindOf( p ) + 'H' ] ) + '</div>' : '' ) + '</div><div class="dbl-acts"><button type="button" class="dbl-btn dbl-btn-sm" data-act="remove" data-v="' + p.id + '" data-dbl-remove="' + p.id + '" aria-label="' + esc( fmt( T.removeFrom, p.title ) ) + '"' + ( busy ? ' disabled' : '' ) + '>' + esc( T.removeHere ) + '</button></div>' + placeErrHtml( p ) + '</div>';
 					} ).join( '' ) + '</div>';
 				}
 			}

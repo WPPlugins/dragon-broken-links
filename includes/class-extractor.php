@@ -75,6 +75,12 @@ class Extractor {
 			}
 		}
 
+		// Embed blocks (see embed_block_html()): one embed each, named by
+		// its provider.
+		foreach ( $dom->getElementsByTagName( self::EMBED_TAG ) as $node ) {
+			$this->collect( $found, $node->getAttribute( 'src' ), true, $node->getAttribute( 'data-provider' ), $base_url, $site_host, null, true );
+		}
+
 		return $found;
 	}
 
@@ -141,7 +147,7 @@ class Extractor {
 	 * @return bool
 	 */
 	private static function has_block_work( string $content ): bool {
-		foreach ( array( '<!-- wp:block ', '<!-- wp:navigation-link ', '<!-- wp:navigation-submenu ', '<!-- wp:social-link ' ) as $marker ) {
+		foreach ( array( '<!-- wp:block ', '<!-- wp:navigation-link ', '<!-- wp:navigation-submenu ', '<!-- wp:social-link ', '<!-- wp:embed ', '<!-- wp:core-embed/' ) as $marker ) {
 			if ( str_contains( $content, $marker ) ) {
 				return true;
 			}
@@ -176,6 +182,85 @@ class Extractor {
 			$attrs .= ' ' . self::STORED_ATTR . '="' . htmlspecialchars( $url, ENT_QUOTES, 'UTF-8' ) . '" ' . self::KIND_ATTR . '="' . $kind . '"';
 		}
 		return '<a' . $attrs . '>' . htmlspecialchars( $label, ENT_QUOTES, 'UTF-8' ) . '</a>';
+	}
+
+	/**
+	 * Element standing in for an embed block in the HTML the scan reads.
+	 */
+	const EMBED_TAG = 'dragonbrokenlinks-embed';
+
+	/**
+	 * Whether a parsed block is an embed block (core/embed, or a legacy
+	 * core-embed/* block).
+	 *
+	 * @param array<string,mixed> $block Parsed block.
+	 * @return bool
+	 */
+	public static function is_embed_block( array $block ): bool {
+		$name = (string) ( $block['blockName'] ?? '' );
+		return 'core/embed' === $name || str_starts_with( $name, 'core-embed/' );
+	}
+
+	/**
+	 * The address an embed block shows: its url attribute, or the address
+	 * line in its wrapper when the attribute is missing ('' when neither).
+	 *
+	 * @param array<string,mixed> $block Parsed block.
+	 * @return string
+	 */
+	public static function embed_url( array $block ): string {
+		$url = $block['attrs']['url'] ?? '';
+		if ( is_string( $url ) && '' !== trim( $url ) ) {
+			return trim( $url );
+		}
+		$html = (string) ( $block['innerHTML'] ?? '' );
+		// The wrapper line, or in the oldest embed blocks the line straight
+		// inside the figure.
+		if ( preg_match( '#<div class="wp-block-embed__wrapper">\s*([^<\s]+)\s*</div>#', $html, $m )
+			|| preg_match( '#<figure\b[^>]*>\s*([^<\s]+)\s*</figure>#', $html, $m ) ) {
+			return html_entity_decode( $m[1], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		}
+		return '';
+	}
+
+	/**
+	 * Providers whose names read differently from their slug.
+	 */
+	const PROVIDER_NAMES = array(
+		'youtube'     => 'YouTube',
+		'vimeo'       => 'Vimeo',
+		'tiktok'      => 'TikTok',
+		'soundcloud'  => 'SoundCloud',
+		'spotify'     => 'Spotify',
+		'twitter'     => 'X',
+		'wordpress'   => 'WordPress',
+		'dailymotion' => 'Dailymotion',
+		'flickr'      => 'Flickr',
+		'ted'         => 'TED',
+	);
+
+	/**
+	 * The element an embed block is read as: its address, named by its
+	 * provider (the block's providerNameSlug, a legacy block's name, or the
+	 * address's host).
+	 *
+	 * @param array<string,mixed> $block Parsed block.
+	 * @return string
+	 */
+	private static function embed_block_html( array $block ): string {
+		$url = self::embed_url( $block );
+		if ( '' === $url ) {
+			return '';
+		}
+		$slug = $block['attrs']['providerNameSlug'] ?? '';
+		$slug = is_string( $slug ) && '' !== $slug ? $slug : (string) preg_replace( '#^core-embed/#', '', (string) ( $block['blockName'] ?? '' ) );
+		$slug = 'core/embed' === $slug ? '' : strtolower( $slug );
+		if ( '' !== $slug ) {
+			$name = self::PROVIDER_NAMES[ $slug ] ?? ucfirst( str_replace( '-', ' ', $slug ) );
+		} else {
+			$name = (string) preg_replace( '#^www\.#', '', strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) );
+		}
+		return '<' . self::EMBED_TAG . ' src="' . htmlspecialchars( $url, ENT_QUOTES, 'UTF-8' ) . '" data-provider="' . htmlspecialchars( $name, ENT_QUOTES, 'UTF-8' ) . '"></' . self::EMBED_TAG . '>';
 	}
 
 	/**
@@ -302,6 +387,9 @@ class Extractor {
 		}
 		if ( in_array( $block['blockName'] ?? '', self::ATTRIBUTE_LINK_BLOCKS, true ) ) {
 			$html .= self::attribute_link_html( $block );
+		}
+		if ( self::is_embed_block( $block ) ) {
+			$html .= self::embed_block_html( $block );
 		}
 		return $html;
 	}

@@ -214,7 +214,7 @@ class Report_Data {
 		$reader              = self::other_sources_scanned() ? new Extractor() : null;
 		self::$content_links = array();
 		foreach ( $places_raw as $place ) {
-			$places[] = self::place_payload( $place, $type, $fixer, $reader );
+			$places[] = self::place_payload( $place, self::base_type( $row ), $fixer, $reader );
 		}
 
 		$final = '';
@@ -286,7 +286,7 @@ class Report_Data {
 	 * One place for the reading pane.
 	 *
 	 * @param array<string,mixed> $place From Url_Store::url_places().
-	 * @param string              $type  The address's type key.
+	 * @param string              $type  How the address is used outside embeds: link or image.
 	 * @param Fixer               $fixer  Fixer (page builder lookups).
 	 * @param Extractor|null      $reader Set while custom fields or comments are scanned: places whose link is not in the post's content are found with it.
 	 * @return array<string,mixed>
@@ -391,14 +391,23 @@ class Report_Data {
 			}
 		}
 
-		if ( '' === $how && 'link' === $type ) {
+		// Each place is described by what it is there: one address can be an
+		// embed in one post and a plain link in another.
+		$embed = 1 === (int) ( $place['is_embed'] ?? 0 );
+		if ( '' === $how && $embed ) {
+			$how = '' !== $anchor && ! in_array( strtolower( $anchor ), array( 'iframe', 'video', 'audio', 'source', 'embed' ), true ) ? sprintf(
+				/* translators: %s: embed provider name, e.g. YouTube. */
+				__( 'embedded from %s', 'dragon-broken-links' ),
+				$anchor
+			) : __( 'shown as an embed', 'dragon-broken-links' );
+		} elseif ( '' === $how && 'link' === $type ) {
 			$how = '' !== $anchor ? sprintf(
 				/* translators: %s: the link's text. */
 				__( 'linked as “%s”', 'dragon-broken-links' ),
 				$anchor
 			) : __( 'linked with no text', 'dragon-broken-links' );
 		} elseif ( '' === $how ) {
-			$how = 1 === (int) ( $place['is_embed'] ?? 0 ) ? __( 'shown as an embed', 'dragon-broken-links' ) : __( 'shown as an image', 'dragon-broken-links' );
+			$how = __( 'shown as an image', 'dragon-broken-links' );
 		}
 
 		return array(
@@ -407,6 +416,7 @@ class Report_Data {
 			'kind'       => $kind,
 			'kind_label' => $kind_label,
 			'how'        => $how,
+			'embed'      => $embed,
 			'editable'   => $editable,
 			'edit_url'   => $edit_url,
 			'view_url'   => $view_url,
@@ -547,16 +557,24 @@ class Report_Data {
 	}
 
 	/**
-	 * The type key of a URL row: link, image or embed.
+	 * The type key of a URL row: embed when any of its places is an embed,
+	 * otherwise link or image.
 	 *
 	 * @param array<string,mixed> $row URL row (is_embed from the address queries).
 	 * @return string
 	 */
 	public static function type_key( array $row ): string {
-		if ( ! str_starts_with( (string) ( $row['link_type'] ?? '' ), 'image_' ) ) {
-			return 'link';
-		}
-		return 1 === (int) ( $row['is_embed'] ?? 0 ) ? 'embed' : 'image';
+		return 1 === (int) ( $row['is_embed'] ?? 0 ) ? 'embed' : self::base_type( $row );
+	}
+
+	/**
+	 * How a URL row is used outside embeds: link or image.
+	 *
+	 * @param array<string,mixed> $row URL row.
+	 * @return string
+	 */
+	private static function base_type( array $row ): string {
+		return str_starts_with( (string) ( $row['link_type'] ?? '' ), 'image_' ) ? 'image' : 'link';
 	}
 
 	/**

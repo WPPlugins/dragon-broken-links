@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,7 @@ Most broken-link plugins either meter the free version to a few hundred links a 
 
 * **Links, images, embeds and media** in every published post, page, product and custom post type - including inside reusable (synced) patterns, wherever they sit in the layout - with no link limit. Narrow the list of post types under Settings if you want to.
 * **Internal links without touching your site** - resolved against your database: links to deleted, trashed, unpublished or renamed content, and images missing from your uploads folder, are flagged instantly with no requests to your own server.
+* **Videos that disappeared** - YouTube and Vimeo videos, added with the Embed block or linked, are checked with the provider itself, because a deleted video's page still loads. A deleted video is reported as not found; a private one, or one whose owner turned embedding off, as Needs review. Embeds from other providers are checked like any other link.
 * **External links politely** - one request per unique URL no matter how many posts use it, a few at a time, never more than a handful to the same site in one go.
 * **Menus and site editor templates** - custom links in your classic menus, and the templates, template parts and navigation menus you have edited in the site editor (for the active theme), including navigation and social icon links. On by default, because visitors see these links on every page; untick them under Settings if you do not want them.
 * **Custom fields and comments, if you want them** - tick *Custom fields* or *Approved comments* under Settings to also check web addresses in public custom fields and links in approved comments. Both are off by default because each adds a database query for every post read. A post is read again when one of its comments is approved, edited or removed.
@@ -44,7 +45,7 @@ Most broken-link plugins either meter the free version to a few hundred links a 
 * **Undo**: every fix, removal and dismissal can be undone from the message that confirms it.
 * **Images**: pick a replacement from the Media Library. When an uploaded image has gone missing but a file with the same name is still in your Media Library, the report suggests it.
 * **Redirected links**: working links that permanently moved (every redirect a 301 or 308) are listed under Redirected with their new address, and one click updates each place to it. Temporary redirects (302, 303, 307) and links through well-known link shorteners are never listed; to keep any other link as it is, add it under Excluded addresses.
-* Dismiss a URL everywhere it appears, and bring it back later from the Dismissed view.
+* Dismiss a URL everywhere it appears, and bring it back later from the Dismissed view, exactly where it was (Broken, Needs review, Suspected or Redirected).
 * Re-check any single link on demand.
 * **Keyboard friendly**: arrow keys move through the list, Enter opens a link, J and K step to the next and previous link, Esc closes it.
 * **Scan now** with live progress, plus a background re-check every 15 minutes that works through every link on the cadence you choose - daily, weekly, monthly or never (a very large site, or slow hosts, can take longer).
@@ -86,6 +87,8 @@ Works per site. Each site has its own report, settings and background re-check; 
 
 This plugin makes no connection to Dragon Core or any third-party checking service, and sends no data about your site anywhere.
 
+YouTube and Vimeo videos are checked through the provider's public oEmbed endpoint (`https://www.youtube.com/oembed` and `https://vimeo.com/api/oembed.json`) instead of the page, because a deleted video's page still loads: the request asks whether that one video still exists, from your own server, with the same User-Agent and safety rules as any link check. It is only made for video links and embed blocks your own content contains. [YouTube terms](https://www.youtube.com/t/terms), [Google privacy](https://policies.google.com/privacy), [Vimeo terms](https://vimeo.com/legal), [Vimeo privacy](https://vimeo.com/legal/privacy/policy).
+
 To test an external link it sends an HTTP HEAD request (then a GET, if HEAD is refused) to that URL from your own server, once per unique URL, with the User-Agent `Mozilla/5.0 (compatible; DragonBrokenLinks/<version>; +https://dragoncore.ltd/plugins/dragon-broken-links)`. The linked site therefore sees a normal request for that page coming from your server's IP address; nothing about your site, its content or its users is included. Internal links are checked against your database and are never requested, with one exception: a Media Library file that another plugin (an offload or CDN plugin) serves from a different address is requested at that address, the same way as an external link. Requests to private, loopback, link-local and reserved addresses are refused.
 
 If you switch on email alerts, the alert email is sent with WordPress's own mail function (`wp_mail()`) to the addresses you enter (or the site admin email), through whatever mail setup your site already uses. It contains your site's name, the broken links and a link to the report. The plugin itself makes no other connection for it.
@@ -100,7 +103,7 @@ If you switch on email alerts, the alert email is sent with WordPress's own mail
 
 = Does it use an external service? =
 
-No. There is no cloud account, no API key, no per-link credits, and nothing is reported to Dragon Core or anyone else. The only outbound traffic is the request your server makes to each external link to see whether it still works (see "External services" above).
+No. There is no cloud account, no API key, no per-link credits, and nothing is reported to Dragon Core or anyone else. The only outbound traffic is the request your server makes to each external link to see whether it still works, and, for YouTube and Vimeo videos, to the provider's oEmbed endpoint (see "External services" above).
 
 = Is there a limit on links or scans? =
 
@@ -120,7 +123,7 @@ No. External links are checked in small, throttled batches within a fixed time b
 
 = Does it check images? =
 
-Yes - `<img>` sources, plus iframes, video, audio and embeds in your posts and pages. Internal images are checked against the uploads folder (including resized variants); external ones are requested like any other link. Gallery thumbnails and `srcset` variants of an image that exists are not checked separately.
+Yes - `<img>` sources, plus iframes, video, audio, embeds and embed blocks (YouTube, Vimeo and the other providers the Embed block supports) in your posts and pages. A YouTube or Vimeo video is checked with its provider, so a deleted or private video is reported even though its page still loads; fixing it changes the embed block itself, and removing it takes the block out. Internal images are checked against the uploads folder (including resized variants); external ones are requested like any other link. Gallery thumbnails and `srcset` variants of an image that exists are not checked separately.
 
 = Can I schedule scans? =
 
@@ -189,6 +192,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.4.1 =
+Embed blocks are now read and checked, and YouTube and Vimeo videos are checked with their provider, so a deleted video is reported. Bring it back puts a dismissed link back exactly where it was.
+
 = 1.4.0 =
 A redesigned report: pick a link, see what is wrong, and fix it in every place it appears, with Undo. Import from Broken Link Checker moves to Bulk tools.
 
@@ -242,6 +248,11 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.4.1 =
+* New: embed blocks (YouTube, Vimeo and the other providers the Embed block supports) are read and checked. YouTube and Vimeo videos, embedded or linked, are checked through the provider's oEmbed endpoint, so a deleted video is reported as "Video or embed not found" and a private one, or one whose owner turned embedding off, as Needs review. Embeds from other providers, and anything the provider does not answer clearly, are checked as a page, as before.
+* New: Save changes an embed block's address and the address shown in it together, so the block stays valid in the editor; Remove takes the embed block out. Undo works for both.
+* Changed: Bring it back puts a dismissed link back exactly where it was (Broken, Needs review, Suspected or Redirected) with its failed-check count, and queues it for the next background check instead of checking it at once, so no alert is sent again. Links dismissed before this version, and links imported from Broken Link Checker, are checked again at once as before.
 
 = 1.4.0 =
 * New: the report is redesigned as one screen: views on the left, the problem links in the middle, and the link you pick opens on the right with what went wrong, where it appears and how to fix it. Each address is listed once, with the number of places it appears; 25 per page. Click a column heading to sort by it.

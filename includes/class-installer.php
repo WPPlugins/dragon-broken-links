@@ -21,15 +21,20 @@ class Installer {
 	/**
 	 * Schema version. Bump when the table structure changes, or when stored
 	 * rows must be read again from the content (the bump rewinds the reader):
-	 * 5 records embedded frames and media with a marker (1.4.0).
+	 * 5 records embedded frames and media with a marker (1.4.0); 6 adds
+	 * dismissed_state and reads embed blocks (1.4.1).
 	 */
-	const DB_VERSION = '5';
+	const DB_VERSION = '6';
 
 	/**
-	 * Columns added after the first schema, by the version that added them:
-	 * install() confirms each exists before it stores the version.
+	 * Columns added after the first schema, with the schema version that
+	 * added each: install() confirms every one exists before it stores the
+	 * version, and column_ready() gates each feature on its own column.
 	 */
-	const ADDED_COLUMNS = array( 'moved_permanently' );
+	const ADDED_COLUMNS = array(
+		'moved_permanently' => 4,
+		'dismissed_state'   => 6,
+	);
 
 	/**
 	 * Option holding the installed schema version.
@@ -103,6 +108,7 @@ class Installer {
 			http_status SMALLINT UNSIGNED NULL,
 			final_url TEXT NULL,
 			moved_permanently TINYINT UNSIGNED NOT NULL DEFAULT 0,
+			dismissed_state TEXT NULL,
 			reason VARCHAR(40) NULL,
 			retry_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
 			last_checked_at DATETIME NULL,
@@ -185,7 +191,7 @@ class Installer {
 	public static function columns_exist(): bool {
 		global $wpdb;
 
-		foreach ( self::ADDED_COLUMNS as $column ) {
+		foreach ( array_keys( self::ADDED_COLUMNS ) as $column ) {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Schema check right after dbDelta; must not be cached.
 			$found = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', self::urls_table_name( $wpdb->prefix ), $wpdb->esc_like( $column ) ) );
 			if ( $found !== $column ) {
@@ -204,6 +210,23 @@ class Installer {
 	 */
 	public static function schema_current(): bool {
 		return self::DB_VERSION === (string) get_option( self::VERSION_OPTION );
+	}
+
+	/**
+	 * Whether a column added after the first schema is in place: the stored
+	 * schema is at least the version that added it (install() stores a
+	 * version only once its columns exist). Each feature is gated on its own
+	 * column, so a later ALTER that fails switches off only what needs it.
+	 *
+	 * @param string $column Column name (a key of ADDED_COLUMNS).
+	 * @return bool
+	 */
+	public static function column_ready( string $column ): bool {
+		if ( ! isset( self::ADDED_COLUMNS[ $column ] ) ) {
+			return false;
+		}
+		$stored = (string) get_option( self::VERSION_OPTION );
+		return ctype_digit( $stored ) && (int) $stored >= self::ADDED_COLUMNS[ $column ];
 	}
 
 	/**
