@@ -173,18 +173,18 @@ class Admin {
 			return;
 		}
 
-		// The kit still draws the Dragon Core mark in the header.
+		// The shared Dragon UI v2 kit, then this plugin's own rules where it differs.
 		wp_enqueue_style(
-			'dragonbrokenlinks-dragon-ui',
-			DRAGONBROKENLINKS_PLUGIN_URL . 'admin/css/dragon-ui.css',
+			'dragonbrokenlinks-ui',
+			DRAGONBROKENLINKS_PLUGIN_URL . 'admin/css/dragon-ui-v2.css',
 			array(),
 			DRAGONBROKENLINKS_VERSION
 		);
 
 		wp_enqueue_style(
-			'dragonbrokenlinks-app',
-			DRAGONBROKENLINKS_PLUGIN_URL . 'admin/css/app.css',
-			array( 'dragonbrokenlinks-dragon-ui' ),
+			'dragonbrokenlinks-admin',
+			DRAGONBROKENLINKS_PLUGIN_URL . 'admin/css/admin.css',
+			array( 'dragonbrokenlinks-ui' ),
 			DRAGONBROKENLINKS_VERSION
 		);
 
@@ -527,13 +527,13 @@ class Admin {
 	 * @param string $status_line Scan status line for the report; '' elsewhere.
 	 */
 	public static function render_header( string $current, string $status_line = '' ): void {
-		echo '<div class="dbl-head">';
-		echo '<span class="dragon-mark" aria-hidden="true"></span>';
+		echo '<div class="dui-head">';
+		echo '<span class="dui-mark" aria-hidden="true"></span>';
 		echo '<h1>' . esc_html__( 'Dragon Broken Links', 'dragon-broken-links' ) . '</h1>';
 		if ( 'report' === $current ) {
-			echo '<div class="dbl-headright" id="dbl-headright">';
-			echo '<span class="dbl-status" id="dbl-status" aria-live="polite">' . esc_html( $status_line ) . '</span>';
-			echo '<button type="button" class="dbl-btn dbl-btn-scan" id="dbl-scan" data-dbl-scan>';
+			echo '<div class="dui-headright" id="dbl-headright">';
+			echo '<span class="dui-status" id="dbl-status" aria-live="polite">' . esc_html( $status_line ) . '</span>';
+			echo '<button type="button" class="dui-btn dbl-btn-scan" id="dbl-scan" data-dbl-scan>';
 			echo '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
 			echo '<span>' . esc_html__( 'Scan now', 'dragon-broken-links' ) . '</span></button>';
 			echo '</div>';
@@ -548,7 +548,7 @@ class Admin {
 	 */
 	public static function render_tabs( string $current ): void {
 		$base = admin_url( 'tools.php?page=dragon-broken-links' );
-		echo '<nav class="dbl-tabs" aria-label="' . esc_attr__( 'Broken Links sections', 'dragon-broken-links' ) . '">';
+		echo '<nav class="dui-tabs" aria-label="' . esc_attr__( 'Broken Links sections', 'dragon-broken-links' ) . '">';
 		foreach ( self::tabs() as $slug => $label ) {
 			$url          = 'report' === $slug ? $base : add_query_arg( 'tab', $slug, $base );
 			$current_attr = $slug === $current ? ' class="is-active" aria-current="page"' : '';

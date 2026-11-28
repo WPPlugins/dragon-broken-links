@@ -1,0 +1,3232 @@
+/*
+ * Dragon UI v2 (draft for review, 2026-11-28).
+ *
+ * The shared admin kit for every Dragon Core plugin, lifted from the Broken Links 1.4 screens
+ * and generalised: one framed surface split into panes by hairlines, Inter for text and
+ * JetBrains Mono for addresses, code and hashes (both bundled, OFL), zinc neutrals, and
+ * red only on the roundel, the page's one main action and the active tab.
+ *
+ * Colour has two jobs and they never mix. Brand red is SOLID only on the roundel, the page's
+ * one main action and the active tab. Status colours (bad, warn, pending, info, ok, quiet) are
+ * TINTS, dots and bars, always next to a word; "bad" shares the red hue but never a solid fill.
+ *
+ * Every status says how complete something is and what to do next, not only what last ran.
+ *
+ * Everything is scoped to .dui so it cannot leak into wp-admin. Page archetypes:
+ *   triage    views rail | list | reading pane     (queues: scripts, links, 404s, events)
+ *   register  one frame of rows, each row a thing    (pages, header baselines, schedules)
+ *   report    verdict, then ranked rows that expand  (diagnoses, readiness)
+ *   findings  grouped audit rows with a metric       (asset and database audits)
+ *   guide     numbered steps or questions            (first run, questionnaires)
+ *   trend     one chart with its table twin          (history)
+ *   settings  label column | controls, one Save      (every plugin)
+ */
+
+@font-face {
+	font-family: "Dragon Inter";
+	font-style: normal;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url("../fonts/inter-latin.woff2") format("woff2-variations"), url("../fonts/inter-latin.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: "Dragon JetBrains Mono";
+	font-style: normal;
+	font-weight: 100 800;
+	font-display: swap;
+	src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2-variations"), url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ----- Tokens ----- */
+.dui {
+	--dui-ink: #18181b;
+	--dui-ink2: #3f3f46;
+	--dui-muted: #52525b;
+	--dui-faint: #6b6b73;
+	--dui-line: #e4e4e7;
+	--dui-hair: #f0f0f2;
+	--dui-wash: #fafafa;
+	--dui-sel: #f4f4f5;
+	--dui-hover: #f9f9fa;
+	--dui-ctl: #d4d4d8;
+	--dui-red: #dc2626;
+	--dui-red-d: #b91c1c;
+	--dui-focus: var(--wp-admin-theme-color, #2271b1);
+	--dui-sans: "Dragon Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	--dui-mono: "Dragon JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--dui-measure: 800px;
+	--dui-radius: 14px;
+	--dui-radius-ctl: 9px;
+	color: var(--dui-ink);
+	font-family: var(--dui-sans);
+	font-size: 14px;
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+	margin-inline-end: 20px;
+}
+
+.dui *,
+.dui *::before,
+.dui *::after {
+	box-sizing: border-box;
+}
+
+.dui [hidden] {
+	display: none !important;
+}
+
+.dui .dui-mono {
+	font-family: var(--dui-mono);
+}
+
+.dui .dui-muted {
+	color: var(--dui-muted);
+}
+
+.dui .dui-num {
+	font-variant-numeric: tabular-nums;
+}
+
+.dui .screen-reader-text,
+.dui .dui-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* Admin notices WordPress moves into the screen keep core's paragraph spacing and link colour. */
+.dui p:where(:not(.notice p, .updated p, .error p)) {
+	margin: 0;
+}
+
+.dui a:where(:not(.notice a, .updated a, .error a)) {
+	color: var(--dui-ink);
+}
+
+/* Status colours. Always paired with a word; the dot or tint never carries meaning alone. */
+.dui .is-bad { --dui-s-dot: #dc2626; --dui-s-bg: #fef2f2; --dui-s-fg: #b91c1c; --dui-s-bar: #ef4444; }
+.dui .is-warn { --dui-s-dot: #d97706; --dui-s-bg: #fffbeb; --dui-s-fg: #92400e; --dui-s-bar: #f59e0b; }
+.dui .is-pending { --dui-s-dot: #a1a1aa; --dui-s-bg: #f4f4f5; --dui-s-fg: #3f3f46; --dui-s-bar: #a1a1aa; }
+.dui .is-info { --dui-s-dot: #2563eb; --dui-s-bg: #eff6ff; --dui-s-fg: #1d4ed8; --dui-s-bar: #3b82f6; }
+.dui .is-ok { --dui-s-dot: #16a34a; --dui-s-bg: #f0fdf4; --dui-s-fg: #166534; --dui-s-bar: #22c55e; }
+.dui .is-quiet { --dui-s-dot: #d4d4d8; --dui-s-bg: #f4f4f5; --dui-s-fg: #52525b; --dui-s-bar: #d4d4d8; }
+
+.dui .dui-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	flex: none;
+	display: inline-block;
+	background: var(--dui-s-dot, #a1a1aa);
+}
+
+.dui .dui-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 2px 9px;
+	border-radius: 999px;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+	background: var(--dui-s-bg, #f4f4f5);
+	color: var(--dui-s-fg, #3f3f46);
+}
+
+.dui .dui-chip .dui-dot {
+	width: 6px;
+	height: 6px;
+}
+
+.dui .dui-sword {
+	font-weight: 600;
+	color: var(--dui-s-fg, #3f3f46);
+}
+
+.dui .dui-code {
+	font-family: var(--dui-mono);
+	font-size: 12.5px;
+	background: var(--dui-sel);
+	border-radius: 6px;
+	padding: 1px 6px;
+	overflow-wrap: anywhere;
+}
+
+/* ----- Header and tabs ----- */
+.dui .dui-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 14px;
+	margin: 18px 0;
+}
+
+.dui .dui-mark {
+	width: 36px;
+	height: 36px;
+	flex: none;
+	border-radius: 50%;
+	background: url("data:image/png;base64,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") center / cover no-repeat;
+	box-shadow: 0 0 0 1px rgba(24, 24, 27, 0.08);
+}
+
+.dui .dui-head h1 {
+	margin: 0;
+	padding: 0;
+	font-family: var(--dui-sans);
+	font-size: 21px;
+	font-weight: 650;
+	line-height: 1.3;
+	letter-spacing: -0.015em;
+	color: var(--dui-ink);
+}
+
+.dui .dui-headright {
+	margin-inline-start: auto;
+	display: flex;
+	align-items: center;
+	gap: 10px 12px;
+	flex-wrap: wrap;
+}
+
+.dui .dui-status {
+	font-size: 13px;
+	color: var(--dui-muted);
+	margin-inline-end: 4px;
+}
+
+.dui .dui-tabs {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	background: #e4e4e7;
+	padding: 4px;
+	border-radius: 11px;
+	margin: 0 0 20px;
+}
+
+.dui .dui-tabs a {
+	padding: 7px 16px;
+	border-radius: 8px;
+	color: var(--dui-ink2);
+	font-size: 13.5px;
+	font-weight: 500;
+	text-decoration: none;
+	line-height: 1.4;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+}
+
+.dui .dui-tabs a:hover {
+	color: var(--dui-ink);
+}
+
+.dui .dui-tabs a[aria-current="page"] {
+	background: #fff;
+	color: var(--dui-ink);
+	font-weight: 600;
+	box-shadow: inset 0 -2px 0 var(--dui-red), 0 1px 2px rgba(24, 24, 27, 0.1);
+}
+
+.dui .dui-tabs .dui-badge {
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--dui-s-bg, #f4f4f5);
+	color: var(--dui-s-fg, #3f3f46);
+}
+
+/* ----- Controls ----- */
+.dui .dui-btn {
+	min-height: 36px;
+	padding: 0 14px;
+	border-radius: var(--dui-radius-ctl);
+	border: 1px solid var(--dui-ctl);
+	background: #fff;
+	color: var(--dui-ink);
+	font-family: var(--dui-sans);
+	font-size: 13.5px;
+	font-weight: 500;
+	line-height: 1.2;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	box-shadow: none;
+	margin: 0;
+	vertical-align: middle;
+}
+
+.dui .dui-btn:hover {
+	background: var(--dui-sel);
+	color: var(--dui-ink);
+}
+
+.dui .dui-btn[disabled],
+.dui .dui-btn[aria-disabled="true"] {
+	opacity: 0.45;
+	cursor: default;
+	background: #fff;
+}
+
+.dui .dui-btn svg {
+	flex: none;
+}
+
+/* The page's one main action (Scan now, Run diagnosis, Save settings). */
+.dui .dui-btn--primary {
+	background: var(--dui-red);
+	border-color: var(--dui-red);
+	color: #fff;
+	font-weight: 600;
+}
+
+.dui .dui-btn--primary:hover,
+.dui .dui-btn--primary:focus {
+	background: var(--dui-red-d);
+	border-color: var(--dui-red-d);
+	color: #fff;
+}
+
+.dui .dui-btn--primary[disabled],
+.dui .dui-btn--primary[aria-disabled="true"] {
+	background: var(--dui-sel);
+	border-color: var(--dui-line);
+	color: var(--dui-ink2);
+	opacity: 1;
+}
+
+/* The main action inside a pane or step (Authorise, Save here). Near-black, so red stays rare. */
+.dui .dui-btn--strong {
+	background: var(--dui-ink);
+	border-color: var(--dui-ink);
+	color: #fff;
+	font-weight: 600;
+}
+
+.dui .dui-btn--strong:hover,
+.dui .dui-btn--strong:focus {
+	background: #27272a;
+	border-color: #27272a;
+	color: #fff;
+}
+
+.dui .dui-btn--strong[disabled] {
+	background: #fff;
+	border-color: var(--dui-ctl);
+	color: var(--dui-ink);
+}
+
+.dui .dui-btn--lg {
+	min-height: 38px;
+	padding: 0 18px;
+}
+
+.dui .dui-btn--sm {
+	min-height: 32px;
+	padding: 0 11px;
+	font-size: 13px;
+}
+
+.dui .dui-btn--icon {
+	width: 34px;
+	min-height: 34px;
+	padding: 0;
+}
+
+.dui .dui-btn--text,
+.dui .dui-tool {
+	border-color: transparent;
+	background: transparent;
+	color: var(--dui-ink2);
+	padding: 0 8px;
+}
+
+.dui .dui-tool {
+	min-height: 34px;
+	padding: 0 10px;
+	font-size: 13px;
+}
+
+.dui .dui-btn--text:hover,
+.dui .dui-tool:hover {
+	background: var(--dui-sel);
+	color: var(--dui-ink);
+}
+
+.dui .dui-btn--danger {
+	color: var(--dui-red-d);
+}
+
+.dui .dui-input,
+.dui input.dui-input,
+.dui select.dui-input,
+.dui textarea.dui-input {
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--dui-ctl);
+	border-radius: var(--dui-radius-ctl);
+	font-family: var(--dui-sans);
+	font-size: 13.5px;
+	line-height: 1.4;
+	color: var(--dui-ink);
+	background-color: #fff;
+	box-shadow: none;
+	margin: 0;
+	max-width: 100%;
+}
+
+.dui select.dui-input {
+	padding-block: 0;
+	padding-inline: 10px 30px;
+	appearance: none;
+	-webkit-appearance: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 10px center;
+	background-size: 14px;
+}
+
+.rtl .dui select.dui-input {
+	background-position: left 10px center;
+}
+
+.dui textarea.dui-input {
+	padding: 10px 12px;
+	resize: vertical;
+	width: 100%;
+	line-height: 1.5;
+}
+
+.dui .dui-input.dui-mono {
+	font-family: var(--dui-mono);
+	font-size: 13px;
+}
+
+.dui .dui-input::placeholder {
+	color: var(--dui-faint);
+}
+
+.dui .dui-input:focus {
+	border-color: var(--dui-focus);
+	box-shadow: 0 0 0 1px var(--dui-focus);
+	outline: 2px solid transparent;
+}
+
+.dui .dui-input[aria-invalid="true"] {
+	border-color: var(--dui-red);
+}
+
+.dui :is(.dui-btn, .dui-tool, .dui-view, .dui-item, .dui-row, .dui-tabs a, summary, .dui-linkbtn, .dui-inl, .dui-colbtn, .dui-choice, .dui-menu [role="menuitem"]):focus-visible {
+	outline: 2px solid var(--dui-focus);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.dui :is(.dui-item, .dui-row, .dui-view):focus-visible {
+	outline-offset: -2px;
+}
+
+.dui .dui-search {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.dui .dui-search svg {
+	position: absolute;
+	inset-inline-start: 11px;
+	color: var(--dui-faint);
+	pointer-events: none;
+}
+
+.dui .dui-search input {
+	width: 100%;
+	padding-inline-start: 34px;
+}
+
+.dui input[type="checkbox"].dui-switch {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 36px;
+	height: 20px;
+	min-width: 36px;
+	border-radius: 999px;
+	background: var(--dui-ctl);
+	border: 0;
+	position: relative;
+	cursor: pointer;
+	flex: none;
+	margin: 2px 0 0;
+	box-shadow: none;
+	transition: background 0.15s;
+}
+
+.dui input[type="checkbox"].dui-switch::before {
+	content: "";
+	position: absolute;
+	top: 2px;
+	inset-inline-start: 2px;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+	transition: transform 0.15s;
+}
+
+.dui input[type="checkbox"].dui-switch:checked {
+	background: var(--dui-ink);
+}
+
+.dui input[type="checkbox"].dui-switch:checked::before {
+	transform: translateX(16px);
+}
+
+.rtl .dui input[type="checkbox"].dui-switch:checked::before {
+	transform: translateX(-16px);
+}
+
+.dui input[type="checkbox"].dui-switch:focus-visible,
+.dui input[type="checkbox"].dui-check:focus-visible {
+	outline: 2px solid var(--dui-focus);
+	outline-offset: 2px;
+}
+
+.dui input[type="checkbox"].dui-check {
+	width: 16px;
+	height: 16px;
+	min-width: 16px;
+	margin: 0;
+	border-radius: 4px;
+	accent-color: var(--dui-ink);
+	cursor: pointer;
+}
+
+.dui .dui-spin {
+	width: 14px;
+	height: 14px;
+	border: 2px solid var(--dui-ctl);
+	border-top-color: var(--dui-ink);
+	border-radius: 50%;
+	animation: dui-spin 0.8s linear infinite;
+	display: inline-block;
+	flex: none;
+}
+
+@keyframes dui-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.dui .dui-progress {
+	height: 8px;
+	border-radius: 999px;
+	background: var(--dui-sel);
+	overflow: hidden;
+}
+
+.dui .dui-progress > span {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: var(--dui-ink);
+	transition: width 0.3s;
+}
+
+.dui .dui-inl {
+	color: var(--dui-ink2);
+	text-decoration: underline;
+	text-decoration-color: var(--dui-ctl);
+	text-underline-offset: 3px;
+	background: none;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	cursor: pointer;
+}
+
+.dui .dui-inl:hover {
+	color: var(--dui-ink);
+	text-decoration-color: currentColor;
+}
+
+.dui .dui-linkbtn {
+	display: inline-flex;
+	vertical-align: -3px;
+	margin-inline-start: 6px;
+	color: var(--dui-muted);
+	border-radius: 6px;
+	padding: 2px;
+}
+
+.dui .dui-linkbtn:hover {
+	color: var(--dui-ink);
+	background: var(--dui-sel);
+}
+
+/* Menu: a button that opens a short list (exports, row actions). */
+.dui .dui-menuwrap {
+	position: relative;
+	display: inline-flex;
+}
+
+.dui .dui-menu {
+	position: absolute;
+	inset-inline-end: 0;
+	top: calc(100% + 6px);
+	z-index: 50;
+	min-width: 260px;
+	background: #fff;
+	border: 1px solid var(--dui-line);
+	border-radius: 12px;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+	padding: 6px;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.dui .dui-menu [role="menuitem"] {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	text-decoration: none;
+	color: var(--dui-ink);
+	font-size: 13.5px;
+	font-weight: 500;
+	background: none;
+	border: 0;
+	text-align: start;
+	cursor: pointer;
+	font-family: inherit;
+}
+
+.dui .dui-menu [role="menuitem"] small {
+	font-size: 12.5px;
+	font-weight: 400;
+	color: var(--dui-muted);
+}
+
+.dui .dui-menu [role="menuitem"]:hover,
+.dui .dui-menu [role="menuitem"]:focus {
+	background: var(--dui-sel);
+	outline: none;
+}
+
+.dui .dui-menu [role="menuitem"]:focus-visible {
+	outline: 2px solid var(--dui-focus);
+	outline-offset: -2px;
+}
+
+/* ----- The frame: one surface per screen ----- */
+.dui .dui-frame {
+	background: #fff;
+	border: 1px solid var(--dui-line);
+	border-radius: var(--dui-radius);
+	box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
+	overflow: hidden;
+	overflow: clip;
+}
+
+.dui .dui-frame + .dui-frame {
+	margin-top: 16px;
+}
+
+/* A frame that fills the window below its own top (triage screens). */
+.dui .dui-frame--fill {
+	height: calc(100vh - var(--dui-top, 200px) - 20px);
+	min-height: 560px;
+}
+
+.dui .dui-framehead {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	padding: 14px 20px;
+	border-bottom: 1px solid var(--dui-line);
+	min-height: 58px;
+}
+
+.dui .dui-framehead h2 {
+	margin: 0;
+	padding: 0;
+	font-family: var(--dui-sans);
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--dui-ink);
+}
+
+.dui .dui-framehead .dui-grow {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.dui .dui-framehead .dui-sub {
+	font-size: 13px;
+	color: var(--dui-muted);
+	margin-top: 2px;
+}
+
+/* A one-line note across the frame, under its head (coverage gaps, filters in force). */
+.dui .dui-note {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 0;
+	padding: 10px 16px;
+	border-bottom: 1px solid var(--dui-line);
+	background: var(--dui-wash);
+	font-size: 13px;
+	color: var(--dui-ink2);
+	line-height: 1.5;
+}
+
+.dui .dui-note.is-warn {
+	background: #fffbeb;
+	border-bottom-color: #fde68a;
+}
+
+.dui .dui-note > svg {
+	flex: none;
+	margin-top: 2px;
+	color: var(--dui-s-dot, var(--dui-muted));
+}
+
+.dui .dui-note .dui-grow {
+	flex: 1;
+	min-width: 0;
+}
+
+/* ----- Triage: views rail | list | reading pane ----- */
+.dui .dui-triage {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr);
+	height: 100%;
+}
+
+/* Every triage width rule keys on the frame (a container cannot query itself). */
+.dui .dui-frame:has(> .dui-triage) {
+	container-type: inline-size;
+	container-name: duitriage;
+}
+
+.dui .dui-triage.is-open {
+	grid-template-columns: 220px clamp(320px, 30%, 460px) minmax(0, 1fr);
+}
+
+.dui .dui-rail {
+	background: var(--dui-wash);
+	border-inline-end: 1px solid var(--dui-line);
+	display: flex;
+	flex-direction: column;
+	overflow: auto;
+	min-height: 0;
+}
+
+.dui .dui-rail nav {
+	padding: 10px 8px;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.dui .dui-view {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 12px;
+	border-radius: 8px;
+	color: var(--dui-ink);
+	font-family: var(--dui-sans);
+	font-size: 13.5px;
+	border: 0;
+	background: none;
+	width: 100%;
+	text-align: start;
+	cursor: pointer;
+	min-height: 36px;
+	text-decoration: none;
+}
+
+.dui .dui-view:hover {
+	background: #f0f0f2;
+	color: var(--dui-ink);
+}
+
+.dui .dui-view .dui-n {
+	margin-inline-start: auto;
+	color: var(--dui-muted);
+	font-variant-numeric: tabular-nums;
+	font-size: 13px;
+}
+
+.dui .dui-view[aria-current="true"] {
+	background: #e9e9ec;
+	font-weight: 600;
+	box-shadow: inset 3px 0 0 var(--dui-ink);
+}
+
+.rtl .dui .dui-view[aria-current="true"] {
+	box-shadow: inset -3px 0 0 var(--dui-ink);
+}
+
+.dui .dui-view[aria-current="true"] .dui-n {
+	color: var(--dui-ink);
+}
+
+.dui .dui-view.is-child {
+	padding-inline-start: 28px;
+}
+
+.dui .dui-view.is-quiet {
+	color: var(--dui-muted);
+}
+
+.dui .dui-view.is-quiet[aria-current="true"] {
+	color: var(--dui-ink);
+}
+
+.dui .dui-sep {
+	height: 1px;
+	background: #e9e9ec;
+	margin: 6px 10px;
+}
+
+/* The status key folds after the first visit; it never takes the rail by default. */
+.dui .dui-key {
+	margin-top: auto;
+	border-top: 1px solid var(--dui-line);
+	padding: 12px 18px;
+}
+
+.dui .dui-key summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	list-style: none;
+	color: var(--dui-ink2);
+}
+
+.dui .dui-key summary::-webkit-details-marker {
+	display: none;
+}
+
+.dui .dui-key[open] summary svg {
+	transform: rotate(180deg);
+}
+
+.dui .dui-keylist {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 12.5px;
+	line-height: 1.4;
+}
+
+.dui .dui-keylist li {
+	display: flex;
+	gap: 10px;
+	margin: 0;
+}
+
+.dui .dui-keylist .dui-dot {
+	margin-top: 5px;
+}
+
+.dui .dui-keylist strong {
+	display: block;
+	font-weight: 600;
+}
+
+.dui .dui-listcol {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	container-type: inline-size;
+	container-name: duilist;
+}
+
+.dui .dui-triage.is-open .dui-listcol {
+	border-inline-end: 1px solid var(--dui-line);
+}
+
+/*
+ * List head. Laid out by the list's own width, never by wrapping, so a control is never
+ * left alone on a second line: one row when there is room, then title over controls,
+ * then title over search over the two selects.
+ */
+.dui .dui-listhead {
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--dui-line);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 10px 16px;
+	min-height: 61px;
+}
+
+.dui .dui-lt {
+	display: flex;
+	align-items: baseline;
+	gap: 4px 10px;
+	min-width: 0;
+}
+
+.dui .dui-lt h2 {
+	font-family: var(--dui-sans);
+	font-size: 15px;
+	font-weight: 600;
+	margin: 0;
+	padding: 0;
+	white-space: nowrap;
+	color: var(--dui-ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.dui .dui-count {
+	font-size: 13px;
+	color: var(--dui-muted);
+	white-space: nowrap;
+}
+
+.dui .dui-lc {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: max-content;
+	gap: 8px;
+	align-items: center;
+	min-width: 0;
+}
+
+.dui .dui-lc .dui-search {
+	width: 260px;
+}
+
+@container duilist (max-width: 820px) {
+	.dui .dui-listhead {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.dui .dui-lc {
+		grid-auto-flow: row;
+		grid-template-columns: minmax(0, 1fr) repeat(var(--dui-lc-selects, 2), minmax(0, max-content));
+	}
+
+	.dui .dui-lc .dui-search {
+		width: auto;
+	}
+}
+
+@container duilist (max-width: 520px) {
+	.dui .dui-lc {
+		grid-template-columns: repeat(var(--dui-lc-selects, 2), minmax(0, 1fr));
+	}
+
+	.dui .dui-lc .dui-search {
+		grid-column: 1 / -1;
+	}
+
+	.dui .dui-lc select {
+		width: 100%;
+	}
+}
+
+/* Selection replaces the list head with what can be done to the selection. */
+.dui .dui-bulkbar {
+	padding: 10px 16px;
+	border-bottom: 1px solid var(--dui-line);
+	background: #f4f4f5;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	min-height: 61px;
+}
+
+.dui .dui-bulkbar strong {
+	font-size: 13.5px;
+	margin-inline-end: 4px;
+}
+
+.dui .dui-bulkbar .dui-grow {
+	flex: 1;
+}
+
+.dui .dui-colhead {
+	border-bottom: 1px solid var(--dui-line);
+	background: var(--dui-wash);
+}
+
+/* Columns are set per screen with --dui-cols on the list. */
+.dui .dui-colrow,
+.dui .dui-row {
+	display: grid;
+	grid-template-columns: var(--dui-cols);
+	gap: 16px;
+	align-items: center;
+	padding: 0 20px;
+}
+
+.dui .dui-colrow {
+	min-height: 34px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--dui-muted);
+}
+
+.dui .dui-colrow > .is-end,
+.dui .dui-row > .is-end {
+	text-align: end;
+	justify-self: end;
+}
+
+.dui .dui-colbtn {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0 -6px;
+	padding: 4px 6px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--dui-muted);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	text-align: start;
+}
+
+.dui .dui-colbtn:hover {
+	background: #ececef;
+	color: var(--dui-ink);
+}
+
+.dui .dui-colbtn[aria-pressed="true"] {
+	color: var(--dui-ink);
+}
+
+.dui .dui-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	flex: 1;
+	overflow: auto;
+	min-height: 0;
+}
+
+.dui .dui-list > li {
+	margin: 0;
+	position: relative;
+}
+
+.dui .dui-row {
+	min-height: 48px;
+	border: 0;
+	border-bottom: 1px solid var(--dui-hair);
+	border-radius: 0;
+	margin: 0;
+	cursor: pointer;
+	width: 100%;
+	background: none;
+	text-align: start;
+	font: inherit;
+	color: var(--dui-ink);
+}
+
+.dui .dui-row:hover,
+.dui .dui-item:hover {
+	background: var(--dui-hover);
+}
+
+.dui .dui-row[aria-current="true"],
+.dui .dui-item[aria-current="true"] {
+	background: var(--dui-sel);
+	box-shadow: inset 3px 0 0 var(--dui-ink);
+}
+
+.rtl .dui .dui-row[aria-current="true"],
+.rtl .dui .dui-item[aria-current="true"] {
+	box-shadow: inset -3px 0 0 var(--dui-ink);
+}
+
+.dui .dui-row.is-ticked,
+.dui .dui-item.is-ticked {
+	background: #f7f7f8;
+}
+
+/* The tick box sits over the row button, so a click on it never opens the pane. */
+.dui .dui-tick {
+	position: absolute;
+	inset-inline-start: 0;
+	top: 0;
+	bottom: 0;
+	width: 46px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 1;
+}
+
+.dui .dui-item .dui-tickslot,
+.dui .dui-row .dui-tickslot {
+	width: 16px;
+	flex: none;
+}
+
+.dui .dui-item {
+	display: flex;
+	gap: 12px;
+	padding: 12px 16px;
+	border: 0;
+	border-bottom: 1px solid var(--dui-hair);
+	background: none;
+	width: 100%;
+	text-align: start;
+	font: inherit;
+	color: var(--dui-ink);
+	cursor: pointer;
+	margin: 0;
+}
+
+.dui .dui-item .dui-dot {
+	margin-top: 6px;
+}
+
+.dui .dui-line {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: block;
+	min-width: 0;
+}
+
+.dui .dui-cell {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+
+.dui .dui-addr {
+	font-family: var(--dui-mono);
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--dui-ink);
+}
+
+.dui .dui-addr .dui-host {
+	color: var(--dui-faint);
+}
+
+.dui .dui-prob {
+	font-size: 13px;
+	color: var(--dui-ink2);
+}
+
+.dui .dui-meta {
+	font-size: 12.5px;
+	color: var(--dui-muted);
+}
+
+.dui .dui-stack {
+	min-width: 0;
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.dui .dui-pager {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 10px 16px;
+	border-top: 1px solid var(--dui-line);
+	font-size: 13px;
+	color: var(--dui-muted);
+}
+
+.dui .dui-blank {
+	padding: 48px 28px;
+	max-width: 620px;
+	color: var(--dui-muted);
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.dui .dui-blank h2,
+.dui .dui-blank h3 {
+	margin: 0;
+	color: var(--dui-ink);
+	font-family: var(--dui-sans);
+	font-size: 18px;
+	font-weight: 650;
+	letter-spacing: -0.01em;
+}
+
+.dui .dui-blank p {
+	font-size: 14px;
+	max-width: 60ch;
+}
+
+/* Reading pane */
+.dui .dui-pane {
+	display: none;
+	flex-direction: column;
+	overflow: auto;
+	min-height: 0;
+	container-type: inline-size;
+	container-name: duipane;
+	outline: none;
+}
+
+.dui .dui-triage.is-open .dui-pane {
+	display: flex;
+}
+
+.dui .dui-measure {
+	max-width: var(--dui-measure);
+	padding: 0 28px;
+	width: 100%;
+}
+
+.dui .dui-dhead {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	background: #fff;
+	border-bottom: 1px solid var(--dui-line);
+}
+
+.dui .dui-dhead .dui-measure {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 52px;
+	padding-inline-start: 16px;
+}
+
+.dui .dui-nav {
+	margin-inline-start: auto;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+
+.dui .dui-pos {
+	font-size: 13px;
+	color: var(--dui-muted);
+	font-variant-numeric: tabular-nums;
+	padding: 0 6px;
+	white-space: nowrap;
+}
+
+.dui .dui-vsep {
+	width: 1px;
+	height: 20px;
+	background: var(--dui-line);
+	margin: 0 6px;
+	flex: none;
+}
+
+.dui .dui-backlabel {
+	display: none;
+	align-items: center;
+	gap: 7px;
+}
+
+.dui .dui-sec {
+	border-bottom: 1px solid var(--dui-line);
+}
+
+.dui .dui-sec:last-child {
+	border-bottom: 0;
+}
+
+.dui .dui-sec > .dui-measure {
+	padding-top: 22px;
+	padding-bottom: 22px;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.dui .dui-sec h2,
+.dui .dui-sec h3 {
+	font-family: var(--dui-sans);
+	font-size: 15px;
+	font-weight: 600;
+	margin: 0;
+	padding: 0;
+	letter-spacing: -0.005em;
+	color: var(--dui-ink);
+	line-height: 1.4;
+}
+
+.dui .dui-sec h3 .dui-n {
+	color: var(--dui-muted);
+	font-weight: 500;
+}
+
+.dui .dui-help {
+	font-size: 13px;
+	color: var(--dui-muted);
+	max-width: 64ch;
+	line-height: 1.5;
+}
+
+.dui .dui-metarow {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	font-size: 13px;
+	color: var(--dui-muted);
+}
+
+.dui .dui-bigcode,
+.dui .dui-sec h2.dui-bigcode {
+	font-family: var(--dui-mono);
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+	margin: 0;
+	padding: 0;
+	color: var(--dui-ink);
+}
+
+.dui .dui-bigcode .dui-host {
+	color: var(--dui-faint);
+}
+
+.dui .dui-snippet {
+	font-family: var(--dui-mono);
+	font-size: 12.5px;
+	line-height: 1.6;
+	background: var(--dui-wash);
+	border: 1px solid var(--dui-hair);
+	border-radius: 10px;
+	padding: 12px 14px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	color: var(--dui-ink2);
+	max-height: 168px;
+	overflow: auto;
+	margin: 0;
+}
+
+.dui .dui-why {
+	font-size: 14px;
+	color: var(--dui-ink2);
+	line-height: 1.55;
+	max-width: 66ch;
+}
+
+.dui .dui-fieldrow {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.dui .dui-fieldrow > label {
+	font-size: 13px;
+	font-weight: 600;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 10px;
+	min-height: 24px;
+}
+
+.dui .dui-fieldrow :is(input, textarea) {
+	width: 100%;
+}
+
+.dui .dui-hint {
+	font-size: 12.5px;
+	color: var(--dui-muted);
+}
+
+.dui .dui-err {
+	color: var(--dui-red-d);
+	font-size: 13px;
+}
+
+.dui .dui-saverow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px 16px;
+	flex-wrap: wrap;
+}
+
+.dui .dui-actrow {
+	display: flex;
+	align-items: center;
+	gap: 12px 16px;
+	padding: 14px 0;
+	border-top: 1px solid var(--dui-hair);
+	flex-wrap: wrap;
+}
+
+.dui .dui-actrow.is-first {
+	border-top: 0;
+	padding-top: 4px;
+}
+
+.dui .dui-actrow .dui-grow {
+	flex: 1 1 260px;
+	min-width: 0;
+}
+
+.dui .dui-actrow strong {
+	display: block;
+	font-weight: 600;
+	font-size: 13.5px;
+}
+
+/* Key and value pairs in a pane (hash, first seen, authorised by). */
+.dui .dui-kv {
+	display: grid;
+	grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+	gap: 9px 20px;
+	margin: 0;
+	font-size: 13.5px;
+}
+
+.dui .dui-kv dt {
+	color: var(--dui-muted);
+}
+
+.dui .dui-kv dd {
+	margin: 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+/* Timeline (history of a thing, steps of a check). */
+.dui .dui-steps {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.dui .dui-steps > li {
+	display: flex;
+	gap: 12px;
+	position: relative;
+	padding-bottom: 16px;
+	margin: 0;
+	font-size: 13.5px;
+}
+
+.dui .dui-steps > li:last-child {
+	padding-bottom: 0;
+}
+
+.dui .dui-steps > li:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	inset-inline-start: 10px;
+	top: 24px;
+	bottom: 2px;
+	width: 1.5px;
+	background: var(--dui-line);
+}
+
+.dui .dui-steps strong {
+	display: block;
+	font-weight: 600;
+	color: var(--dui-ink);
+}
+
+.dui .dui-steps blockquote {
+	margin: 6px 0 0;
+	padding: 0 0 0 10px;
+	border-inline-start: 2px solid var(--dui-line);
+	color: var(--dui-ink2);
+}
+
+.dui .dui-stepdot {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	border: 1.5px solid var(--dui-ctl);
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--dui-muted);
+	background: #fff;
+	position: relative;
+}
+
+.dui .dui-stepdot.is-done {
+	background: var(--dui-ink);
+	border-color: var(--dui-ink);
+	color: #fff;
+}
+
+.dui .dui-stepdot.is-warn {
+	border-color: #fca5a5;
+	color: var(--dui-red-d);
+}
+
+.dui .dui-stepdot.is-now {
+	border-color: var(--dui-ink);
+	color: var(--dui-ink);
+}
+
+/* ----- Register: one frame of rows, each row a thing ----- */
+.dui .dui-reg {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.dui .dui-reg > li {
+	margin: 0;
+	padding: 18px 20px;
+	border-bottom: 1px solid var(--dui-line);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 10px 24px;
+	align-items: start;
+}
+
+.dui .dui-reg > li:last-child {
+	border-bottom: 0;
+}
+
+.dui .dui-reg .dui-regtitle {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	font-size: 14.5px;
+	font-weight: 600;
+}
+
+.dui .dui-reg .dui-regbody {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.dui .dui-reg .dui-regacts {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+.dui .dui-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 22px;
+	font-size: 13px;
+	color: var(--dui-muted);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.dui .dui-facts li {
+	margin: 0;
+}
+
+.dui .dui-facts b {
+	color: var(--dui-ink);
+	font-weight: 600;
+}
+
+.dui .dui-inlinewarn {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	font-size: 13px;
+	color: var(--dui-ink2);
+	line-height: 1.5;
+	max-width: 80ch;
+}
+
+.dui .dui-inlinewarn .dui-dot {
+	margin-top: 6px;
+}
+
+/* A plain table inside a frame (header baselines, scans). */
+.dui .dui-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13.5px;
+}
+
+.dui .dui-table th {
+	text-align: start;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--dui-muted);
+	background: var(--dui-wash);
+	padding: 9px 16px;
+	border-bottom: 1px solid var(--dui-line);
+	white-space: nowrap;
+}
+
+.dui .dui-table td {
+	padding: 11px 16px;
+	border-bottom: 1px solid var(--dui-hair);
+	vertical-align: top;
+}
+
+.dui .dui-table tr:last-child td {
+	border-bottom: 0;
+}
+
+.dui .dui-table .is-end {
+	text-align: end;
+}
+
+.dui .dui-diff del {
+	color: var(--dui-muted);
+	text-decoration: line-through;
+	text-decoration-color: #fca5a5;
+}
+
+.dui .dui-diff ins {
+	text-decoration: none;
+	background: #fef9c3;
+	border-radius: 4px;
+	padding: 0 3px;
+}
+
+/* ----- Report: verdict, then ranked rows ----- */
+.dui .dui-verdict {
+	padding: 26px 28px 22px;
+	border-bottom: 1px solid var(--dui-line);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 18px 32px;
+	align-items: end;
+}
+
+.dui .dui-verdict h2 {
+	margin: 0;
+	padding: 0;
+	font-family: var(--dui-sans);
+	font-size: 22px;
+	font-weight: 650;
+	letter-spacing: -0.015em;
+	line-height: 1.3;
+	color: var(--dui-ink);
+	max-width: 34ch;
+	text-wrap: balance;
+}
+
+.dui .dui-verdict p {
+	margin-top: 8px;
+	font-size: 14px;
+	color: var(--dui-muted);
+	max-width: 62ch;
+}
+
+.dui .dui-figs {
+	display: flex;
+	gap: 28px;
+	margin: 0;
+}
+
+.dui .dui-fig {
+	display: flex;
+	flex-direction: column-reverse;
+	gap: 2px;
+	margin: 0;
+}
+
+.dui .dui-fig dt {
+	font-size: 12.5px;
+	color: var(--dui-muted);
+	white-space: nowrap;
+}
+
+.dui .dui-fig dd {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 650;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
+}
+
+.dui .dui-fig dd small {
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--dui-muted);
+	margin-inline-start: 2px;
+}
+
+.dui .dui-rank {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.dui .dui-rank > li {
+	margin: 0;
+	border-bottom: 1px solid var(--dui-hair);
+}
+
+.dui .dui-rank > li:last-child {
+	border-bottom: 0;
+}
+
+.dui .dui-rankrow {
+	display: grid;
+	grid-template-columns: var(--dui-rank-cols, minmax(180px, 1.2fr) minmax(0, 2fr) 120px 28px);
+	gap: 18px;
+	align-items: center;
+	padding: 12px 20px;
+	width: 100%;
+	background: none;
+	border: 0;
+	font: inherit;
+	color: var(--dui-ink);
+	text-align: start;
+	cursor: pointer;
+	min-height: 56px;
+}
+
+button.dui-rankrow:hover {
+	background: var(--dui-hover);
+}
+
+.dui .dui-rankrow[aria-expanded="true"] {
+	background: var(--dui-wash);
+}
+
+.dui .dui-rankrow .dui-chev {
+	color: var(--dui-muted);
+	transition: transform 0.15s;
+	justify-self: end;
+}
+
+.dui .dui-rankrow[aria-expanded="true"] .dui-chev {
+	transform: rotate(180deg);
+}
+
+.dui .dui-rankname {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.dui .dui-rankname strong {
+	font-weight: 600;
+	font-size: 14px;
+}
+
+.dui .dui-rankgroup {
+	padding: 10px 20px;
+	background: var(--dui-wash);
+	border-bottom: 1px solid var(--dui-line);
+	border-top: 1px solid var(--dui-line);
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--dui-muted);
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.dui .dui-expand {
+	padding: 4px 20px 22px;
+	background: var(--dui-wash);
+}
+
+.dui .dui-expand .dui-measure {
+	padding: 0;
+}
+
+/* A range on a shared scale: low to high estimate, never colour alone. */
+.dui .dui-range {
+	position: relative;
+	height: 24px;
+	min-width: 0;
+}
+
+.dui .dui-range::before {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	top: 50%;
+	height: 1px;
+	background: var(--dui-hair);
+}
+
+.dui .dui-range .dui-rangebar {
+	position: absolute;
+	top: 50%;
+	height: 10px;
+	transform: translateY(-50%);
+	border-radius: 999px;
+	background: var(--dui-s-bar, #a1a1aa);
+	min-width: 6px;
+}
+
+.dui .dui-range .dui-rangetick {
+	position: absolute;
+	top: 3px;
+	bottom: 3px;
+	width: 1px;
+	background: var(--dui-ctl);
+}
+
+.dui .dui-rangeval {
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	color: var(--dui-ink);
+	white-space: nowrap;
+	text-align: end;
+}
+
+.dui .dui-rangeval small {
+	display: block;
+	font-size: 12px;
+	color: var(--dui-muted);
+}
+
+.dui .dui-axis {
+	display: grid;
+	grid-template-columns: var(--dui-rank-cols, minmax(180px, 1.2fr) minmax(0, 2fr) 120px 28px);
+	gap: 18px;
+	padding: 8px 20px;
+	border-bottom: 1px solid var(--dui-line);
+	background: var(--dui-wash);
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--dui-muted);
+}
+
+.dui .dui-axisticks {
+	position: relative;
+	height: 16px;
+}
+
+.dui .dui-axisticks span {
+	position: absolute;
+	transform: translateX(-50%);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.dui .dui-axisticks span:first-child {
+	transform: none;
+}
+
+.rtl .dui .dui-axisticks span {
+	transform: translateX(50%);
+}
+
+/* Four-column variant: name | bar | value | extra (asset weights, option sizes). */
+.dui .dui-rankrow--4,
+.dui .dui-axis--4 {
+	--dui-rank-cols: minmax(180px, 1.1fr) minmax(0, 2fr) 90px 120px;
+}
+
+/* ----- Findings: grouped audit rows with a metric ----- */
+.dui .dui-findings {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.dui .dui-findings > li {
+	margin: 0;
+	border-bottom: 1px solid var(--dui-hair);
+}
+
+.dui .dui-findings > li:last-child {
+	border-bottom: 0;
+}
+
+.dui .dui-finding {
+	display: grid;
+	grid-template-columns: 10px minmax(0, 1fr) auto 28px;
+	gap: 14px;
+	align-items: center;
+	padding: 14px 20px;
+	width: 100%;
+	background: none;
+	border: 0;
+	font: inherit;
+	color: var(--dui-ink);
+	text-align: start;
+	cursor: pointer;
+}
+
+.dui .dui-finding:hover {
+	background: var(--dui-hover);
+}
+
+.dui .dui-finding[aria-expanded="true"] {
+	background: var(--dui-wash);
+}
+
+.dui .dui-finding[aria-expanded="true"] .dui-chev {
+	transform: rotate(180deg);
+}
+
+.dui .dui-finding .dui-chev {
+	color: var(--dui-muted);
+	justify-self: end;
+	transition: transform 0.15s;
+}
+
+.dui .dui-finding strong {
+	font-weight: 600;
+	font-size: 14px;
+	display: block;
+}
+
+.dui .dui-finding .dui-metric {
+	font-size: 13.5px;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+	white-space: nowrap;
+}
+
+.dui .dui-finding .dui-metric small {
+	display: block;
+	font-size: 12px;
+	color: var(--dui-muted);
+}
+
+/* ----- Guide: numbered steps or questions ----- */
+.dui .dui-onboard {
+	padding: 40px 48px;
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+
+.dui .dui-onboard > * {
+	max-width: 680px;
+}
+
+.dui .dui-onboard h2 {
+	margin: 0;
+	padding: 0;
+	font-family: var(--dui-sans);
+	font-size: 22px;
+	font-weight: 650;
+	letter-spacing: -0.015em;
+	color: var(--dui-ink);
+}
+
+.dui .dui-onboard > p {
+	font-size: 14.5px;
+	line-height: 1.6;
+	color: var(--dui-muted);
+}
+
+.dui .dui-guide {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--dui-line);
+	border-radius: 12px;
+}
+
+.dui .dui-guide > li {
+	margin: 0;
+	display: grid;
+	grid-template-columns: 32px minmax(0, 1fr);
+	gap: 14px;
+	padding: 20px 22px;
+	border-bottom: 1px solid var(--dui-line);
+}
+
+.dui .dui-guide > li:last-child {
+	border-bottom: 0;
+}
+
+.dui .dui-guide .dui-stepdot {
+	width: 28px;
+	height: 28px;
+	font-size: 13px;
+}
+
+.dui .dui-guide h3 {
+	margin: 2px 0 6px;
+	padding: 0;
+	font-family: var(--dui-sans);
+	font-size: 15px;
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.dui .dui-guide p {
+	font-size: 13.5px;
+	color: var(--dui-muted);
+	max-width: 64ch;
+	line-height: 1.55;
+}
+
+.dui .dui-guide .dui-btnrow {
+	margin-top: 14px;
+}
+
+.dui .dui-guide > li.is-later {
+	color: var(--dui-faint);
+}
+
+.dui .dui-guide > li.is-later h3 {
+	color: var(--dui-muted);
+}
+
+.dui .dui-phases {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	font-size: 13.5px;
+}
+
+.dui .dui-phases li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	color: var(--dui-muted);
+}
+
+.dui .dui-phases li.is-done {
+	color: var(--dui-ink2);
+}
+
+.dui .dui-phases li.is-now {
+	color: var(--dui-ink);
+	font-weight: 600;
+}
+
+.dui .dui-phases .dui-pdot {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	border: 1.5px solid var(--dui-ctl);
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.dui .dui-phases li.is-done .dui-pdot {
+	background: var(--dui-ink);
+	border-color: var(--dui-ink);
+	color: #fff;
+}
+
+/* Question with answer choices (questionnaires). */
+.dui .dui-question {
+	padding: 24px 28px;
+	border-bottom: 1px solid var(--dui-line);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	border-inline: 0;
+	border-top: 0;
+	min-width: 0;
+}
+
+.dui .dui-question legend {
+	padding: 0;
+	font-size: 15px;
+	font-weight: 600;
+	float: left;
+	width: 100%;
+}
+
+.dui .dui-question legend + * {
+	clear: both;
+}
+
+.dui .dui-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+	gap: 8px;
+}
+
+.dui .dui-choice {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	padding: 11px 13px;
+	border: 1px solid var(--dui-line);
+	border-radius: 10px;
+	font-size: 13.5px;
+	line-height: 1.45;
+	cursor: pointer;
+	background: #fff;
+}
+
+.dui .dui-choice:hover {
+	border-color: var(--dui-ctl);
+	background: var(--dui-hover);
+}
+
+.dui .dui-choice input {
+	margin: 2px 0 0;
+	accent-color: var(--dui-ink);
+	flex: none;
+}
+
+.dui .dui-choice:has(input:checked) {
+	border-color: var(--dui-ink);
+	box-shadow: inset 0 0 0 1px var(--dui-ink);
+	background: #fff;
+}
+
+.dui .dui-choice:has(input:focus-visible) {
+	outline: 2px solid var(--dui-focus);
+	outline-offset: 2px;
+}
+
+/* ----- Trend: a chart with its table twin ----- */
+.dui .dui-chart {
+	position: relative;
+	padding: 18px 20px 8px;
+}
+
+.dui .dui-chart svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+
+.dui .dui-chart .dui-grid line {
+	stroke: #ececef;
+	stroke-width: 1;
+}
+
+.dui .dui-chart .dui-axislabel {
+	font-family: var(--dui-sans);
+	font-size: 11.5px;
+	fill: var(--dui-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.dui .dui-chart .dui-endlabel {
+	font-family: var(--dui-sans);
+	font-size: 12px;
+	font-weight: 600;
+	fill: var(--dui-ink);
+}
+
+.dui .dui-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 18px;
+	font-size: 12.5px;
+	color: var(--dui-ink2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.dui .dui-legend li {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	margin: 0;
+}
+
+.dui .dui-legend .dui-key-line {
+	width: 16px;
+	height: 2px;
+	border-radius: 2px;
+	background: currentColor;
+}
+
+.dui .dui-legend .dui-key-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	border: 2px solid #fff;
+	box-shadow: 0 0 0 1px var(--dui-ctl);
+}
+
+.dui .dui-tip {
+	position: absolute;
+	z-index: 20;
+	pointer-events: none;
+	background: #fff;
+	border: 1px solid var(--dui-line);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+	padding: 9px 11px;
+	font-size: 12.5px;
+	line-height: 1.45;
+	min-width: 170px;
+	color: var(--dui-ink2);
+}
+
+.dui .dui-tip strong {
+	color: var(--dui-ink);
+	font-size: 13.5px;
+	font-weight: 650;
+}
+
+.dui .dui-tip .dui-tiprow {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.dui .dui-tip .dui-key-line {
+	width: 12px;
+	height: 2px;
+	border-radius: 2px;
+	flex: none;
+}
+
+.dui .dui-seg {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border-radius: 9px;
+	background: var(--dui-sel);
+}
+
+.dui .dui-seg button {
+	border: 0;
+	background: none;
+	border-radius: 7px;
+	padding: 5px 11px;
+	font: inherit;
+	font-size: 13px;
+	color: var(--dui-ink2);
+	cursor: pointer;
+}
+
+.dui .dui-seg button[aria-pressed="true"] {
+	background: #fff;
+	color: var(--dui-ink);
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(24, 24, 27, 0.1);
+}
+
+.dui .dui-seg button:focus-visible {
+	outline: 2px solid var(--dui-focus);
+	outline-offset: 1px;
+}
+
+/* ----- Settings: label column | controls, one Save ----- */
+.dui .dui-surface {
+	max-width: 960px;
+	container-type: inline-size;
+	container-name: duisurface;
+}
+
+.dui .dui-setsec {
+	display: grid;
+	grid-template-columns: 240px minmax(0, 1fr);
+	gap: 16px 32px;
+	padding: 24px 28px;
+	border: 0;
+	border-bottom: 1px solid var(--dui-line);
+	margin: 0;
+	min-inline-size: 0;
+}
+
+.dui .dui-setsec:last-of-type {
+	border-bottom: 0;
+}
+
+.dui .dui-setsec h2 {
+	font-family: var(--dui-sans);
+	font-size: 15px;
+	font-weight: 600;
+	margin: 0;
+	padding: 0;
+	color: var(--dui-ink);
+	line-height: 1.4;
+}
+
+.dui .dui-setsec .dui-help {
+	margin-top: 4px;
+}
+
+.dui .dui-setctl {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.dui .dui-setctl legend {
+	padding: 0;
+}
+
+.dui .dui-swrow {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	justify-content: space-between;
+}
+
+.dui .dui-swrow label {
+	flex: 1;
+	cursor: pointer;
+	font-size: 13.5px;
+}
+
+.dui .dui-swrow label b {
+	display: block;
+	font-weight: 600;
+}
+
+.dui .dui-swrow label span {
+	display: block;
+	color: var(--dui-muted);
+	font-size: 13px;
+	margin-top: 2px;
+	max-width: 62ch;
+}
+
+.dui .dui-checks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 18px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.dui .dui-checks label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13.5px;
+	cursor: pointer;
+}
+
+.dui .dui-ctlrow {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 6px 16px;
+	align-items: center;
+}
+
+.dui .dui-ctlrow > label {
+	font-size: 13.5px;
+	font-weight: 600;
+}
+
+.dui .dui-ctlrow > label span {
+	display: block;
+	font-weight: 400;
+	color: var(--dui-muted);
+	font-size: 13px;
+	margin-top: 2px;
+}
+
+.dui .dui-ctlrow .dui-input {
+	width: 240px;
+	max-width: 100%;
+}
+
+.dui .dui-ctlrow input[type="number"].dui-input {
+	width: 110px;
+}
+
+.dui .dui-ctlrow .dui-unit {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	color: var(--dui-muted);
+}
+
+.dui .dui-radio {
+	display: flex;
+	gap: 10px;
+	align-items: flex-start;
+	cursor: pointer;
+	font-size: 13.5px;
+}
+
+.dui .dui-radio input {
+	margin: 3px 0 0;
+	accent-color: var(--dui-ink);
+}
+
+.dui .dui-radio b {
+	font-weight: 600;
+	display: block;
+	color: var(--dui-ink);
+}
+
+.dui .dui-radio span {
+	color: var(--dui-muted);
+	font-size: 13px;
+}
+
+/* Long help stays one click away instead of a wall of grey text. */
+.dui .dui-more {
+	font-size: 13px;
+	color: var(--dui-muted);
+	max-width: 64ch;
+}
+
+.dui .dui-more summary {
+	cursor: pointer;
+	color: var(--dui-ink2);
+	text-decoration: underline;
+	text-decoration-color: var(--dui-ctl);
+	text-underline-offset: 3px;
+	list-style: none;
+	display: inline;
+}
+
+.dui .dui-more summary::-webkit-details-marker {
+	display: none;
+}
+
+.dui .dui-more[open] summary {
+	display: block;
+	margin-bottom: 6px;
+}
+
+.dui .dui-more p + p {
+	margin-top: 8px;
+}
+
+.dui .dui-setfoot {
+	background: var(--dui-wash);
+	border-top: 1px solid var(--dui-line);
+	padding: 14px 28px;
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.dui .dui-setfoot .dui-grow {
+	flex: 1;
+	font-size: 13px;
+	color: var(--dui-muted);
+}
+
+.dui .dui-btnrow {
+	display: flex;
+	align-items: center;
+	gap: 10px 12px;
+	flex-wrap: wrap;
+}
+
+.dui .dui-callout {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+	padding: 14px 16px;
+	border-radius: 12px;
+	background: var(--dui-wash);
+	border: 1px solid var(--dui-line);
+	font-size: 13.5px;
+	color: var(--dui-ink2);
+	line-height: 1.55;
+}
+
+.dui .dui-callout > svg {
+	flex: none;
+	color: var(--dui-muted);
+	margin-top: 2px;
+}
+
+.dui .dui-callout strong {
+	color: var(--dui-ink);
+	font-weight: 600;
+}
+
+/* ----- Toast (outside .dui so it can sit over the admin bar edge) ----- */
+.dui-toast {
+	position: fixed;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%);
+	background: #18181b;
+	color: #fff;
+	padding: 11px 14px 11px 16px;
+	border-radius: 12px;
+	font-family: "Dragon Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 13.5px;
+	line-height: 1.45;
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+	z-index: 100001;
+	max-width: min(640px, calc(100vw - 32px));
+}
+
+.dui-toast[hidden] {
+	display: none;
+}
+
+.dui-toast button {
+	background: none;
+	border: 0;
+	color: #93c5fd;
+	font-weight: 600;
+	cursor: pointer;
+	font-size: 13.5px;
+	padding: 4px;
+	font-family: inherit;
+}
+
+.dui-toast button:focus-visible {
+	outline: 2px solid #93c5fd;
+	outline-offset: 2px;
+}
+
+/* ----- Width rules for the triage frame (container queries on the frame) ----- */
+@container duitriage (max-width: 1100px) {
+	.dui .dui-triage.is-open {
+		grid-template-columns: 200px minmax(280px, 36%) minmax(0, 1fr);
+	}
+
+	.dui .dui-row .is-wide-only,
+	.dui .dui-colrow .is-wide-only {
+		display: none;
+	}
+
+	.dui .dui-colrow,
+	.dui .dui-row {
+		grid-template-columns: var(--dui-cols-narrow, var(--dui-cols));
+	}
+}
+
+@container duitriage (max-width: 975px) {
+	.dui .dui-triage,
+	.dui .dui-triage.is-open {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.dui .dui-triage.is-open {
+		grid-template-columns: minmax(260px, 38%) minmax(0, 1fr);
+	}
+
+	.dui .dui-rail {
+		display: none;
+	}
+
+	.dui .dui-lt .dui-viewpick {
+		display: flex;
+	}
+
+	.dui .dui-lt h2 {
+		display: none;
+	}
+}
+
+@container duitriage (max-width: 758px) {
+	.dui .dui-triage.is-open {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.dui .dui-triage.is-open .dui-listcol {
+		display: none;
+	}
+
+	.dui .dui-backlabel {
+		display: inline-flex;
+	}
+
+	.dui .dui-closeicon {
+		display: none;
+	}
+}
+
+.dui .dui-viewpick {
+	display: none;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.dui .dui-viewpick select {
+	font-weight: 600;
+	min-width: 0;
+}
+
+@container duilist (max-width: 620px) {
+	.dui .dui-colhead {
+		display: none;
+	}
+
+	.dui .dui-row {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 3px;
+		padding-block: 12px;
+		padding-inline: 34px 16px;
+		position: relative;
+	}
+
+	.dui .dui-row > .dui-dotcell {
+		position: absolute;
+		top: 19px;
+	}
+
+	.dui .dui-row > .is-end {
+		text-align: start;
+		justify-self: start;
+	}
+
+	/* Stacked rows: the tick box sits top-start in its own gutter, never over the text. */
+	.dui .dui-list > li > .dui-tick ~ .dui-row,
+	.dui .dui-list > li > .dui-row {
+		padding-inline-start: 60px;
+	}
+
+	.dui .dui-row > .dui-dotcell {
+		inset-inline-start: 44px;
+	}
+
+	.dui .dui-row > .dui-tickslot {
+		display: none;
+	}
+
+	.dui .dui-list > li > .dui-tick {
+		bottom: auto;
+		top: 4px;
+		height: 40px;
+		width: 40px;
+	}
+}
+
+/* Toolbar labels fold away only when there is truly no room; every tool carries an aria-label. */
+@container duipane (max-width: 380px) {
+	.dui .dui-dhead .dui-tlabel {
+		display: none;
+	}
+}
+
+@container duipane (max-width: 560px) {
+
+	.dui .dui-kv {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px 0;
+	}
+
+	.dui .dui-kv dd {
+		margin-bottom: 8px;
+	}
+}
+
+@container duisurface (max-width: 680px) {
+	.dui .dui-setsec {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 20px 18px;
+	}
+
+	.dui .dui-ctlrow {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.dui .dui-ctlrow .dui-input {
+		width: 100%;
+	}
+
+	.dui .dui-setfoot {
+		padding: 14px 18px;
+	}
+}
+
+/* ----- Page level ----- */
+@media (max-width: 960px) {
+	.dui {
+		margin-inline-end: 16px;
+	}
+
+	.dui .dui-verdict {
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+	}
+}
+
+@media (max-width: 782px) {
+	.dui {
+		margin-inline-end: 10px;
+	}
+
+	.dui .dui-head {
+		margin-top: 12px;
+	}
+
+	.dui .dui-headright {
+		margin-inline-start: 0;
+		width: 100%;
+	}
+
+	.dui .dui-headright .dui-status {
+		flex-basis: 100%;
+	}
+
+	.dui .dui-tabs {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.dui .dui-tabs a {
+		flex: 1 0 auto;
+		justify-content: center;
+	}
+
+	.dui .dui-frame--fill {
+		height: auto;
+		min-height: 0;
+	}
+
+	.dui .dui-triage {
+		display: block;
+		height: auto;
+	}
+
+	.dui .dui-triage.is-open .dui-listcol {
+		display: none;
+	}
+
+	.dui .dui-triage.is-open .dui-pane {
+		display: flex;
+		overflow: visible;
+	}
+
+	.dui .dui-list {
+		overflow: visible;
+	}
+
+	.dui .dui-dhead {
+		top: 46px;
+	}
+
+	.dui .dui-measure {
+		padding: 0 18px;
+	}
+
+	.dui .dui-onboard {
+		padding: 28px 20px;
+	}
+
+	.dui .dui-verdict {
+		padding: 20px 18px;
+	}
+
+	.dui .dui-figs {
+		flex-wrap: wrap;
+		gap: 14px 24px;
+	}
+
+	.dui .dui-reg > li {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 16px 18px;
+	}
+
+	.dui .dui-reg .dui-regacts {
+		justify-content: flex-start;
+	}
+
+	.dui .dui-rankrow,
+	.dui .dui-axis {
+		--dui-rank-cols: minmax(0, 1fr) minmax(96px, max-content) 24px;
+		padding-inline: 16px;
+	}
+
+	.dui .dui-rankrow .dui-range,
+	.dui .dui-axis .dui-axisticks {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+
+	.dui .dui-axis .dui-axisname {
+		display: none;
+	}
+
+	.dui .dui-rankrow--4,
+	.dui .dui-axis--4 {
+		--dui-rank-cols: minmax(0, 1fr) max-content max-content;
+	}
+
+	.dui .dui-axis--4 {
+		display: none;
+	}
+
+	.dui .dui-finding {
+		padding: 14px 16px;
+		grid-template-columns: 10px minmax(0, 1fr) 24px;
+	}
+
+	.dui .dui-finding .dui-metric {
+		grid-column: 2;
+		grid-row: 2;
+		text-align: start;
+	}
+
+	.dui .dui-question {
+		padding: 20px 18px;
+	}
+
+	.dui .dui-table-wrap {
+		overflow-x: auto;
+	}
+
+	.dui .dui-actrow > .dui-btn,
+	.dui .dui-saverow > .dui-btn {
+		flex: 1;
+		min-height: 42px;
+	}
+
+	.dui .dui-btn--icon {
+		min-height: 40px;
+		width: 40px;
+	}
+}
+
+@media (max-width: 600px) {
+	.dui .dui-dhead {
+		top: 0;
+	}
+
+	.dui-toast {
+		left: max(12px, env(safe-area-inset-left, 0px));
+		right: max(12px, env(safe-area-inset-right, 0px));
+		bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+		transform: none;
+		max-width: none;
+		padding: 10px 12px;
+		gap: 10px;
+	}
+
+	.dui-toast > span:first-child {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dui *,
+	.dui *::before,
+	.dui *::after,
+	.dui-toast {
+		transition: none !important;
+		animation: none !important;
+	}
+}
+
+.dui [dir="ltr"] {
+	unicode-bidi: isolate;
+}
+
+.rtl .dui .dui-flip {
+	transform: scaleX(-1);
+}
+
+/* Windows high contrast: every state stays visible with system colours. */
+@media (forced-colors: active) {
+	.dui .dui-frame,
+	.dui .dui-btn,
+	.dui .dui-input,
+	.dui .dui-chip,
+	.dui .dui-choice,
+	.dui .dui-menu,
+	.dui-toast {
+		border: 1px solid CanvasText;
+	}
+
+	.dui .dui-dot,
+	.dui .dui-range .dui-rangebar {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+
+	.dui .is-bad .dui-dot,
+	.dui .is-bad .dui-rangebar {
+		background: Mark;
+	}
+
+	.dui .dui-view[aria-current="true"],
+	.dui .dui-row[aria-current="true"],
+	.dui .dui-item[aria-current="true"] {
+		border-inline-start: 4px solid Highlight;
+	}
+
+	.dui .dui-tabs a[aria-current="page"] {
+		border-block-end: 3px solid Highlight;
+	}
+
+	.dui .dui-choice:has(input:checked) {
+		border: 2px solid Highlight;
+	}
+
+	.dui input[type="checkbox"].dui-switch {
+		forced-color-adjust: none;
+		border: 1px solid CanvasText;
+		background: Canvas;
+	}
+
+	.dui input[type="checkbox"].dui-switch::before {
+		background: CanvasText;
+		box-shadow: none;
+	}
+
+	.dui input[type="checkbox"].dui-switch:checked {
+		background: Highlight;
+	}
+
+	.dui input[type="checkbox"].dui-switch:checked::before {
+		background: HighlightText;
+	}
+
+	.dui .dui-progress {
+		border: 1px solid CanvasText;
+	}
+
+	.dui .dui-progress > span,
+	.dui .dui-stepdot.is-done,
+	.dui .dui-phases li.is-done .dui-pdot {
+		forced-color-adjust: none;
+		background: Highlight;
+		color: HighlightText;
+	}
+
+	.dui .dui-btn--primary,
+	.dui .dui-btn--strong {
+		border: 2px solid ButtonText;
+	}
+
+	.dui .dui-range .dui-rangebar.is-bound {
+		background: transparent;
+		border: 1.5px solid CanvasText;
+	}
+
+	.dui .dui-chart .dui-c-line {
+		stroke: CanvasText;
+	}
+
+	.dui .dui-chart .dui-c-band {
+		fill: GrayText;
+		fill-opacity: 0.35;
+	}
+
+	.dui .dui-chart .dui-c-mark {
+		stroke: Highlight;
+		fill: Highlight;
+	}
+
+	.dui .dui-chart .dui-c-dot {
+		fill: CanvasText;
+		stroke: Canvas;
+	}
+
+	.dui .dui-chart text {
+		fill: CanvasText !important;
+		stroke: none !important;
+	}
+
+	.dui .dui-seg button[aria-pressed="true"],
+	.dui .dui-seg label:has(input:checked) {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+
+	.dui .dui-chart .dui-grid line {
+		stroke: GrayText;
+	}
+}
+
+/* ----- Small additions ----- */
+.dui .dui-fieldgrid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px 16px;
+}
+
+@container duipane (max-width: 560px) {
+	.dui .dui-fieldgrid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* An inline confirmation in place of window.confirm(). */
+.dui .dui-confirm {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: #fef2f2;
+	border: 1px solid #fecaca;
+	font-size: 13.5px;
+	color: var(--dui-ink2);
+}
+
+.dui .dui-confirm .dui-grow {
+	flex: 1 1 240px;
+}
+
+.dui .dui-suggest {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 12px;
+	font-size: 13.5px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--dui-wash);
+	border: 1px solid var(--dui-hair);
+}
+
+.dui .dui-suggest .dui-btn {
+	margin-inline-start: auto;
+}
+
+.dui .dui-provider {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.dui .dui-tag {
+	font-size: 11.5px;
+	font-weight: 600;
+	padding: 1px 7px;
+	border-radius: 6px;
+	background: var(--dui-s-bg, #f4f4f5);
+	color: var(--dui-s-fg, #3f3f46);
+	white-space: nowrap;
+}
+
+.dui .dui-table tr.is-warn td {
+	background: #fffdf3;
+}
+
+.dui .dui-table tr.is-warn td:first-child {
+	box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+.rtl .dui .dui-table tr.is-warn td:first-child {
+	box-shadow: inset -3px 0 0 #f59e0b;
+}
+
+.dui .dui-framehead .dui-more {
+	flex: 1 0 100%;
+	max-width: none;
+}
+
+.dui .dui-seg {
+	align-self: flex-start;
+	width: max-content;
+	max-width: 100%;
+	flex-wrap: wrap;
+}
+
+/* Segmented radios: real inputs, drawn as a segmented control. */
+.dui .dui-seg label {
+	position: relative;
+	border-radius: 7px;
+	padding: 5px 12px;
+	font-size: 13px;
+	color: var(--dui-ink2);
+	cursor: pointer;
+}
+
+.dui .dui-seg label input {
+	position: absolute;
+	opacity: 0;
+	inset: 0;
+	margin: 0;
+	cursor: pointer;
+}
+
+.dui .dui-seg label:has(input:checked) {
+	background: #fff;
+	color: var(--dui-ink);
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(24, 24, 27, 0.1);
+}
+
+.dui .dui-seg label:has(input:focus-visible) {
+	outline: 2px solid var(--dui-focus);
+	outline-offset: 1px;
+}
+
+.dui .dui-axisticks span:last-child {
+	transform: translateX(-100%);
+}
+
+.rtl .dui .dui-axisticks span:last-child {
+	transform: translateX(100%);
+}
+
+/* Faint scale lines behind ranges; the list sets --dui-tick-w (100% / steps). */
+.dui .dui-rank .dui-range {
+	background-image: repeating-linear-gradient(to right, #f1f1f3 0 1px, transparent 1px var(--dui-tick-w, 100%));
+}
+
+.dui .dui-expandgrid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+	gap: 8px 40px;
+}
+
+@media (max-width: 782px) {
+	.dui .dui-expandgrid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.dui .dui-expand {
+		padding: 4px 16px 18px;
+	}
+}
+
+/* The save row of a long pane form stays in reach at the foot of the pane. */
+.dui .dui-saverow.is-sticky {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	background: #fff;
+	margin: 4px -28px -22px;
+	padding: 12px 28px;
+	border-top: 1px solid var(--dui-line);
+}
+
+/* On phones the pane is the page: the save row stays in the flow, under the fields, clear of the keyboard. */
+@media (max-width: 782px) {
+	.dui .dui-saverow.is-sticky {
+		position: static;
+		margin: 4px 0 0;
+		padding: 12px 0 0;
+	}
+}
+
+.dui .dui-num,
+.dui td.dui-num {
+	white-space: nowrap;
+}
+
+.dui .dui-chart:focus-visible {
+	outline: 2px solid var(--dui-focus);
+	outline-offset: -2px;
+	border-radius: 10px;
+}
+
+/* An upper bound ("under about 29 ms") is drawn hollow, a measured range solid. */
+.dui .dui-range .dui-rangebar.is-bound {
+	background: transparent;
+	box-shadow: inset 0 0 0 1.5px var(--dui-s-bar, #a1a1aa);
+}
+
+.dui .dui-rangenote {
+	position: absolute;
+	inset-inline-start: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 12.5px;
+	color: var(--dui-muted);
+	background: #fff;
+	padding-inline-end: 10px;
+	white-space: nowrap;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+button.dui-rankrow[aria-expanded="true"] .dui-rangenote,
+button.dui-rankrow:hover .dui-rangenote {
+	background: transparent;
+}
+
+.dui .dui-choices.is-4 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+	.dui .dui-choices.is-4 {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (hover: none), (pointer: coarse) {
+	.dui .dui-kbdhint {
+		display: none;
+	}
+}
+
+/* Sections stacked inside one frame (History: status, chart, movers, events). */
+.dui .dui-frame > .dui-part + .dui-part {
+	border-top: 1px solid var(--dui-line);
+}
+
+@media (max-width: 600px) {
+	.dui .dui-table th,
+	.dui .dui-table td {
+		padding-inline: 10px;
+	}
+}

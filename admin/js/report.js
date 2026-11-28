@@ -40,7 +40,7 @@
 		note: document.getElementById( 'dbl-note' ),
 		colhead: document.getElementById( 'dbl-colhead' ),
 		list: document.getElementById( 'dbl-list' ),
-		listcol: document.querySelector( '#dbl-report .dbl-listcol' ),
+		listcol: document.querySelector( '#dbl-report .dui-listcol' ),
 		pager: document.getElementById( 'dbl-pager' ),
 		detail: document.getElementById( 'dbl-detail' ),
 		status: document.getElementById( 'dbl-status' ),
@@ -126,11 +126,11 @@
 		return '<svg' + ( cls ? ' class="' + cls + '"' : '' ) + ' width="' + ( size || 16 ) + '" height="' + ( size || 16 ) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + ( stroke || 2 ) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>';
 	}
 	var ICON = {
-		open: svg( '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>', 15, 2, 'dbl-flip' ),
+		open: svg( '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>', 15, 2, 'dui-flip' ),
 		up: svg( '<path d="m18 15-6-6-6 6"/>', 16, 2.2 ),
 		down: svg( '<path d="m6 9 6 6 6-6"/>', 16, 2.2 ),
 		close: svg( '<path d="M18 6 6 18M6 6l12 12"/>', 16, 2.2 ),
-		back: svg( '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', 16, 2.2, 'dbl-flip' ),
+		back: svg( '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', 16, 2.2, 'dui-flip' ),
 		scan: svg( '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>', 15, 2.4 ),
 		recheck: svg( '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>', 15 ),
 		hide: svg( '<path d="M9.9 4.2A9.6 9.6 0 0 1 12 4c7 0 10 8 10 8a17 17 0 0 1-2.2 3.4"/><path d="M6.6 6.6A16.6 16.6 0 0 0 2 12s3 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/><path d="m2 2 20 20"/>', 15 ),
@@ -296,7 +296,7 @@
 			return;
 		}
 		var top = Math.round( el.frame.getBoundingClientRect().top + ( window.scrollY || window.pageYOffset || 0 ) ) + 'px';
-		app.style.setProperty( '--dbl-top', top );
+		app.style.setProperty( '--dui-top', top );
 	}
 
 	/* ---------- address bar ---------- */
@@ -478,7 +478,7 @@
 
 	function updatePos() {
 		var n = navState();
-		var posEl = el.detail.querySelector( '.dbl-pos' );
+		var posEl = el.detail.querySelector( '.dui-pos' );
 		if ( posEl ) {
 			posEl.textContent = n.pos;
 			posEl.hidden = ! n.pos;
@@ -518,7 +518,7 @@
 		if ( el.scan ) {
 			// aria-disabled, not disabled: a keyboard user keeps focus on it.
 			el.scan.setAttribute( 'aria-disabled', S.scan ? 'true' : 'false' );
-			el.scan.innerHTML = S.scan ? '<span class="dbl-spin" aria-hidden="true"></span><span>' + esc( T.scanningButton ) + '</span>' : ICON.scan + '<span>' + esc( T.scanNow ) + '</span>';
+			el.scan.innerHTML = S.scan ? '<span class="dui-spin" aria-hidden="true"></span><span>' + esc( T.scanningButton ) + '</span>' : ICON.scan + '<span>' + esc( T.scanNow ) + '</span>';
 		}
 	}
 
@@ -537,9 +537,9 @@
 			var done = S.scan.done || 0;
 			var pct = total > 0 ? Math.min( 100, Math.round( ( done / total ) * 100 ) ) : 0;
 			html += '<div style="display:flex;flex-direction:column;gap:10px"><div style="font-size:13.5px;font-weight:600">' + esc( S.scan.message || T.scanning ) + '</div>' +
-				'<div class="dbl-progress" role="progressbar" aria-label="' + esc( T.scanProgress ) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div></div>';
+				'<div class="dui-progress" role="progressbar" aria-label="' + esc( T.scanProgress ) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div></div>';
 		} else {
-			html += '<div><button type="button" class="dbl-btn dbl-btn-scan" data-act="scan" data-dbl-first-scan>' + ICON.scan + '<span>' + esc( T.onboardButton ) + '</span></button></div>';
+			html += '<div><button type="button" class="dui-btn dbl-btn-scan" data-act="scan" data-dbl-first-scan>' + ICON.scan + '<span>' + esc( T.onboardButton ) + '</span></button></div>';
 		}
 		html += '<ul class="dbl-points"><li>' + ICON.clock + '<span>' + esc( T.pointLeave ) + '</span></li><li>' + ICON.lock + '<span>' + esc( T.pointLocal ) + '</span></li><li>' + ICON.info + '<span>' + esc( T.pointThree ) + '</span></li></ul>';
 		el.onboard.innerHTML = html;
@@ -580,9 +580,9 @@
 		var cells = SORT_COLUMNS.map( function ( c ) {
 			var on = c[ 1 ] === S.sort;
 			var chev = on ? ( 'asc' === dir ? ICON.up : ICON.down ) : '';
-			return '<div><button type="button" class="dbl-colbtn' + ( on ? ' is-on' : '' ) + '" data-act="colsort" data-v="' + c[ 1 ] + '" data-dbl-colsort="' + c[ 1 ] + '" aria-pressed="' + ( on ? 'true' : 'false' ) + '" aria-label="' + esc( colName( c, on, dir ) ) + '">' + esc( T[ c[ 0 ] ] ) + chev + '</button></div>';
+			return '<div><button type="button" class="dui-colbtn' + ( on ? ' is-on' : '' ) + '" data-act="colsort" data-v="' + c[ 1 ] + '" data-dbl-colsort="' + c[ 1 ] + '" aria-pressed="' + ( on ? 'true' : 'false' ) + '" aria-label="' + esc( colName( c, on, dir ) ) + '">' + esc( T[ c[ 0 ] ] ) + chev + '</button></div>';
 		} ).join( '' );
-		return '<div class="dbl-colhead" role="group" aria-label="' + esc( T.sortTable ) + '"><div class="dbl-colrow"><div class="dbl-colnone" aria-hidden="true"></div>' + cells + '</div></div>';
+		return '<div class="dui-colhead" role="group" aria-label="' + esc( T.sortTable ) + '"><div class="dui-colrow"><div class="dbl-colnone" aria-hidden="true"></div>' + cells + '</div></div>';
 	}
 
 	function renderColhead() {
@@ -646,13 +646,13 @@
 		var c = counts();
 		function item( v, cls, dot ) {
 			var on = S.view === v;
-			return '<button type="button" class="dbl-view ' + cls + ( on ? ' is-on' : '' ) + ( dot ? ' is-' + v : '' ) + '" data-act="view" data-v="' + v + '" data-dbl-view="' + v + '"' + ( on ? ' aria-current="true"' : '' ) + '>' +
-				( dot ? '<span class="dbl-dot dbl-sdot" aria-hidden="true"></span>' : '' ) + esc( T[ VIEW_KEY[ v ] ] ) + '<span class="dbl-n">' + esc( num( c[ v ] ) ) + '</span></button>';
+			return '<button type="button" class="dui-view ' + cls + ( on ? ' is-on' : '' ) + ( dot ? ' is-' + v : '' ) + '" data-act="view" data-v="' + v + '" data-dbl-view="' + v + '"' + ( on ? ' aria-current="true"' : '' ) + '>' +
+				( dot ? '<span class="dui-dot dbl-sdot" aria-hidden="true"></span>' : '' ) + esc( T[ VIEW_KEY[ v ] ] ) + '<span class="dui-n">' + esc( num( c[ v ] ) ) + '</span></button>';
 		}
 		var railKey = focusKey( el.rail );
 		el.rail.innerHTML = item( 'attention', '', false ) + item( 'broken', 'is-child', true ) + item( 'review', 'is-child', true ) +
-			'<div class="dbl-sep" role="separator"></div>' + item( 'suspected', '', true ) + item( 'redirected', '', true ) +
-			'<div class="dbl-sep" role="separator"></div>' + item( 'dismissed', 'is-quiet', false ) + item( 'excluded', 'is-quiet', false );
+			'<div class="dui-sep" role="separator"></div>' + item( 'suspected', '', true ) + item( 'redirected', '', true ) +
+			'<div class="dui-sep" role="separator"></div>' + item( 'dismissed', 'is-quiet', false ) + item( 'excluded', 'is-quiet', false );
 		el.viewSelect.innerHTML = VIEWS.map( function ( v ) {
 			var indent = 'broken' === v || 'review' === v ? ' ' : '';
 			return '<option value="' + v + '" data-dbl-view="' + v + '">' + esc( indent + T[ VIEW_KEY[ v ] ] + ' (' + num( c[ v ] ) + ')' ) + '</option>';
@@ -687,33 +687,33 @@
 		renderColhead();
 
 		if ( ! S.rows.length && S.listErr ) {
-			el.list.innerHTML = '<li><div class="dbl-blank" role="alert"><h3>' + esc( T.listErrTitle ) + '</h3><p>' + esc( S.listErr ) + '</p><div><button type="button" class="dbl-btn dbl-btn-sm" data-act="retry">' + esc( T.tryAgain ) + '</button></div></div></li>';
+			el.list.innerHTML = '<li><div class="dui-blank" role="alert"><h3>' + esc( T.listErrTitle ) + '</h3><p>' + esc( S.listErr ) + '</p><div><button type="button" class="dui-btn dbl-btn-sm" data-act="retry">' + esc( T.tryAgain ) + '</button></div></div></li>';
 		} else if ( ! S.rows.length && S.loading ) {
-			el.list.innerHTML = '<li><div class="dbl-loading"><span class="dbl-spin" aria-hidden="true"></span>' + esc( T.loading ) + '</div></li>';
+			el.list.innerHTML = '<li><div class="dbl-loading"><span class="dui-spin" aria-hidden="true"></span>' + esc( T.loading ) + '</div></li>';
 		} else if ( ! S.rows.length ) {
 			el.list.innerHTML = '<li>' + emptyHtml( filtered ) + '</li>';
 		} else {
 			el.list.innerHTML = S.rows.map( function ( r ) {
-				var prob = ( mixed ? '<span class="dbl-sword">' + esc( r.state_label ) + '</span> · ' : '' ) + esc( r.reason );
+				var prob = ( mixed ? '<span class="dui-sword">' + esc( r.state_label ) + '</span> · ' : '' ) + esc( r.reason );
 				var on = r.id === S.sel;
 				if ( wide ) {
-					return '<li class="is-' + esc( r.state ) + '"><button type="button" class="dbl-item is-wide" data-act="sel" data-v="' + r.id + '" data-dbl-row="' + r.id + '">' +
-						'<span class="dbl-dot dbl-sdot" aria-hidden="true"></span>' +
-						'<span class="dbl-addrcell"><span class="dbl-ticon" title="' + esc( r.type_label ) + '">' + typeIcon( r.type ) + '</span><span class="dbl-addr dbl-line" dir="ltr" title="' + esc( r.display ) + '">' + esc( r.display ) + '</span></span>' +
-						'<span class="dbl-prob dbl-line" title="' + esc( ( mixed ? r.state_label + ' · ' : '' ) + r.reason ) + '">' + prob + '</span>' +
-						'<span class="dbl-meta dbl-line" title="' + esc( r.where ) + '">' + esc( r.where ) + '</span>' +
-						'<span class="dbl-meta dbl-line">' + esc( r.checked ) + '</span></button></li>';
+					return '<li class="is-' + esc( r.state ) + '"><button type="button" class="dui-item is-wide" data-act="sel" data-v="' + r.id + '" data-dbl-row="' + r.id + '">' +
+						'<span class="dui-dot dbl-sdot" aria-hidden="true"></span>' +
+						'<span class="dbl-addrcell"><span class="dbl-ticon" title="' + esc( r.type_label ) + '">' + typeIcon( r.type ) + '</span><span class="dui-addr dui-line" dir="ltr" title="' + esc( r.display ) + '">' + esc( r.display ) + '</span></span>' +
+						'<span class="dui-prob dui-line" title="' + esc( ( mixed ? r.state_label + ' · ' : '' ) + r.reason ) + '">' + prob + '</span>' +
+						'<span class="dui-meta dui-line" title="' + esc( r.where ) + '">' + esc( r.where ) + '</span>' +
+						'<span class="dui-meta dui-line">' + esc( r.checked ) + '</span></button></li>';
 				}
-				return '<li class="is-' + esc( r.state ) + '"><button type="button" class="dbl-item' + ( on ? ' is-on' : '' ) + '" data-act="sel" data-v="' + r.id + '" data-dbl-row="' + r.id + '"' + ( on ? ' aria-current="true"' : '' ) + '>' +
-					'<span class="dbl-dot dbl-sdot" aria-hidden="true"></span>' +
-					'<span class="dbl-stack"><span class="dbl-addr dbl-line" dir="ltr">' + esc( r.display ) + '</span><span class="dbl-prob dbl-line">' + prob + '</span><span class="dbl-meta dbl-line">' + esc( r.type_label ) + ' · ' + esc( r.where ) + '</span></span></button></li>';
+				return '<li class="is-' + esc( r.state ) + '"><button type="button" class="dui-item' + ( on ? ' is-on' : '' ) + '" data-act="sel" data-v="' + r.id + '" data-dbl-row="' + r.id + '"' + ( on ? ' aria-current="true"' : '' ) + '>' +
+					'<span class="dui-dot dbl-sdot" aria-hidden="true"></span>' +
+					'<span class="dui-stack"><span class="dui-addr dui-line" dir="ltr">' + esc( r.display ) + '</span><span class="dui-prob dui-line">' + prob + '</span><span class="dui-meta dui-line">' + esc( r.type_label ) + ' · ' + esc( r.where ) + '</span></span></button></li>';
 			} ).join( '' );
 		}
 
 		if ( d.pages > 1 ) {
-			el.pager.innerHTML = '<div class="dbl-pager"><span class="dbl-muted" style="font-size:13px;font-variant-numeric:tabular-nums">' + esc( d.range ) + '</span><span style="display:flex;gap:6px">' +
-				'<button type="button" class="dbl-btn dbl-btn-sm" data-act="page" data-v="-1" data-dbl-pager="prev"' + ( S.page <= 1 || S.pageLoading ? ' disabled' : '' ) + '>' + esc( T.previous ) + '</button>' +
-				'<button type="button" class="dbl-btn dbl-btn-sm" data-act="page" data-v="1" data-dbl-pager="next"' + ( S.page >= d.pages || S.pageLoading ? ' disabled' : '' ) + '>' + esc( T.next ) + '</button></span></div>';
+			el.pager.innerHTML = '<div class="dui-pager"><span class="dui-muted" style="font-size:13px;font-variant-numeric:tabular-nums">' + esc( d.range ) + '</span><span style="display:flex;gap:6px">' +
+				'<button type="button" class="dui-btn dbl-btn-sm" data-act="page" data-v="-1" data-dbl-pager="prev"' + ( S.page <= 1 || S.pageLoading ? ' disabled' : '' ) + '>' + esc( T.previous ) + '</button>' +
+				'<button type="button" class="dui-btn dbl-btn-sm" data-act="page" data-v="1" data-dbl-pager="next"' + ( S.page >= d.pages || S.pageLoading ? ' disabled' : '' ) + '>' + esc( T.next ) + '</button></span></div>';
 		} else {
 			el.pager.innerHTML = '';
 		}
@@ -724,22 +724,22 @@
 	function emptyHtml( filtered ) {
 		var c = counts();
 		if ( filtered ) {
-			return '<div class="dbl-blank"><h3>' + esc( T.noMatchTitle ) + '</h3><p>' + esc( T.noMatchText ) + '</p><div><button type="button" class="dbl-btn dbl-btn-sm" data-act="clearq">' + esc( T.clearSearch ) + '</button></div></div>';
+			return '<div class="dui-blank"><h3>' + esc( T.noMatchTitle ) + '</h3><p>' + esc( T.noMatchText ) + '</p><div><button type="button" class="dui-btn dbl-btn-sm" data-act="clearq">' + esc( T.clearSearch ) + '</button></div></div>';
 		}
 		if ( ( 'attention' === S.view || 'broken' === S.view ) && c.suspected > 0 ) {
-			return '<div class="dbl-blank" data-dbl-waiting><h3>' + esc( T.waitTitle ) + '</h3><p>' + esc( T.waitText ) + '</p>' + stepsHtml( null ) +
-				'<div><button type="button" class="dbl-btn" data-act="view" data-v="suspected" data-dbl-show-suspected>' + esc( fmt( T.waitButton, num( c.suspected ) ) ) + '</button></div></div>';
+			return '<div class="dui-blank" data-dbl-waiting><h3>' + esc( T.waitTitle ) + '</h3><p>' + esc( T.waitText ) + '</p>' + stepsHtml( null ) +
+				'<div><button type="button" class="dui-btn" data-act="view" data-v="suspected" data-dbl-show-suspected>' + esc( fmt( T.waitButton, num( c.suspected ) ) ) + '</button></div></div>';
 		}
 		var k = EMPTY_KEY[ S.view ] || EMPTY_KEY.attention;
-		return '<div class="dbl-blank"><h3>' + esc( T[ k[ 0 ] ] ) + '</h3><p>' + esc( T[ k[ 1 ] ] ) + '</p></div>';
+		return '<div class="dui-blank"><h3>' + esc( T[ k[ 0 ] ] ) + '</h3><p>' + esc( T[ k[ 1 ] ] ) + '</p></div>';
 	}
 
 	function stepsHtml( s ) {
-		return '<ol class="dbl-steps">' +
-			'<li><span class="dbl-stepdot is-done" aria-hidden="true">1</span><div><strong>' + esc( T.stepFirst ) + '</strong><span class="dbl-muted">' + esc( s && s.first ? s.first : T.stepDuringScan ) + '</span></div></li>' +
-			'<li><span class="dbl-stepdot" aria-hidden="true">2</span><div><strong>' + esc( T.stepSecond ) + '</strong><span class="dbl-muted">' + esc( s && s.next ? s.next : T.stepLater ) + '</span></div></li>' +
-			'<li><span class="dbl-stepdot" aria-hidden="true">3</span><div><strong>' + esc( T.stepThird ) + '</strong><span class="dbl-muted">' + esc( s && s.after ? s.after : T.stepAfter ) + '</span></div></li>' +
-			'<li><span class="dbl-stepdot is-warn" aria-hidden="true">!</span><div><strong>' + esc( T.stepStill ) + '</strong><span class="dbl-muted">' + esc( T.stepStillText ) + '</span></div></li></ol>';
+		return '<ol class="dui-steps">' +
+			'<li><span class="dui-stepdot is-done" aria-hidden="true">1</span><div><strong>' + esc( T.stepFirst ) + '</strong><span class="dui-muted">' + esc( s && s.first ? s.first : T.stepDuringScan ) + '</span></div></li>' +
+			'<li><span class="dui-stepdot" aria-hidden="true">2</span><div><strong>' + esc( T.stepSecond ) + '</strong><span class="dui-muted">' + esc( s && s.next ? s.next : T.stepLater ) + '</span></div></li>' +
+			'<li><span class="dui-stepdot" aria-hidden="true">3</span><div><strong>' + esc( T.stepThird ) + '</strong><span class="dui-muted">' + esc( s && s.after ? s.after : T.stepAfter ) + '</span></div></li>' +
+			'<li><span class="dui-stepdot is-warn" aria-hidden="true">!</span><div><strong>' + esc( T.stepStill ) + '</strong><span class="dui-muted">' + esc( T.stepStillText ) + '</span></div></li></ol>';
 	}
 
 	/* ---------- reading pane ---------- */
@@ -747,18 +747,18 @@
 		var busy = !! S.busy;
 		var tools = '';
 		if ( d && 'dismissed' !== d.state && 'excluded' !== d.state ) {
-			tools = '<button type="button" class="dbl-btn dbl-tool" data-act="recheck" data-dbl-tool="recheck" aria-label="' + esc( T.recheck ) + '" title="' + esc( T.recheckTitle ) + '"' + ( busy ? ' disabled' : '' ) + '>' + ( 'recheck' === S.busy ? '<span class="dbl-spin" aria-hidden="true"></span>' : ICON.recheck ) + '<span class="dbl-tlabel">' + esc( T.recheck ) + '</span></button>' +
-				'<button type="button" class="dbl-btn dbl-tool" data-act="dismiss" data-dbl-tool="dismiss" aria-label="' + esc( T.dismiss ) + '" title="' + esc( T.dismissTitle ) + '"' + ( busy ? ' disabled' : '' ) + '>' + ICON.hide + '<span class="dbl-tlabel">' + esc( T.dismiss ) + '</span></button>';
+			tools = '<button type="button" class="dui-btn dui-tool" data-act="recheck" data-dbl-tool="recheck" aria-label="' + esc( T.recheck ) + '" title="' + esc( T.recheckTitle ) + '"' + ( busy ? ' disabled' : '' ) + '>' + ( 'recheck' === S.busy ? '<span class="dui-spin" aria-hidden="true"></span>' : ICON.recheck ) + '<span class="dui-tlabel">' + esc( T.recheck ) + '</span></button>' +
+				'<button type="button" class="dui-btn dui-tool" data-act="dismiss" data-dbl-tool="dismiss" aria-label="' + esc( T.dismiss ) + '" title="' + esc( T.dismissTitle ) + '"' + ( busy ? ' disabled' : '' ) + '>' + ICON.hide + '<span class="dui-tlabel">' + esc( T.dismiss ) + '</span></button>';
 		} else if ( d && 'dismissed' === d.state ) {
-			tools = '<button type="button" class="dbl-btn dbl-tool" data-act="restore" data-dbl-tool="restore" aria-label="' + esc( T.restore ) + '" title="' + esc( T.restoreTitle ) + '"' + ( busy ? ' disabled' : '' ) + '>' + ICON.restore + '<span class="dbl-tlabel">' + esc( T.restore ) + '</span></button>';
+			tools = '<button type="button" class="dui-btn dui-tool" data-act="restore" data-dbl-tool="restore" aria-label="' + esc( T.restore ) + '" title="' + esc( T.restoreTitle ) + '"' + ( busy ? ' disabled' : '' ) + '>' + ICON.restore + '<span class="dui-tlabel">' + esc( T.restore ) + '</span></button>';
 		}
 		var nav = navState();
-		return '<div class="dbl-dhead"><div class="dbl-measure">' +
-			'<button type="button" class="dbl-btn dbl-tool" data-act="close" data-dbl-tool="close" aria-label="' + esc( T.close ) + '" title="' + esc( T.closeTitle ) + '"><span class="dbl-closeicon">' + ICON.close + '</span><span class="dbl-backlabel">' + ICON.back + '<span class="dbl-keep">' + esc( T.allLinks ) + '</span></span></button>' +
-			( tools ? '<span class="dbl-vsep" aria-hidden="true"></span>' + tools : '' ) +
-			'<span class="dbl-nav"><span class="dbl-pos"' + ( nav.pos ? '' : ' hidden' ) + '>' + esc( nav.pos ) + '</span>' +
-			'<button type="button" class="dbl-btn dbl-tool dbl-btn-icon" data-act="step" data-v="-1" data-dbl-tool="prev" aria-label="' + esc( T.prevLink ) + '" title="' + esc( T.prevLink ) + '"' + ( nav.prevOff ? ' disabled' : '' ) + '>' + ICON.up + '</button>' +
-			'<button type="button" class="dbl-btn dbl-tool dbl-btn-icon" data-act="step" data-v="1" data-dbl-tool="next" aria-label="' + esc( T.nextLink ) + '" title="' + esc( T.nextLink ) + '"' + ( nav.nextOff ? ' disabled' : '' ) + '>' + ICON.down + '</button></span>' +
+		return '<div class="dui-dhead"><div class="dui-measure">' +
+			'<button type="button" class="dui-btn dui-tool" data-act="close" data-dbl-tool="close" aria-label="' + esc( T.close ) + '" title="' + esc( T.closeTitle ) + '"><span class="dui-closeicon">' + ICON.close + '</span><span class="dui-backlabel">' + ICON.back + '<span class="dbl-keep">' + esc( T.allLinks ) + '</span></span></button>' +
+			( tools ? '<span class="dui-vsep" aria-hidden="true"></span>' + tools : '' ) +
+			'<span class="dui-nav"><span class="dui-pos"' + ( nav.pos ? '' : ' hidden' ) + '>' + esc( nav.pos ) + '</span>' +
+			'<button type="button" class="dui-btn dui-tool dbl-btn-icon" data-act="step" data-v="-1" data-dbl-tool="prev" aria-label="' + esc( T.prevLink ) + '" title="' + esc( T.prevLink ) + '"' + ( nav.prevOff ? ' disabled' : '' ) + '>' + ICON.up + '</button>' +
+			'<button type="button" class="dui-btn dui-tool dbl-btn-icon" data-act="step" data-v="1" data-dbl-tool="next" aria-label="' + esc( T.nextLink ) + '" title="' + esc( T.nextLink ) + '"' + ( nav.nextOff ? ' disabled' : '' ) + '>' + ICON.down + '</button></span>' +
 			'</div></div>';
 	}
 
@@ -806,26 +806,26 @@
 
 		if ( ! d ) {
 			pane.innerHTML = head + ( S.detailErr ?
-				'<div class="dbl-blank" role="alert"><h3>' + esc( T.detailErrTitle ) + '</h3><p>' + esc( S.detailErr ) + '</p><div><button type="button" class="dbl-btn dbl-btn-sm" data-act="retrydetail">' + esc( T.tryAgain ) + '</button></div></div>' :
-				'<div class="dbl-loading"><span class="dbl-spin" aria-hidden="true"></span>' + esc( T.loading ) + '</div>' );
+				'<div class="dui-blank" role="alert"><h3>' + esc( T.detailErrTitle ) + '</h3><p>' + esc( S.detailErr ) + '</p><div><button type="button" class="dui-btn dbl-btn-sm" data-act="retrydetail">' + esc( T.tryAgain ) + '</button></div></div>' :
+				'<div class="dbl-loading"><span class="dui-spin" aria-hidden="true"></span>' + esc( T.loading ) + '</div>' );
 			return;
 		}
 
 		var html = head + summarySec( d );
 		if ( 'review' === d.state ) {
-			html += sec( '<div><h2>' + esc( T.checkTitle ) + '</h2><p class="dbl-help">' + esc( T.checkHelp ) + '</p></div>' +
-				'<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="dbl-btn" href="' + esc( d.url ) + '" target="_blank" rel="noopener noreferrer nofollow" data-dbl-check-open>' + ICON.open + '<span>' + esc( T.openLink ) + '</span></a>' +
-				'<button type="button" class="dbl-btn" data-act="dismiss" data-dbl-check-dismiss' + ( S.busy ? ' disabled' : '' ) + '>' + esc( T.itOpens ) + '</button></div>' );
+			html += sec( '<div><h2>' + esc( T.checkTitle ) + '</h2><p class="dui-help">' + esc( T.checkHelp ) + '</p></div>' +
+				'<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="dui-btn" href="' + esc( d.url ) + '" target="_blank" rel="noopener noreferrer nofollow" data-dbl-check-open>' + ICON.open + '<span>' + esc( T.openLink ) + '</span></a>' +
+				'<button type="button" class="dui-btn" data-act="dismiss" data-dbl-check-dismiss' + ( S.busy ? ' disabled' : '' ) + '>' + esc( T.itOpens ) + '</button></div>' );
 		}
 		if ( 'suspected' === d.state ) {
-			html += sec( '<h2>' + esc( T.beingChecked ) + '</h2>' + stepsHtml( d.suspected || null ) + '<p class="dbl-help" style="margin:0">' + esc( T.recheckHint ) + '</p>' );
+			html += sec( '<h2>' + esc( T.beingChecked ) + '</h2>' + stepsHtml( d.suspected || null ) + '<p class="dui-help" style="margin:0">' + esc( T.recheckHint ) + '</p>' );
 		}
 		if ( 'dismissed' === d.state ) {
-			html += sec( '<div><h2>' + esc( T.dismissedTitle ) + '</h2><p class="dbl-help">' + esc( T.dismissedHelp ) + '</p></div>' );
+			html += sec( '<div><h2>' + esc( T.dismissedTitle ) + '</h2><p class="dui-help">' + esc( T.dismissedHelp ) + '</p></div>' );
 		}
 		if ( 'excluded' === d.state ) {
-			html += sec( '<div><h2>' + esc( T.excludedTitle ) + '</h2><p class="dbl-help">' + esc( d.rule ? fmt( T.excludedRule, d.rule ) : T.excludedNoRule ) + '</p></div>' +
-				( cfg.settingsUrl ? '<div><a class="dbl-btn" href="' + esc( cfg.settingsUrl ) + '">' + esc( T.editExcluded ) + '</a></div>' : '' ) );
+			html += sec( '<div><h2>' + esc( T.excludedTitle ) + '</h2><p class="dui-help">' + esc( d.rule ? fmt( T.excludedRule, d.rule ) : T.excludedNoRule ) + '</p></div>' +
+				( cfg.settingsUrl ? '<div><a class="dui-btn" href="' + esc( cfg.settingsUrl ) + '">' + esc( T.editExcluded ) + '</a></div>' : '' ) );
 		}
 		html += placesSec( d );
 		html += moreSec( d );
@@ -833,22 +833,22 @@
 	}
 
 	function sec( inner ) {
-		return '<section class="dbl-sec"><div class="dbl-measure">' + inner + '</div></section>';
+		return '<section class="dui-sec"><div class="dui-measure">' + inner + '</div></section>';
 	}
 
 	function urlHtml( d ) {
-		var scheme = 'http://' === d.scheme ? '<span class="dbl-host">' + esc( d.scheme ) + '</span>' : '';
-		var host = d.host ? '<span class="dbl-host">' + esc( d.host ) + '</span>' : '';
+		var scheme = 'http://' === d.scheme ? '<span class="dui-host">' + esc( d.scheme ) + '</span>' : '';
+		var host = d.host ? '<span class="dui-host">' + esc( d.host ) + '</span>' : '';
 		var path = esc( d.host ? d.path : d.url ).replace( /\//g, '/<wbr>' );
 		return scheme + host + path;
 	}
 
 	function summarySec( d ) {
 		return sec(
-			'<div class="dbl-metarow is-' + esc( d.state ) + '"><span class="dbl-chip dbl-schip"><span class="dbl-dot" aria-hidden="true"></span>' + esc( d.state_label ) + '</span><span>' + esc( d.type_label ) + '</span>' + ( d.checked ? '<span aria-hidden="true">·</span><span>' + esc( d.checked ) + '</span>' : '' ) + '</div>' +
-			'<h2 id="dbl-dtitle" tabindex="-1" class="dbl-bigurl"><span dir="ltr">' + urlHtml( d ) + '</span><a class="dbl-linkbtn" href="' + esc( d.url ) + '" target="_blank" rel="noopener noreferrer nofollow" aria-label="' + esc( T.openNewTab ) + '" title="' + esc( T.openNewTab ) + '" data-dbl-open-link>' + ICON.open + '</a></h2>' +
-			( 'redirected' === d.state && d.final_url ? '<div class="dbl-metarow" style="font-size:13.5px"><span>' + esc( T.forwardsTo ) + '</span><span class="dbl-mono" dir="ltr" style="color:var(--dbl-ink);overflow-wrap:anywhere">' + esc( d.final_url ) + '</span></div>' : '' ) +
-			( d.why ? '<p class="dbl-why">' + esc( d.why ) + '</p>' : '' )
+			'<div class="dui-metarow is-' + esc( d.state ) + '"><span class="dui-chip dbl-schip"><span class="dui-dot" aria-hidden="true"></span>' + esc( d.state_label ) + '</span><span>' + esc( d.type_label ) + '</span>' + ( d.checked ? '<span aria-hidden="true">·</span><span>' + esc( d.checked ) + '</span>' : '' ) + '</div>' +
+			'<h2 id="dbl-dtitle" tabindex="-1" class="dbl-bigurl"><span dir="ltr">' + urlHtml( d ) + '</span><a class="dui-linkbtn" href="' + esc( d.url ) + '" target="_blank" rel="noopener noreferrer nofollow" aria-label="' + esc( T.openNewTab ) + '" title="' + esc( T.openNewTab ) + '" data-dbl-open-link>' + ICON.open + '</a></h2>' +
+			( 'redirected' === d.state && d.final_url ? '<div class="dui-metarow" style="font-size:13.5px"><span>' + esc( T.forwardsTo ) + '</span><span class="dui-mono" dir="ltr" style="color:var(--dui-ink);overflow-wrap:anywhere">' + esc( d.final_url ) + '</span></div>' : '' ) +
+			( d.why ? '<p class="dui-why">' + esc( d.why ) + '</p>' : '' )
 		);
 	}
 
@@ -901,7 +901,7 @@
 		if ( ! e ) {
 			return '';
 		}
-		return '<p class="dbl-place-err" role="alert">' + esc( e.message ) + ( e.url ? '<a class="dbl-inl" href="' + esc( e.url ) + '">' + esc( e.label || T.edit ) + '</a>' : '' ) + '</p>';
+		return '<p class="dbl-place-err" role="alert">' + esc( e.message ) + ( e.url ? '<a class="dui-inl" href="' + esc( e.url ) + '">' + esc( e.label || T.edit ) + '</a>' : '' ) + '</p>';
 	}
 
 	function placesSec( d ) {
@@ -924,13 +924,13 @@
 		function row( p ) {
 			var acts;
 			if ( ! p.editable ) {
-				acts = p.open_url ? '<a class="dbl-btn dbl-btn-sm" href="' + esc( p.open_url ) + '" data-dbl-open-place="' + p.id + '">' + esc( p.open_label || T.edit ) + '</a>' : '';
+				acts = p.open_url ? '<a class="dui-btn dbl-btn-sm" href="' + esc( p.open_url ) + '" data-dbl-open-place="' + p.id + '">' + esc( p.open_label || T.edit ) + '</a>' : '';
 			} else {
-				acts = ( showFix ? '<button type="button" class="dbl-btn dbl-btn-sm' + ( ok ? ' dbl-btn-primary' : '' ) + '" data-act="save" data-v="' + p.id + '" data-dbl-save="' + p.id + '" aria-label="' + esc( fmt( T.saveHereIn, p.title ) ) + '"' + ( ok && ! S.busy ? '' : ' disabled' ) + '>' + ( 'save-' + p.id === S.busy ? '<span class="dbl-spin" aria-hidden="true"></span>' : esc( verb ) ) + '</button>' : '' ) +
-					( p.edit_url ? '<a class="dbl-btn dbl-btn-sm dbl-btn-text" href="' + esc( p.edit_url ) + '" aria-label="' + esc( fmt( T.editIn, p.title ) ) + '">' + esc( T.edit ) + '</a>' : '' ) +
-					( p.view_url ? '<a class="dbl-btn dbl-btn-sm dbl-btn-text" href="' + esc( p.view_url ) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc( fmt( T.viewIn, p.title ) ) + '">' + esc( T.view ) + '</a>' : '' );
+				acts = ( showFix ? '<button type="button" class="dui-btn dbl-btn-sm' + ( ok ? ' dbl-btn-primary' : '' ) + '" data-act="save" data-v="' + p.id + '" data-dbl-save="' + p.id + '" aria-label="' + esc( fmt( T.saveHereIn, p.title ) ) + '"' + ( ok && ! S.busy ? '' : ' disabled' ) + '>' + ( 'save-' + p.id === S.busy ? '<span class="dui-spin" aria-hidden="true"></span>' : esc( verb ) ) + '</button>' : '' ) +
+					( p.edit_url ? '<a class="dui-btn dbl-btn-sm dbl-btn-text" href="' + esc( p.edit_url ) + '" aria-label="' + esc( fmt( T.editIn, p.title ) ) + '">' + esc( T.edit ) + '</a>' : '' ) +
+					( p.view_url ? '<a class="dui-btn dbl-btn-sm dbl-btn-text" href="' + esc( p.view_url ) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc( fmt( T.viewIn, p.title ) ) + '">' + esc( T.view ) + '</a>' : '' );
 			}
-			return '<div class="dbl-place" data-dbl-place="' + p.id + '"><div class="dbl-grow"><div class="dbl-ptitle">' + esc( p.title ) + '</div><div class="dbl-psub">' + esc( p.kind_label ) + ( p.how ? ' · ' + esc( p.how ) : '' ) + '</div></div><div class="dbl-acts">' + acts + '</div>' + placeErrHtml( p ) + '</div>';
+			return '<div class="dbl-place" data-dbl-place="' + p.id + '"><div class="dui-grow"><div class="dbl-ptitle">' + esc( p.title ) + '</div><div class="dbl-psub">' + esc( p.kind_label ) + ( p.how ? ' · ' + esc( p.how ) : '' ) + '</div></div><div class="dbl-acts">' + acts + '</div>' + placeErrHtml( p ) + '</div>';
 		}
 
 		function cap( arr, n ) {
@@ -940,29 +940,29 @@
 		var html = '';
 		var shown = 0;
 		if ( showFix ) {
-			var media = d.media && ! redirect ? '<button type="button" class="dbl-btn dbl-btn-sm" data-act="media" data-dbl-media>' + esc( T.media ) + '</button>' : '';
-			var reset = untouched ? '' : '<button type="button" class="dbl-btn dbl-btn-sm dbl-btn-text" data-act="resetfix" style="min-height:24px;font-weight:500">' + esc( T.reset ) + '</button>';
+			var media = d.media && ! redirect ? '<button type="button" class="dui-btn dbl-btn-sm" data-act="media" data-dbl-media>' + esc( T.media ) + '</button>' : '';
+			var reset = untouched ? '' : '<button type="button" class="dui-btn dbl-btn-sm dbl-btn-text" data-act="resetfix" style="min-height:24px;font-weight:500">' + esc( T.reset ) + '</button>';
 			var showErr = ! untouched && problem;
-			var field = '<div class="dbl-fieldrow"><label for="dbl-fix-' + d.id + '"><span>' + esc( T.newAddress ) + '</span>' + reset + '</label>' +
-				'<input id="dbl-fix-' + d.id + '" type="text" dir="ltr" inputmode="url" spellcheck="false" autocomplete="off" class="dbl-input dbl-mono' + ( showErr ? ' is-bad' : '' ) + '" value="' + esc( draftOf( d ) ) + '" data-fix="' + d.id + '" data-dbl-fix-field aria-describedby="dbl-fixhint"' + ( showErr ? ' aria-invalid="true"' : '' ) + '>' +
-				'<span id="dbl-fixhint" class="' + ( showErr ? 'dbl-err' : 'dbl-hint' ) + '">' + esc( showErr ? problem : T.hint ) + '</span></div>';
+			var field = '<div class="dui-fieldrow"><label for="dbl-fix-' + d.id + '"><span>' + esc( T.newAddress ) + '</span>' + reset + '</label>' +
+				'<input id="dbl-fix-' + d.id + '" type="text" dir="ltr" inputmode="url" spellcheck="false" autocomplete="off" class="dui-input dui-mono' + ( showErr ? ' is-bad' : '' ) + '" value="' + esc( draftOf( d ) ) + '" data-fix="' + d.id + '" data-dbl-fix-field aria-describedby="dbl-fixhint"' + ( showErr ? ' aria-invalid="true"' : '' ) + '>' +
+				'<span id="dbl-fixhint" class="' + ( showErr ? 'dui-err' : 'dui-hint' ) + '">' + esc( showErr ? problem : T.hint ) + '</span></div>';
 			if ( d.suggestion && d.suggestion.url && ! redirect ) {
-				field += '<div class="dbl-suggest" data-dbl-suggestion><span>' + esc( fmt( T.didYouMean, d.suggestion.label ) ) + '</span><button type="button" class="dbl-btn dbl-btn-sm" data-act="suggest" data-dbl-suggest>' + esc( T.useThis ) + '</button></div>';
+				field += '<div class="dui-suggest" data-dbl-suggestion><span>' + esc( fmt( T.didYouMean, d.suggestion.label ) ) + '</span><button type="button" class="dui-btn dbl-btn-sm" data-act="suggest" data-dbl-suggest>' + esc( T.useThis ) + '</button></div>';
 			}
 			var headRow = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap"><h2>' + esc( fixTitle( d ) ) + '</h2>' + media + '</div>';
 
 			if ( 1 === ed.length && 0 === not.length && totalPlaces <= 1 ) {
 				var p0 = ed[ 0 ];
-				var links = ( p0.edit_url ? '<a class="dbl-inl" href="' + esc( p0.edit_url ) + '">' + esc( T.edit ) + '</a>' : '' ) +
+				var links = ( p0.edit_url ? '<a class="dui-inl" href="' + esc( p0.edit_url ) + '">' + esc( T.edit ) + '</a>' : '' ) +
 					( p0.edit_url && p0.view_url ? ' · ' : '' ) +
-					( p0.view_url ? '<a class="dbl-inl" href="' + esc( p0.view_url ) + '" target="_blank" rel="noopener noreferrer">' + esc( T.view ) + '</a>' : '' );
-				var replaces = fmtHtml( T.replacesIn, '<b style="color:var(--dbl-ink);font-weight:600">' + esc( p0.title ) + '</b>', esc( p0.kind_label ) );
-				html = headRow + field + '<div class="dbl-saverow" data-dbl-place="' + p0.id + '"><span class="dbl-psub" style="flex:1 1 260px">' + replaces + ( links ? ' ' + links : '' ) + '</span>' +
-					'<button type="button" class="dbl-btn' + ( ok ? ' dbl-btn-primary' : '' ) + '" style="padding:0 20px" data-act="save" data-v="' + p0.id + '" data-dbl-save="' + p0.id + '"' + ( ok && ! S.busy ? '' : ' disabled' ) + '>' + ( 'save-' + p0.id === S.busy ? '<span class="dbl-spin" aria-hidden="true"></span>' : esc( redirect ? T.useNew : T.save ) ) + '</button>' + placeErrHtml( p0 ) + '</div>';
+					( p0.view_url ? '<a class="dui-inl" href="' + esc( p0.view_url ) + '" target="_blank" rel="noopener noreferrer">' + esc( T.view ) + '</a>' : '' );
+				var replaces = fmtHtml( T.replacesIn, '<b style="color:var(--dui-ink);font-weight:600">' + esc( p0.title ) + '</b>', esc( p0.kind_label ) );
+				html = headRow + field + '<div class="dui-saverow" data-dbl-place="' + p0.id + '"><span class="dbl-psub" style="flex:1 1 260px">' + replaces + ( links ? ' ' + links : '' ) + '</span>' +
+					'<button type="button" class="dui-btn' + ( ok ? ' dbl-btn-primary' : '' ) + '" style="padding:0 20px" data-act="save" data-v="' + p0.id + '" data-dbl-save="' + p0.id + '"' + ( ok && ! S.busy ? '' : ' disabled' ) + '>' + ( 'save-' + p0.id === S.busy ? '<span class="dui-spin" aria-hidden="true"></span>' : esc( redirect ? T.useNew : T.save ) ) + '</button>' + placeErrHtml( p0 ) + '</div>';
 				return sec( html );
 			}
 
-			html = headRow + '<p class="dbl-help" style="margin-top:-6px">' + esc( redirect ? T.multiHelpMoved : T.multiHelp ) + '</p>' + field;
+			html = headRow + '<p class="dui-help" style="margin-top:-6px">' + esc( redirect ? T.multiHelpMoved : T.multiHelp ) + '</p>' + field;
 			var edShown = cap( ed, 5 );
 			var notShown = cap( not, Math.max( 2, 5 - edShown.length ) );
 			shown = edShown.length + notShown.length;
@@ -973,19 +973,19 @@
 				html += '<div class="dbl-subhead">' + esc( T.whereAppears ) + ' · ' + esc( num( totalPlaces ) ) + '</div><div class="dbl-places">' + edShown.map( row ).join( '' ) + '</div>';
 			}
 		} else {
-			var opener = fixable && ed.length && 'review' === d.state ? '<button type="button" class="dbl-btn dbl-btn-sm" data-act="openfix" data-dbl-replace-open>' + esc( T.replaceOpen ) + '</button>' : '';
-			html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>' + esc( T.whereAppears ) + ' <span class="dbl-muted" style="font-weight:400;font-size:13px">· ' + esc( num( totalPlaces ) ) + '</span></h2>' + opener + '</div>';
+			var opener = fixable && ed.length && 'review' === d.state ? '<button type="button" class="dui-btn dbl-btn-sm" data-act="openfix" data-dbl-replace-open>' + esc( T.replaceOpen ) + '</button>' : '';
+			html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2>' + esc( T.whereAppears ) + ' <span class="dui-muted" style="font-weight:400;font-size:13px">· ' + esc( num( totalPlaces ) ) + '</span></h2>' + opener + '</div>';
 			if ( fixable && ! ed.length && places.length ) {
-				html += '<p class="dbl-help" style="margin:0">' + esc( T.noEdit ) + '</p>';
+				html += '<p class="dui-help" style="margin:0">' + esc( T.noEdit ) + '</p>';
 			}
 			var arr = cap( places, 5 );
 			shown = arr.length;
 			html += '<div class="dbl-places">' + arr.map( row ).join( '' ) + '</div>';
 		}
 		if ( places.length > shown ) {
-			html += '<div style="padding-top:12px"><button type="button" class="dbl-btn dbl-btn-sm" data-act="showall" data-dbl-show-all>' + esc( fmt( T.showAll, num( totalPlaces ) ) ) + '</button></div>';
+			html += '<div style="padding-top:12px"><button type="button" class="dui-btn dbl-btn-sm" data-act="showall" data-dbl-show-all>' + esc( fmt( T.showAll, num( totalPlaces ) ) ) + '</button></div>';
 		} else if ( totalPlaces > places.length ) {
-			html += '<p class="dbl-help" style="margin:0">' + esc( fmt( T.capped, num( places.length ), num( totalPlaces ) ) ) + '</p>';
+			html += '<p class="dui-help" style="margin:0">' + esc( fmt( T.capped, num( places.length ), num( totalPlaces ) ) ) + '</p>';
 		}
 		return sec( html );
 	}
@@ -998,12 +998,12 @@
 		var rows = [];
 		var busy = !! S.busy;
 		if ( d.can_redirect ) {
-			var redirBtn = '<button type="button" class="dbl-btn" data-act="rediropen" data-dbl-redirect aria-expanded="' + ( S.redirOpen ? 'true' : 'false' ) + '">' + esc( T.createRedirect ) + '</button>';
+			var redirBtn = '<button type="button" class="dui-btn" data-act="rediropen" data-dbl-redirect aria-expanded="' + ( S.redirOpen ? 'true' : 'false' ) + '">' + esc( T.createRedirect ) + '</button>';
 			var redirExtra = '';
 			if ( S.redirOpen ) {
 				redirBtn = '';
-				redirExtra = '<div class="dbl-actextra"><div class="dbl-fieldrow"><label for="dbl-redir-' + d.id + '">' + esc( T.redirectTo ) + '</label><input id="dbl-redir-' + d.id + '" type="text" dir="ltr" inputmode="url" spellcheck="false" class="dbl-input dbl-mono" value="' + esc( S.redirValue || d.redirect_default || cfg.homeUrl || '' ) + '" data-dbl-redirect-field></div>' +
-					'<div class="dbl-btnrow"><button type="button" class="dbl-btn dbl-btn-primary" data-act="redirsave" data-dbl-redirect-save' + ( busy ? ' disabled' : '' ) + '>' + ( 'redirect' === S.busy ? '<span class="dbl-spin" aria-hidden="true"></span>' : esc( T.createRedirect ) ) + '</button><button type="button" class="dbl-btn" data-act="rediropen">' + esc( T.cancel ) + '</button></div>' +
+				redirExtra = '<div class="dbl-actextra"><div class="dui-fieldrow"><label for="dbl-redir-' + d.id + '">' + esc( T.redirectTo ) + '</label><input id="dbl-redir-' + d.id + '" type="text" dir="ltr" inputmode="url" spellcheck="false" class="dui-input dui-mono" value="' + esc( S.redirValue || d.redirect_default || cfg.homeUrl || '' ) + '" data-dbl-redirect-field></div>' +
+					'<div class="dui-btnrow"><button type="button" class="dui-btn dbl-btn-primary" data-act="redirsave" data-dbl-redirect-save' + ( busy ? ' disabled' : '' ) + '>' + ( 'redirect' === S.busy ? '<span class="dui-spin" aria-hidden="true"></span>' : esc( T.createRedirect ) ) + '</button><button type="button" class="dui-btn" data-act="rediropen">' + esc( T.cancel ) + '</button></div>' +
 					( S.placeErr.redirect ? '<p class="dbl-place-err" role="alert">' + esc( S.placeErr.redirect.message ) + '</p>' : '' ) + '</div>';
 			}
 			rows.push( [ T.redirTitle, T.redirHelp, redirBtn, redirExtra ] );
@@ -1025,12 +1025,12 @@
 			var btn;
 			var extra = '';
 			if ( 1 === ed.length ) {
-				btn = '<button type="button" class="dbl-btn" data-act="remove" data-v="' + ed[ 0 ].id + '" data-dbl-remove="' + ed[ 0 ].id + '"' + ( busy ? ' disabled' : '' ) + '>' + esc( T[ 'remove' + k ] ) + '</button>';
+				btn = '<button type="button" class="dui-btn" data-act="remove" data-v="' + ed[ 0 ].id + '" data-dbl-remove="' + ed[ 0 ].id + '"' + ( busy ? ' disabled' : '' ) + '>' + esc( T[ 'remove' + k ] ) + '</button>';
 			} else {
-				btn = '<button type="button" class="dbl-btn" data-act="removeopen" data-dbl-remove-open aria-expanded="' + ( S.removeOpen ? 'true' : 'false' ) + '">' + esc( S.removeOpen ? T.done : T.choosePlaces ) + '</button>';
+				btn = '<button type="button" class="dui-btn" data-act="removeopen" data-dbl-remove-open aria-expanded="' + ( S.removeOpen ? 'true' : 'false' ) + '">' + esc( S.removeOpen ? T.done : T.choosePlaces ) + '</button>';
 				if ( S.removeOpen ) {
 					extra = '<div class="dbl-places">' + ed.map( function ( p ) {
-						return '<div class="dbl-place" data-dbl-place="' + p.id + '"><div class="dbl-grow"><div class="dbl-ptitle" style="font-weight:500">' + esc( p.title ) + '</div>' + ( 'Mixed' === k ? '<div class="dbl-psub">' + esc( T[ 'remove' + kindOf( p ) + 'H' ] ) + '</div>' : '' ) + '</div><div class="dbl-acts"><button type="button" class="dbl-btn dbl-btn-sm" data-act="remove" data-v="' + p.id + '" data-dbl-remove="' + p.id + '" aria-label="' + esc( fmt( T.removeFrom, p.title ) ) + '"' + ( busy ? ' disabled' : '' ) + '>' + esc( T.removeHere ) + '</button></div>' + placeErrHtml( p ) + '</div>';
+						return '<div class="dbl-place" data-dbl-place="' + p.id + '"><div class="dui-grow"><div class="dbl-ptitle" style="font-weight:500">' + esc( p.title ) + '</div>' + ( 'Mixed' === k ? '<div class="dbl-psub">' + esc( T[ 'remove' + kindOf( p ) + 'H' ] ) + '</div>' : '' ) + '</div><div class="dbl-acts"><button type="button" class="dui-btn dbl-btn-sm" data-act="remove" data-v="' + p.id + '" data-dbl-remove="' + p.id + '" aria-label="' + esc( fmt( T.removeFrom, p.title ) ) + '"' + ( busy ? ' disabled' : '' ) + '>' + esc( T.removeHere ) + '</button></div>' + placeErrHtml( p ) + '</div>';
 					} ).join( '' ) + '</div>';
 				}
 			}
@@ -1040,7 +1040,7 @@
 			return '';
 		}
 		return sec( '<h2>' + esc( T.more ) + '</h2><div>' + rows.map( function ( r, i ) {
-			return '<div class="dbl-actrow' + ( 0 === i ? ' is-first' : '' ) + '"><div class="dbl-grow"><div class="dbl-ptitle">' + esc( r[ 0 ] ) + '</div><div class="dbl-psub">' + esc( r[ 1 ] ) + '</div></div>' + r[ 2 ] + '</div>' + r[ 3 ];
+			return '<div class="dui-actrow' + ( 0 === i ? ' is-first' : '' ) + '"><div class="dui-grow"><div class="dbl-ptitle">' + esc( r[ 0 ] ) + '</div><div class="dbl-psub">' + esc( r[ 1 ] ) + '</div></div>' + r[ 2 ] + '</div>' + r[ 3 ];
 		} ).join( '' ) + '</div>' );
 	}
 
@@ -1111,7 +1111,7 @@
 		resetDetailState();
 		renderList();
 		renderDetail();
-		var on = el.list.querySelector( '.dbl-item.is-on' );
+		var on = el.list.querySelector( '.dui-item.is-on' );
 		if ( on && on.scrollIntoView ) {
 			on.scrollIntoView( { block: 'nearest' } );
 		}
@@ -1865,9 +1865,9 @@
 			b.disabled = ! ok || !! S.busy;
 			b.classList.toggle( 'dbl-btn-primary', ok );
 		} );
-		var label = t.closest( '.dbl-fieldrow' ).querySelector( 'label' );
+		var label = t.closest( '.dui-fieldrow' ).querySelector( 'label' );
 		if ( label && ! label.querySelector( '[data-act="resetfix"]' ) ) {
-			label.insertAdjacentHTML( 'beforeend', '<button type="button" class="dbl-btn dbl-btn-sm dbl-btn-text" data-act="resetfix" style="min-height:24px;font-weight:500">' + esc( T.reset ) + '</button>' );
+			label.insertAdjacentHTML( 'beforeend', '<button type="button" class="dui-btn dbl-btn-sm dbl-btn-text" data-act="resetfix" style="min-height:24px;font-weight:500">' + esc( T.reset ) + '</button>' );
 		}
 		window.clearTimeout( t.dblTimer );
 		t.dblTimer = window.setTimeout( function () {
@@ -1881,7 +1881,7 @@
 			}
 			t.classList.toggle( 'is-bad', !! problem );
 			t.setAttribute( 'aria-invalid', problem ? 'true' : 'false' );
-			hint.className = problem ? 'dbl-err' : 'dbl-hint';
+			hint.className = problem ? 'dui-err' : 'dui-hint';
 			hint.textContent = problem || T.hint;
 		}, 350 );
 	} );
@@ -1918,10 +1918,10 @@
 			}
 			return;
 		}
-		var item = t.closest ? t.closest( '#dbl-list .dbl-item' ) : null;
+		var item = t.closest ? t.closest( '#dbl-list .dui-item' ) : null;
 		if ( item && ( 'ArrowDown' === e.key || 'ArrowUp' === e.key ) ) {
 			e.preventDefault();
-			var items = Array.prototype.slice.call( el.list.querySelectorAll( '.dbl-item' ) );
+			var items = Array.prototype.slice.call( el.list.querySelectorAll( '.dui-item' ) );
 			var next = items[ items.indexOf( item ) + ( 'ArrowDown' === e.key ? 1 : -1 ) ];
 			if ( next ) {
 				next.focus();

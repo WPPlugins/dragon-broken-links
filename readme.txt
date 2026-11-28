@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.2
+Stable tag: 1.4.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -192,6 +192,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.4.3 =
+Broken Links now uses the design kit shared by the Dragon plugins. The screens work exactly as before.
+
 = 1.4.2 =
 Tidier report controls and columns on laptop screens, a status key that stays out of the way, and a clearer Settings screen.
 
@@ -251,6 +254,9 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.4.3 =
+* Changed: the screens now use the design kit shared by the Dragon plugins, so Broken Links, Checkout Guard and Speed Doctor look and behave alike. Everything works as before. Labels next to Settings and Bulk tools controls are set in semibold, and on narrow screens the last-scan line sits above the Scan now button.
 
 = 1.4.2 =
 * Fixed: on a typical laptop screen the report's search, type and sort controls no longer leave the sort menu alone on a second line. They sit in one row when there is room, and stack neatly when there is not.
