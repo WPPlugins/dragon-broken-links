@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dragon Broken Links 1.4.1\n"
+"Project-Id-Version: Dragon Broken Links 1.4.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/dragon-broken-links\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T19:26:45+00:00\n"
+"POT-Creation-Date: 2026-11-28T06:34:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dragon-broken-links\n"
@@ -204,96 +204,116 @@ msgstr ""
 msgid "Other places to look for links"
 msgstr ""
 
-#: admin/views/settings.php:73
+#: admin/views/settings.php:74
+msgid "How this works"
+msgstr ""
+
+#: admin/views/settings.php:75
 msgid "Menus and templates are on by default: visitors see their links on every page. Navigation menus covers the custom links in classic menus (Appearance > Menus); they are reported with the menu they are in and changed there. Templates and navigation covers the templates, template parts and navigation menus you have edited in the site editor, for the active theme; their links are fixed from the report like a post's, by users who can edit the theme."
 msgstr ""
 
-#: admin/views/settings.php:74
+#: admin/views/settings.php:76
 msgid "Custom fields and approved comments are off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Fixes and removals from the report, and domain replace, only change post content, so fix these links where they are stored."
 msgstr ""
 
-#: admin/views/settings.php:80
+#: admin/views/settings.php:83
 msgid "How often"
 msgstr ""
 
-#: admin/views/settings.php:81
+#: admin/views/settings.php:84
 msgid "How often every link is re-checked in the background. A post is always re-read when it is saved."
 msgstr ""
 
-#: admin/views/settings.php:85
+#: admin/views/settings.php:88
 msgid "Re-check links"
 msgstr ""
 
-#: admin/views/settings.php:93
+#: admin/views/settings.php:96
 msgid "Full re-scan"
 msgstr ""
 
-#: admin/views/settings.php:100
+#: admin/views/settings.php:103
 msgid "Reads every post again in the background, so links that arrive without the post being saved (imports, custom fields, changes made outside the editor) are found. The background re-check above does the reading, a little at a time."
 msgstr ""
 
-#: admin/views/settings.php:102
+#: admin/views/settings.php:105
 msgid "Request timeout"
 msgstr ""
 
-#: admin/views/settings.php:105
+#: admin/views/settings.php:108
 msgid "Seconds to wait for an external link to respond (3–60)."
 msgstr ""
 
-#: admin/views/settings.php:111
+#: admin/views/settings.php:114
 msgid "Excluded addresses"
 msgstr ""
 
 #: admin/views/settings.php:115
+msgid "Addresses that are never checked or reported."
+msgstr ""
+
+#: admin/views/settings.php:119
 msgid "One rule per line: a full URL (https://example.com/page), a domain (example.com, which also covers www.example.com), all subdomains of a domain (*.example.com), or a URL pattern with * as a wildcard (https://amzn.to/*). Domains are not case-sensitive; paths are. Matching links are not checked and leave the report; they are listed under Excluded. Removing a rule brings its links back on the next check."
 msgstr ""
 
-#: admin/views/settings.php:121
+#: admin/views/settings.php:125
 msgid "Email alerts"
 msgstr ""
 
-#: admin/views/settings.php:125
+#: admin/views/settings.php:126
+msgid "Hear about new broken links without opening the report."
+msgstr ""
+
+#: admin/views/settings.php:130
 msgid "Email a list of newly broken links when a scan finishes"
 msgstr ""
 
-#: admin/views/settings.php:129
+#: admin/views/settings.php:134
 msgid "Send to"
 msgstr ""
 
-#: admin/views/settings.php:132
+#: admin/views/settings.php:137
 msgid "One or more email addresses, separated by commas. Left empty, the site admin email shown in the box is used. Only links that have newly become broken are sent; no email goes out when nothing new broke. A link that breaks when you re-check or restore it by hand is sent straight away, or with the email of the scan in progress if one is running."
 msgstr ""
 
-#: admin/views/settings.php:138
-#: admin/views/settings.php:141
+#: admin/views/settings.php:143
+#: admin/views/settings.php:147
 msgid "Who can use the report"
 msgstr ""
 
 #: admin/views/settings.php:144
-msgid "Administrators"
-msgstr ""
-
-#: admin/views/settings.php:148
-msgid "Editors and administrators"
+msgid "Who can see and fix broken links."
 msgstr ""
 
 #: admin/views/settings.php:150
-msgid "With editors allowed, anyone who can edit other people's posts can open the report, scan, re-check, dismiss and fix links in the posts they can edit. Templates and menus need the right to edit the theme. Settings, Bulk tools, the CSV export, the import and Create redirect stay with administrators."
+msgid "Administrators"
+msgstr ""
+
+#: admin/views/settings.php:154
+msgid "Editors and administrators"
 msgstr ""
 
 #: admin/views/settings.php:156
+msgid "With editors allowed, anyone who can edit other people's posts can open the report, scan, re-check, dismiss and fix links in the posts they can edit. Templates and menus need the right to edit the theme. Settings, Bulk tools, the CSV export, the import and Create redirect stay with administrators."
+msgstr ""
+
+#: admin/views/settings.php:162
 msgid "When the plugin is deleted"
 msgstr ""
 
-#: admin/views/settings.php:160
-msgid "Delete all data on uninstall"
-msgstr ""
-
-#: admin/views/settings.php:160
-msgid "When the plugin is deleted, remove the link database and settings. Leave off to keep scan results for a future reinstall."
+#: admin/views/settings.php:163
+msgid "What happens to the link data."
 msgstr ""
 
 #: admin/views/settings.php:167
+msgid "Delete all data on uninstall"
+msgstr ""
+
+#: admin/views/settings.php:167
+msgid "When the plugin is deleted, remove the link database and settings. Leave off to keep scan results for a future reinstall."
+msgstr ""
+
+#: admin/views/settings.php:174
 msgid "Save changes"
 msgstr ""
 

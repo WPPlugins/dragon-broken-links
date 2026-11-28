@@ -500,6 +500,7 @@
 		renderList();
 		renderDetail();
 		sizeFrame();
+		markKeySeen();
 	}
 
 	function renderStatus() {
@@ -698,9 +699,9 @@
 				if ( wide ) {
 					return '<li class="is-' + esc( r.state ) + '"><button type="button" class="dbl-item is-wide" data-act="sel" data-v="' + r.id + '" data-dbl-row="' + r.id + '">' +
 						'<span class="dbl-dot dbl-sdot" aria-hidden="true"></span>' +
-						'<span class="dbl-addrcell"><span class="dbl-ticon" title="' + esc( r.type_label ) + '">' + typeIcon( r.type ) + '</span><span class="dbl-addr dbl-line" dir="ltr">' + esc( r.display ) + '</span></span>' +
-						'<span class="dbl-prob dbl-line">' + prob + '</span>' +
-						'<span class="dbl-meta dbl-line">' + esc( r.where ) + '</span>' +
+						'<span class="dbl-addrcell"><span class="dbl-ticon" title="' + esc( r.type_label ) + '">' + typeIcon( r.type ) + '</span><span class="dbl-addr dbl-line" dir="ltr" title="' + esc( r.display ) + '">' + esc( r.display ) + '</span></span>' +
+						'<span class="dbl-prob dbl-line" title="' + esc( ( mixed ? r.state_label + ' · ' : '' ) + r.reason ) + '">' + prob + '</span>' +
+						'<span class="dbl-meta dbl-line" title="' + esc( r.where ) + '">' + esc( r.where ) + '</span>' +
 						'<span class="dbl-meta dbl-line">' + esc( r.checked ) + '</span></button></li>';
 				}
 				return '<li class="is-' + esc( r.state ) + '"><button type="button" class="dbl-item' + ( on ? ' is-on' : '' ) + '" data-act="sel" data-v="' + r.id + '" data-dbl-row="' + r.id + '"' + ( on ? ' aria-current="true"' : '' ) + '>' +
@@ -1608,11 +1609,45 @@
 	}
 
 	/* ---------- key ---------- */
-	function keyFolded() {
+	// The status key opens on the first visit only. After that it stays folded
+	// unless the admin opened it themselves ('open'), so it never takes the
+	// rail by default. 1.4.0 and 1.4.1 saved their own automatic opening as
+	// 'open' under `dblkey`, so the choice lives under a new name and only an
+	// old 'folded', which the admin did choose, carries over.
+	function keyPref() {
 		try {
-			return window.getUserSetting && 'folded' === window.getUserSetting( 'dblkey', '' );
+			if ( ! window.getUserSetting ) {
+				return 'open';
+			}
+			var pref = String( window.getUserSetting( 'dblkeyv', '' ) );
+			if ( '' === pref && 'folded' === String( window.getUserSetting( 'dblkey', '' ) ) ) {
+				pref = 'folded';
+			}
+			return pref;
 		} catch ( e ) {
-			return false;
+			return 'open';
+		}
+	}
+
+	// The first visit counts as seen only once the key is actually on screen:
+	// a narrow frame hides the rail, and a fresh install hides the report
+	// behind the first-scan card.
+	var keySeenPending = false;
+
+	function markKeySeen() {
+		if ( keySeenPending && S.data && S.data.has_scanned && el.key && el.key.getClientRects().length > 0 ) {
+			keySeenPending = false;
+			saveKeyPref( 'seen' );
+		}
+	}
+
+	function saveKeyPref( value ) {
+		try {
+			if ( window.setUserSetting ) {
+				window.setUserSetting( 'dblkeyv', value );
+			}
+		} catch ( err ) {
+			// The setting cookie could not be written; the panel still works.
 		}
 	}
 
@@ -1941,20 +1976,26 @@
 	}
 
 	if ( el.key ) {
-		el.key.open = ! keyFolded();
+		var pref = keyPref();
+		var want = '' === pref || 'open' === pref;
+		// Setting `open` from here fires a toggle event too; that one is ours,
+		// not the admin's choice, so it must not be saved as one.
+		var ours = el.key.open !== want;
+		el.key.open = want;
+		keySeenPending = '' === pref;
 		el.key.addEventListener( 'toggle', function () {
-			try {
-				if ( window.setUserSetting ) {
-					window.setUserSetting( 'dblkey', el.key.open ? 'open' : 'folded' );
-				}
-			} catch ( err ) {
-				// The setting cookie could not be written; the panel still works.
+			if ( ours ) {
+				ours = false;
+				return;
 			}
+			keySeenPending = false;
+			saveKeyPref( el.key.open ? 'open' : 'folded' );
 		} );
 	}
 
 	window.addEventListener( 'resize', function () {
 		sizeFrame();
+		markKeySeen();
 		if ( el.keyPop && ! el.keyPop.hidden ) {
 			setKeyPop( true );
 		}

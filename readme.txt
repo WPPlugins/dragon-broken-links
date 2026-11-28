@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -192,6 +192,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.4.2 =
+Tidier report controls and columns on laptop screens, a status key that stays out of the way, and a clearer Settings screen.
+
 = 1.4.1 =
 Embed blocks are now read and checked, and YouTube and Vimeo videos are checked with their provider, so a deleted video is reported. Bring it back puts a dismissed link back exactly where it was.
 
@@ -248,6 +251,12 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.4.2 =
+* Fixed: on a typical laptop screen the report's search, type and sort controls no longer leave the sort menu alone on a second line. They sit in one row when there is room, and stack neatly when there is not.
+* Fixed: the report's columns are rebalanced so "Found in" gets more room, and hovering a cut-off address, problem or post title shows it in full.
+* Changed: "What the statuses mean" opens on your first visit only, and stays folded after that unless you open it.
+* Changed: Settings is easier to scan. The two groups under What to scan are labelled, the longer explanations are behind "How this works", and every section has a one-line description.
 
 = 1.4.1 =
 * New: embed blocks (YouTube, Vimeo and the other providers the Embed block supports) are read and checked. YouTube and Vimeo videos, embedded or linked, are checked through the provider's oEmbed endpoint, so a deleted video is reported as "Video or embed not found" and a private one, or one whose owner turned embedding off, as Needs review. Embeds from other providers, and anything the provider does not answer clearly, are checked as a page, as before.

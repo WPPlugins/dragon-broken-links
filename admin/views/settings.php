@@ -52,7 +52,7 @@ $dragonbrokenlinks_switches   = array(
 			</div>
 			<div class="dbl-setctl">
 				<fieldset class="dbl-checks">
-					<legend class="screen-reader-text"><?php esc_html_e( 'Post types to scan', 'dragon-broken-links' ); ?></legend>
+					<legend class="dbl-sublabel"><?php esc_html_e( 'Post types to scan', 'dragon-broken-links' ); ?></legend>
 					<?php foreach ( $dragonbrokenlinks_post_types as $dragonbrokenlinks_type ) : ?>
 						<?php $dragonbrokenlinks_type_object = get_post_type_object( $dragonbrokenlinks_type ); ?>
 						<label>
@@ -62,7 +62,7 @@ $dragonbrokenlinks_switches   = array(
 					<?php endforeach; ?>
 				</fieldset>
 				<fieldset class="dbl-setctl">
-					<legend class="screen-reader-text"><?php esc_html_e( 'Other places to look for links', 'dragon-broken-links' ); ?></legend>
+					<legend class="dbl-sublabel"><?php esc_html_e( 'Other places to look for links', 'dragon-broken-links' ); ?></legend>
 					<?php foreach ( $dragonbrokenlinks_switches as $dragonbrokenlinks_key => $dragonbrokenlinks_label ) : ?>
 						<div class="dbl-swrow">
 							<label for="dragonbrokenlinks-<?php echo esc_attr( $dragonbrokenlinks_key ); ?>"><b><?php echo esc_html( $dragonbrokenlinks_label ); ?></b></label>
@@ -70,8 +70,11 @@ $dragonbrokenlinks_switches   = array(
 						</div>
 					<?php endforeach; ?>
 				</fieldset>
-				<p class="dbl-help"><?php esc_html_e( 'Menus and templates are on by default: visitors see their links on every page. Navigation menus covers the custom links in classic menus (Appearance > Menus); they are reported with the menu they are in and changed there. Templates and navigation covers the templates, template parts and navigation menus you have edited in the site editor, for the active theme; their links are fixed from the report like a post\'s, by users who can edit the theme.', 'dragon-broken-links' ); ?></p>
-				<p class="dbl-help"><?php esc_html_e( 'Custom fields and approved comments are off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Fixes and removals from the report, and domain replace, only change post content, so fix these links where they are stored.', 'dragon-broken-links' ); ?></p>
+				<details class="dbl-more">
+					<summary><?php esc_html_e( 'How this works', 'dragon-broken-links' ); ?></summary>
+					<p><?php esc_html_e( 'Menus and templates are on by default: visitors see their links on every page. Navigation menus covers the custom links in classic menus (Appearance > Menus); they are reported with the menu they are in and changed there. Templates and navigation covers the templates, template parts and navigation menus you have edited in the site editor, for the active theme; their links are fixed from the report like a post\'s, by users who can edit the theme.', 'dragon-broken-links' ); ?></p>
+					<p><?php esc_html_e( 'Custom fields and approved comments are off by default: each adds a database query for every post read. Web addresses in public custom fields (names not starting with an underscore) and links in approved comments are reported with the post they belong to; a post is read again when one of its comments is approved, edited or removed. Fixes and removals from the report, and domain replace, only change post content, so fix these links where they are stored.', 'dragon-broken-links' ); ?></p>
+				</details>
 			</div>
 		</section>
 
@@ -109,6 +112,7 @@ $dragonbrokenlinks_switches   = array(
 		<section class="dbl-setsec" aria-labelledby="dbl-set-excluded">
 			<div>
 				<h2 id="dbl-set-excluded"><label for="dragonbrokenlinks-exclusions"><?php esc_html_e( 'Excluded addresses', 'dragon-broken-links' ); ?></label></h2>
+				<p class="dbl-help"><?php esc_html_e( 'Addresses that are never checked or reported.', 'dragon-broken-links' ); ?></p>
 			</div>
 			<div class="dbl-setctl">
 				<textarea id="dragonbrokenlinks-exclusions" class="dbl-input dbl-mono" rows="6" name="<?php echo esc_attr( $dragonbrokenlinks_option ); ?>[exclusions]" spellcheck="false" aria-describedby="dbl-excluded-help"><?php echo esc_textarea( (string) $dragonbrokenlinks_settings['exclusions'] ); ?></textarea>
@@ -119,6 +123,7 @@ $dragonbrokenlinks_switches   = array(
 		<section class="dbl-setsec" aria-labelledby="dbl-set-alerts">
 			<div>
 				<h2 id="dbl-set-alerts"><?php esc_html_e( 'Email alerts', 'dragon-broken-links' ); ?></h2>
+				<p class="dbl-help"><?php esc_html_e( 'Hear about new broken links without opening the report.', 'dragon-broken-links' ); ?></p>
 			</div>
 			<div class="dbl-setctl">
 				<div class="dbl-swrow">
@@ -136,6 +141,7 @@ $dragonbrokenlinks_switches   = array(
 		<section class="dbl-setsec" aria-labelledby="dbl-set-access">
 			<div>
 				<h2 id="dbl-set-access"><?php esc_html_e( 'Who can use the report', 'dragon-broken-links' ); ?></h2>
+				<p class="dbl-help"><?php esc_html_e( 'Who can see and fix broken links.', 'dragon-broken-links' ); ?></p>
 			</div>
 			<fieldset class="dbl-setctl">
 				<legend class="screen-reader-text"><?php esc_html_e( 'Who can use the report', 'dragon-broken-links' ); ?></legend>
@@ -154,6 +160,7 @@ $dragonbrokenlinks_switches   = array(
 		<section class="dbl-setsec" aria-labelledby="dbl-set-delete">
 			<div>
 				<h2 id="dbl-set-delete"><?php esc_html_e( 'When the plugin is deleted', 'dragon-broken-links' ); ?></h2>
+				<p class="dbl-help"><?php esc_html_e( 'What happens to the link data.', 'dragon-broken-links' ); ?></p>
 			</div>
 			<div class="dbl-setctl">
 				<div class="dbl-swrow">

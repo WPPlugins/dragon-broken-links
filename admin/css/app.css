@@ -550,17 +550,24 @@
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
+	container-type: inline-size;
+	container-name: dbllist;
 }
 
 .dbl-app .dbl-report.is-open .dbl-listcol {
 	border-inline-end: 1px solid var(--dbl-line);
 }
 
+/*
+ * The list head is laid out by the list's own width, never by wrapping, so no
+ * control is left alone on a second line: one row when everything fits, then
+ * the title over the controls, then the title over the search over the selects.
+ */
 .dbl-app .dbl-listhead {
 	padding: 12px 16px;
 	border-bottom: 1px solid var(--dbl-line);
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 10px 16px;
 }
@@ -569,7 +576,6 @@
 	display: flex;
 	align-items: center;
 	gap: 6px 10px;
-	flex: 1 1 220px;
 	min-width: 0;
 	flex-wrap: wrap;
 }
@@ -591,17 +597,17 @@
 }
 
 .dbl-app .dbl-lc {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: max-content;
 	gap: 8px;
-	flex: 0 1 auto;
-	justify-content: flex-end;
+	align-items: center;
 	min-width: 0;
 }
 
 .dbl-app .dbl-search {
-	flex: 0 1 300px;
-	min-width: 200px;
+	width: 280px;
+	min-width: 0;
 	position: relative;
 	display: flex;
 	align-items: center;
@@ -619,20 +625,33 @@
 	padding-inline-start: 34px;
 }
 
-.dbl-app .dbl-report.is-open .dbl-lc {
-	flex: 1 1 100%;
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+@container dbllist (max-width: 860px) {
+	.dbl-app .dbl-listhead {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.dbl-app .dbl-lc {
+		grid-auto-flow: row;
+		grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, max-content));
+	}
+
+	.dbl-app .dbl-search {
+		width: auto;
+	}
 }
 
-.dbl-app .dbl-report.is-open .dbl-search {
-	grid-column: 1 / -1;
-	flex: none;
-	min-width: 0;
-}
+@container dbllist (max-width: 520px) {
+	.dbl-app .dbl-lc {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 
-.dbl-app .dbl-report.is-open .dbl-lc select {
-	width: 100%;
+	.dbl-app .dbl-search {
+		grid-column: 1 / -1;
+	}
+
+	.dbl-app .dbl-lc select {
+		width: 100%;
+	}
 }
 
 .dbl-app .dbl-viewpick {
@@ -694,7 +713,7 @@
 .dbl-app .dbl-colrow,
 .dbl-app .dbl-item.is-wide {
 	display: grid;
-	grid-template-columns: 10px minmax(0, 1.9fr) minmax(0, 1.5fr) minmax(90px, 0.6fr) 120px;
+	grid-template-columns: 10px minmax(0, 1.7fr) minmax(0, 1.5fr) minmax(120px, 0.9fr) 110px;
 	gap: 20px;
 	align-items: center;
 	padding: 0 20px;
@@ -1539,6 +1558,38 @@
 	font-weight: 600;
 }
 
+.dbl-app .dbl-sublabel {
+	padding: 0;
+	margin: 0 0 8px;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--dbl-muted);
+}
+
+.dbl-app .dbl-more {
+	font-size: 13px;
+	color: var(--dbl-muted);
+	max-width: 64ch;
+	line-height: 1.5;
+}
+
+.dbl-app .dbl-more summary {
+	cursor: pointer;
+	color: var(--dbl-ink2);
+	text-decoration: underline;
+	text-decoration-color: #d4d4d8;
+	text-underline-offset: 3px;
+	width: max-content;
+}
+
+.dbl-app .dbl-more[open] summary {
+	margin-bottom: 8px;
+}
+
+.dbl-app .dbl-more p + p {
+	margin-top: 8px;
+}
+
 .dbl-app .dbl-setfoot {
 	background: var(--dbl-wash);
 	border-top: 1px solid var(--dbl-line);
@@ -1570,7 +1621,7 @@
 @container dblframe (max-width: 1235px) {
 	.dbl-app .dbl-colrow,
 	.dbl-app .dbl-item.is-wide {
-		grid-template-columns: 10px minmax(0, 1.8fr) minmax(0, 1.5fr) minmax(90px, 0.6fr);
+		grid-template-columns: 10px minmax(0, 1.6fr) minmax(0, 1.4fr) minmax(110px, 0.9fr);
 	}
 
 	.dbl-app .dbl-colrow > :last-child,
@@ -1605,20 +1656,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.dbl-app .dbl-lc {
-		flex: 1 1 100%;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-	}
-
-	.dbl-app .dbl-search {
-		grid-column: 1 / -1;
-		min-width: 0;
-	}
-
-	.dbl-app .dbl-lc select {
-		width: 100%;
-	}
 }
 
 @container dblframe (max-width: 975px) {
