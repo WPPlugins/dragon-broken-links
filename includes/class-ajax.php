@@ -241,6 +241,7 @@ class Ajax {
 					'http_status' => is_array( $after ) ? $after['http_status'] : null,
 					'reason'      => is_array( $after ) ? $after['reason'] : null,
 					'message'     => __( 'Link re-checked.', 'dragon-broken-links' ),
+					'note'        => is_array( $after ) ? Report_Data::new_address_note( $after ) : '',
 				),
 				$url_id
 			)
@@ -290,7 +291,63 @@ class Ajax {
 		}
 
 		$undo = Undo::record( $post_id, $before, $url_row ?? array() );
-		wp_send_json_success( self::with_after( array( 'message' => self::undo_note( __( 'Link updated.', 'dragon-broken-links' ), $undo ) ), (int) $occurrence['url_id'], $undo ) );
+		wp_send_json_success(
+			self::with_after(
+				array(
+					'message'   => self::undo_note( __( 'Link updated.', 'dragon-broken-links' ), $undo ),
+					'new_check' => self::check_new_address( $new_url ),
+				),
+				(int) $occurrence['url_id'],
+				$undo
+			)
+		);
+	}
+
+	/**
+	 * Check the address a fix just wrote, so a mistyped one shows at once
+	 * instead of after the next scan. An address on this site is checked now
+	 * (in the database; only a Media Library file served from another host
+	 * is requested); an outside address that was never
+	 * checked is left for the screen to re-check straight after the save, so
+	 * a slow site does not hold up the save itself.
+	 *
+	 * @param string $new_url The address written into the post.
+	 * @return array{url_id:int,note:string,pending:bool,works:bool}
+	 */
+	private static function check_new_address( string $new_url ): array {
+		$none       = array(
+			'url_id'  => 0,
+			'note'    => '',
+			'pending' => false,
+			'works'   => false,
+		);
+		$normalized = Url_Tools::normalize( $new_url, home_url() );
+		$store      = new Url_Store();
+		$url_id     = null === $normalized ? 0 : $store->id_for_url( $normalized );
+		$row        = $url_id > 0 ? $store->get_url( $url_id ) : null;
+		if ( null === $row || in_array( (string) $row['state'], array( 'dismissed', 'excluded' ), true ) ) {
+			return $none;
+		}
+
+		$internal = in_array( (string) $row['link_type'], array( 'internal', 'image_internal' ), true );
+		if ( $internal ) {
+			( new Checker( $store ) )->check_url_row( $row );
+			$row = $store->get_url( $url_id );
+		} elseif ( empty( $row['last_checked_at'] ) ) {
+			return array(
+				'url_id'  => $url_id,
+				'note'    => '',
+				'pending' => true,
+				'works'   => false,
+			);
+		}
+
+		return array(
+			'url_id'  => $url_id,
+			'note'    => null === $row ? '' : Report_Data::new_address_note( $row ),
+			'pending' => false,
+			'works'   => null !== $row && 'ok' === (string) $row['state'],
+		);
 	}
 
 	/**

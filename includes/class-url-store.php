@@ -468,6 +468,43 @@ class Url_Store {
 	}
 
 	/**
+	 * Make every link the report lists as a problem due now (Broken, Needs
+	 * review, Redirected), so Scan now checks them again. Suspected links keep
+	 * their schedule: their failed checks only count when they are hours apart.
+	 *
+	 * @return bool Whether the database took the update.
+	 */
+	public function rearm_report_links(): bool {
+		global $wpdb;
+
+		$now = current_time( 'mysql', true );
+		// Redirected rows exist only once the column that marks them does.
+		if ( Installer::column_ready( 'moved_permanently' ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table bulk update.
+			$result = $wpdb->query( $wpdb->prepare( "UPDATE %i SET next_check_at = %s WHERE state IN ( 'broken', 'warning' ) OR ( state = 'ok' AND moved_permanently = 1 )", $this->urls(), $now ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table bulk update.
+			$result = $wpdb->query( $wpdb->prepare( "UPDATE %i SET next_check_at = %s WHERE state IN ( 'broken', 'warning' )", $this->urls(), $now ) );
+		}
+		return false !== $result;
+	}
+
+	/**
+	 * Drop the places recorded in posts that are no longer published or no
+	 * longer exist (the scan only reads published posts, so nothing else
+	 * would ever clear them), then the URLs only they referenced.
+	 */
+	public function clear_unpublished_occurrences(): void {
+		global $wpdb;
+
+		// $wpdb->posts is trusted.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table bulk delete.
+		$wpdb->query( $wpdb->prepare( "DELETE o FROM %i AS o LEFT JOIN {$wpdb->posts} AS p ON p.ID = o.post_id WHERE p.ID IS NULL OR p.post_status <> 'publish'", $this->occurrences() ) );
+
+		$this->purge_orphan_urls();
+	}
+
+	/**
 	 * A page of URL rows for an exclusion sync, in id order after a given id:
 	 * the excluded ones, or the ones still checked (neither excluded nor
 	 * dismissed).

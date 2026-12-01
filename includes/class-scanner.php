@@ -554,8 +554,9 @@ class Scanner {
 				do_action( 'dragonbrokenlinks_scan_finished', $progress );
 			}
 
-			$progress['done']   = $done;
-			$progress['worked'] = $extract['processed'] > 0 || $reextracted > 0 || $batch['checked'] > 0;
+			$progress['done']    = $done;
+			$progress['checked'] = $batch['checked'];
+			$progress['worked']  = $extract['processed'] > 0 || $reextracted > 0 || $batch['checked'] > 0;
 			return $progress;
 		} finally {
 			$this->release_lock();
@@ -573,10 +574,16 @@ class Scanner {
 			// Findings from content that is no longer in scope (a post type that
 			// was unticked, or whose plugin has since been deactivated) go too.
 			$this->store->clear_occurrences_outside_post_types( $this->scan_post_types() );
+			// Places in posts that were unpublished or deleted while nothing
+			// was listening (the plugin inactive, a direct database change).
+			$this->store->clear_unpublished_occurrences();
 			// An exclusion rule may have been lifted since: review every excluded
 			// URL during this scan, not only those whose review is due.
 			$this->store->rearm_excluded();
 		}
+		// Whatever the report lists as a problem is checked again now, even
+		// while a background scan is already running.
+		$this->store->rearm_report_links();
 	}
 
 	/**

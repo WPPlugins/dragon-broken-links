@@ -246,11 +246,14 @@
 
 	// Shown, and spoken once through wp.a11y. While hovered or focused the
 	// toast stays; Undo also answers Ctrl+Z (Command+Z on a Mac).
+	var toastSeq = 0; // Counts toasts, so a late result only replaces its own.
+
 	function toast( message, undo, urgent ) {
 		var t = el.toast;
 		if ( ! t || ! message ) {
 			return;
 		}
+		toastSeq += 1;
 		toastUndo = undo || null;
 		t.innerHTML = '<span>' + esc( message ) + '</span>' + ( undo ? '<button type="button" data-dbl-undo' + ( keyboardLikely ? ' aria-keyshortcuts="' + ( isMac ? 'Meta+Z' : 'Control+Z' ) + '"' : '' ) + '>' + esc( T.undo ) + '</button>' + ( keyboardLikely ? '<span class="dbl-toast-key" aria-hidden="true">' + esc( undoKey ) + '</span>' : '' ) : '' );
 		t.hidden = false;
@@ -1390,8 +1393,43 @@
 			if ( after.exists && after.places_left_label ) {
 				msg += ' ' + fmt( T.leftSentence, after.places_left_label );
 			}
-			toast( msg, res.data.undo ? undoToken( res.data.undo, ctx.urlId ) : null );
+			// How the new address fared: checked with the save when it is on
+			// this site, re-checked straight after it when it is elsewhere.
+			var check = res.data.new_check || {};
+			var undoUsed = false;
+			var undoRun = res.data.undo ? undoToken( res.data.undo, ctx.urlId ) : null;
+			var undo = undoRun ? function () {
+				undoUsed = true;
+				undoRun();
+			} : null;
+			toast( msg + ( check.note ? ' ' + check.note : '' ), undo, !! check.note && ! check.works );
+			var mine = toastSeq;
 			settle( res.data, ctx );
+			if ( check.note && ! check.works ) {
+				loadList( { stable: true, quiet: true } );
+			}
+			if ( check.pending && check.url_id ) {
+				post( 'recheck', { url_id: check.url_id } ).then( function ( r ) {
+					if ( undoUsed || ! r.ok || ! r.data || ! r.data.note ) {
+						return;
+					}
+					var works = 'ok' === r.data.state;
+					// Another action's message (and its Undo) is showing: say
+					// the result without replacing it.
+					if ( mine !== toastSeq ) {
+						speak( r.data.note, ! works );
+					} else {
+						toast( msg + ' ' + r.data.note, undo, ! works );
+					}
+					if ( r.data.counts && S.data ) {
+						S.data.counts = r.data.counts;
+						renderRail();
+					}
+					if ( ! works ) {
+						loadList( { stable: true, quiet: true } );
+					}
+				} );
+			}
 		} );
 	}
 
@@ -1543,6 +1581,7 @@
 		var started = false; // Set once a tick that began the scan has succeeded.
 		var retried = false;
 		var locked = 0;
+		var checked = 0;
 		function stop( message ) {
 			S.scan = null;
 			renderStatus();
@@ -1578,6 +1617,9 @@
 				}
 				started = true;
 				locked = 0;
+				checked += Number( p.checked ) || 0;
+				S.scanChecked = checked;
+				S.scanPosts = Number( p.posts_total ) || 0;
 				S.scan.done = Number( p.posts_scanned ) || 0;
 				S.scan.total = Number( p.posts_total ) || 0;
 				S.scan.message = p.message || T.scanning;
@@ -1592,7 +1634,7 @@
 					// A fresh list: links the scan settled or removed leave it, and
 					// the open link stays open only if it is still listed.
 					loadList().then( function ( applied ) {
-						toast( T.scanDone );
+						toast( fmt( T.scanDone, num( S.scanPosts ), num( S.scanChecked ) ) );
 						if ( fromHeader && el.scan && ( document.activeElement === document.body || document.activeElement === el.scan ) ) {
 							el.scan.focus();
 						}

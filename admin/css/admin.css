@@ -1012,11 +1012,18 @@ summary,
 
 }
 
+/* In a narrow pane the back arrow keeps its icon alone, so Re-check and Dismiss keep their words. */
 @container dblpane (max-width: 560px) {
-	.dui .dui-dhead .dui-tlabel {
+	.dui .dui-dhead .dbl-keep {
 		display: none;
 	}
 
+}
+
+@container dblpane (max-width: 330px) {
+	.dui .dui-dhead .dui-tlabel {
+		display: none;
+	}
 }
 
 @container dblpane (max-width: 400px) {

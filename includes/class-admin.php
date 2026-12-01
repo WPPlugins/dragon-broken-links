@@ -362,7 +362,8 @@ class Admin {
 			'scanning'        => __( 'Starting scan…', 'dragon-broken-links' ),
 			'scanBusy'        => __( 'Another scan is already running (background re-check); waiting for it…', 'dragon-broken-links' ),
 			'retrying'        => __( 'That took a while - retrying…', 'dragon-broken-links' ),
-			'scanDone'        => __( 'Scan finished.', 'dragon-broken-links' ),
+			/* translators: 1: number of posts read, 2: number of links checked. */
+			'scanDone'        => __( 'Scan finished. Posts read: %1$s. Links checked: %2$s.', 'dragon-broken-links' ),
 			'scanStillBusy'   => __( 'Another scan is still running in the background. Try Scan now again in a few minutes.', 'dragon-broken-links' ),
 			'genericErr'      => __( 'Something went wrong. Reload the page and try again.', 'dragon-broken-links' ),
 
@@ -399,7 +400,7 @@ class Admin {
 			'stepAfter'       => __( 'a few hours after that', 'dragon-broken-links' ),
 			'recheckHint'     => __( 'This happens on its own. To check it now, use Re-check in the toolbar above.', 'dragon-broken-links' ),
 			'dismissedTitle'  => __( 'Dismissed', 'dragon-broken-links' ),
-			'dismissedHelp'   => __( 'Hidden from this report wherever this address appears, and not checked any more. To undo that, use Bring it back in the toolbar above.', 'dragon-broken-links' ),
+			'dismissedHelp'   => __( 'To list it and check it again, use Bring it back in the toolbar above.', 'dragon-broken-links' ),
 			'excludedTitle'   => __( 'Excluded by a rule', 'dragon-broken-links' ),
 			/* translators: %s: the exclusion rule, e.g. *.example.com. */
 			'excludedRule'    => __( 'It matches “%s” in Settings, Excluded addresses. Excluded addresses are never checked.', 'dragon-broken-links' ),

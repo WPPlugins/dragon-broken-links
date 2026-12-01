@@ -303,7 +303,7 @@ class Report_Data {
 
 		if ( Site_Sources::MENU_ITEM === $post_type ) {
 			$kind       = 'menu';
-			$kind_label = __( 'Menu item', 'dragon-broken-links' );
+			$kind_label = self::classic_menu_label( $post_id );
 			$title      = self::place_name( $post_id, (string) $place['post_title'], $post_type );
 			$editable   = false;
 			$menu       = Site_Sources::menu_of_item( $post_id );
@@ -385,7 +385,26 @@ class Report_Data {
 					$open       = '' !== $edit_url ? __( 'Edit post', 'dragon-broken-links' ) : '';
 				}
 			}
-			if ( in_array( $kind, array( 'post', 'page', 'other', 'builder' ), true ) && 'publish' === (string) ( $place['post_status'] ?? '' ) ) {
+			// A link the post only shows through a synced pattern is changed in
+			// the pattern: offer that instead of a Save that would be refused.
+			if ( $editable && 'pattern' !== $kind ) {
+				$pattern_id = self::pattern_holding( $post_id, (string) $place['raw_url'], $fixer );
+				if ( $pattern_id > 0 ) {
+					$editable = false;
+					$kind     = 'in_pattern';
+					$how      = sprintf(
+						/* translators: %s: synced pattern title. */
+						__( 'in the synced pattern “%s”, so it changes everywhere the pattern is used', 'dragon-broken-links' ),
+						self::place_name( $pattern_id, (string) get_the_title( $pattern_id ), 'wp_block' )
+					);
+					if ( current_user_can( 'edit_post', $pattern_id ) ) {
+						$link     = get_edit_post_link( $pattern_id, 'raw' );
+						$open_url = is_string( $link ) ? $link : '';
+						$open     = '' !== $open_url ? __( 'Edit pattern', 'dragon-broken-links' ) : '';
+					}
+				}
+			}
+			if ( in_array( $kind, array( 'post', 'page', 'other', 'builder', 'in_pattern' ), true ) && 'publish' === (string) ( $place['post_status'] ?? '' ) ) {
 				$permalink = get_permalink( $post_id );
 				$view_url  = is_string( $permalink ) ? $permalink : '';
 			}
@@ -469,6 +488,121 @@ class Report_Data {
 			self::$content_links[ $post_id ] = $links;
 		}
 		return isset( self::$content_links[ $post_id ][ $raw_url ] );
+	}
+
+	/**
+	 * One sentence on how the address a fix wrote fared on its check, for the
+	 * save message ('' while it has not been checked).
+	 *
+	 * @param array<string,mixed> $row URL row.
+	 * @return string
+	 */
+	public static function new_address_note( array $row ): string {
+		$state   = self::state_key( $row );
+		$problem = in_array( $state, array( 'broken', 'suspected', 'review' ), true ) ? Labels::problem( $row ) : '';
+		switch ( $state ) {
+			case 'ok':
+			case 'redirected':
+				return __( 'The new address works.', 'dragon-broken-links' );
+			case 'broken':
+				return '' !== $problem
+					/* translators: %s: what went wrong, e.g. "No page with this address". */
+					? sprintf( __( 'The new address does not work either: %s.', 'dragon-broken-links' ), $problem )
+					: __( 'The new address does not work either.', 'dragon-broken-links' );
+			case 'suspected':
+				if ( (int) ( $row['retry_count'] ?? 0 ) >= 2 ) {
+					return '' !== $problem
+						/* translators: %s: what went wrong, e.g. "Page not found (404)". */
+						? sprintf( __( 'The new address has failed two checks: %s.', 'dragon-broken-links' ), $problem )
+						: __( 'The new address has failed two checks.', 'dragon-broken-links' );
+				}
+				return '' !== $problem
+					/* translators: %s: what went wrong, e.g. "Page not found (404)". */
+					? sprintf( __( 'The new address failed its first check: %s.', 'dragon-broken-links' ), $problem )
+					: __( 'The new address failed its first check.', 'dragon-broken-links' );
+			case 'review':
+				return '' !== $problem
+					/* translators: %s: what went wrong, e.g. "Timed out". */
+					? sprintf( __( 'The new address could not be confirmed: %s.', 'dragon-broken-links' ), $problem )
+					: __( 'The new address could not be confirmed.', 'dragon-broken-links' );
+		}
+		return '';
+	}
+
+	/**
+	 * Which synced pattern holds a link, by the pattern references a post
+	 * uses and the link, so a pattern shown in many posts is read once.
+	 *
+	 * @var array<string,int>
+	 */
+	private static array $pattern_holders = array();
+
+	/**
+	 * The synced pattern a post shows a link through, or 0 when the post can
+	 * be fixed here: the link is not in a pattern, or the post also has its
+	 * own copy of it, which Save changes. Only posts that use a synced pattern
+	 * are read.
+	 *
+	 * @param int    $post_id Post id.
+	 * @param string $raw_url The link as the scan recorded it.
+	 * @param Fixer  $fixer   Fixer.
+	 * @return int Pattern post id, or 0.
+	 */
+	private static function pattern_holding( int $post_id, string $raw_url, Fixer $fixer ): int {
+		$post    = get_post( $post_id );
+		$content = $post instanceof \WP_Post ? (string) $post->post_content : '';
+		if ( ! str_contains( $content, '<!-- wp:block ' ) ) {
+			return 0;
+		}
+
+		// The post's own content, pattern references left out, read the way
+		// the scan reads it (navigation and social links included).
+		$reader    = new Extractor();
+		$own       = preg_replace( '#<!--\s+wp:block\s.*?/-->#s', '', $content );
+		$base_url  = home_url();
+		$site_host = (string) wp_parse_url( $base_url, PHP_URL_HOST );
+		if ( is_string( $own ) ) {
+			foreach ( $reader->extract_links( $reader->expand_synced_patterns( $own ), $base_url, $site_host ) as $link ) {
+				if ( $raw_url === $link['raw'] ) {
+					return 0;
+				}
+			}
+		}
+
+		$refs = preg_match_all( '#<!--\s+wp:block\s.*?/-->#s', $content, $m ) ? implode( "\n", $m[0] ) : '';
+		if ( '' === $refs ) {
+			return $fixer->synced_pattern_holding( $content, $raw_url );
+		}
+		$key = md5( $refs ) . '|' . $raw_url;
+		if ( ! isset( self::$pattern_holders[ $key ] ) ) {
+			self::$pattern_holders[ $key ] = $fixer->synced_pattern_holding( $content, $raw_url );
+		}
+		return self::$pattern_holders[ $key ];
+	}
+
+	/**
+	 * How a classic menu item is described: the menu location that shows its
+	 * menu, or that no location does (block themes have none), so two menus
+	 * with the same name can be told apart.
+	 *
+	 * @param int $item_id Menu item post id.
+	 * @return string
+	 */
+	private static function classic_menu_label( int $item_id ): string {
+		$menu = Site_Sources::menu_of_item( $item_id );
+		if ( null !== $menu ) {
+			$registered = get_registered_nav_menus();
+			foreach ( (array) get_nav_menu_locations() as $location => $menu_id ) {
+				if ( (int) $menu_id === (int) $menu->term_id && isset( $registered[ $location ] ) ) {
+					return sprintf(
+						/* translators: %s: theme menu location name, e.g. Primary Menu. */
+						__( 'Classic menu in “%s”', 'dragon-broken-links' ),
+						self::plain( (string) $registered[ $location ] )
+					);
+				}
+			}
+		}
+		return __( 'Classic menu, not in any menu location', 'dragon-broken-links' );
 	}
 
 	/**

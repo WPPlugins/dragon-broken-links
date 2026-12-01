@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.3
+Stable tag: 1.4.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -192,6 +192,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.4.4 =
+Saving a fix now tells you whether the new address works, Scan now checks the listed problems again, and links inside synced patterns point you to the pattern instead of offering a Save that cannot work.
+
 = 1.4.3 =
 Broken Links now uses the design kit shared by the Dragon plugins. The screens work exactly as before.
 
@@ -254,6 +257,14 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.4.4 =
+* New: saving a fix checks the new address. An address on your site is checked with the save, and any other address straight after it, so the message says "The new address works" or that it does not, and a mistyped address is listed at once instead of after the next scan.
+* Fixed: a link that a post only shows through a synced pattern no longer offers "Save here", which the plugin then refused. The place names the pattern and offers Edit pattern, since the change has to be made there and reaches every post that uses it.
+* Fixed: Scan now checks every link listed as Broken, Needs review or Redirected again, instead of only the links that were due, and says how many posts it read and links it checked. Suspected links keep their schedule, since their failed checks only count when they are hours apart.
+* Fixed: Scan now clears places recorded in posts that were unpublished or deleted while the plugin was not running.
+* Changed: a classic menu place says which menu location shows it, or that none does, so it is not confused with a block navigation menu of the same name.
+* Changed: on a phone, the reading pane's Re-check and Dismiss buttons keep their words. The Dismissed pane no longer repeats itself.
 
 = 1.4.3 =
 * Changed: the screens now use the design kit shared by the Dragon plugins, so Broken Links, Checkout Guard and Speed Doctor look and behave alike. Everything works as before. Labels next to Settings and Bulk tools controls are set in semibold, and on narrow screens the last-scan line sits above the Scan now button.
