@@ -270,7 +270,11 @@ class Checker {
 		 */
 		do_action( 'dragonbrokenlinks_url_checked', $updated, $previous );
 
-		if ( 'broken' === $new_state && 'broken' !== $previous ) {
+		// A link confirmed broken that answered unclearly in between kept its
+		// failed-check count (see kept_failures()): failing again confirms the
+		// same break, which was already reported, so it is not a new one.
+		$reconfirmed = 'warning' === $previous && (int) ( $url_row['retry_count'] ?? 0 ) >= (int) self::policy()['retry_threshold'];
+		if ( 'broken' === $new_state && 'broken' !== $previous && ! $reconfirmed ) {
 			/**
 			 * Fires when a URL transitions into the broken state (for alerts).
 			 *
@@ -849,7 +853,7 @@ class Checker {
 				'http_status'       => null,
 				'final_url'         => null,
 				'moved_permanently' => 0,
-				'retry_count'       => 0,
+				'retry_count'       => self::kept_failures( $prev ),
 				'last_checked_at'   => current_time( 'mysql', true ),
 				'next_check_at'     => gmdate( 'Y-m-d H:i:s', time() + self::recheck_interval() ),
 			);
@@ -975,8 +979,22 @@ class Checker {
 		return $base + array(
 			'state'         => 'warning',
 			'reason'        => $reason,
-			'retry_count'   => 0,
+			'retry_count'   => self::kept_failures( $prev ),
 			'next_check_at' => $future( $interval ),
 		);
+	}
+
+	/**
+	 * The failed-check count an unclear answer keeps: a link already
+	 * confirmed broken keeps its count, so its next hard failure confirms it
+	 * again at once instead of starting the hours-apart checks over; any other
+	 * link starts from zero.
+	 *
+	 * @param array<string,mixed> $prev The current URL row.
+	 * @return int
+	 */
+	public static function kept_failures( array $prev ): int {
+		$threshold = (int) self::policy()['retry_threshold'];
+		return (int) ( $prev['retry_count'] ?? 0 ) >= $threshold ? $threshold : 0;
 	}
 }

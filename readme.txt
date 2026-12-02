@@ -4,7 +4,7 @@ Tags: broken links, broken link checker, link checker, dead links, 404
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.4.4
+Stable tag: 1.4.5
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Dragon Broken Links is a broken link checker that scans your posts, pages and ev
 
 An external link only counts as broken after it fails three checks a few hours apart, and answers that usually mean bot-blocking or rate limits are kept apart for you to review, so you are not sent chasing links that were only down for a moment.
 
-https://www.youtube.com/watch?v=bWBHSVifQvk
+https://www.youtube.com/watch?v=XB8C7uvfPl0
 
 = Why this one =
 
@@ -192,6 +192,9 @@ Yes, per site: each site keeps its own report, settings and background re-check.
 
 == Upgrade Notice ==
 
+= 1.4.5 =
+A broken link that answers a re-check unclearly no longer has to be confirmed all over again, and no longer sends a second alert email for the same break.
+
 = 1.4.4 =
 Saving a fix now tells you whether the new address works, Scan now checks the listed problems again, and links inside synced patterns point you to the pattern instead of offering a Save that cannot work.
 
@@ -257,6 +260,9 @@ Important: fixes a bug where editing or removing a link could corrupt other bloc
 The WordPress.org listing icon is drawn with glyphs from Lucide (https://lucide.dev), ISC License. Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (https://feathericons.com, MIT License). All other copyright (c) for Lucide are held by Lucide Contributors 2022. The plugin itself does not include these icons.
 
 == Changelog ==
+
+= 1.4.5 =
+* Fixed: a link already confirmed as broken that answered a re-check unclearly (a timeout, a refusal or a server error) lost its failed-check count, had to fail three more checks hours apart, and then sent a second "newly broken" alert email for the same break. It now keeps its count, is listed as Broken again on its next failure, and is not emailed twice. Only a link that worked in between counts as newly broken. Since 1.4.4 re-checks every listed problem on Scan now, this could happen on any scan.
 
 = 1.4.4 =
 * New: saving a fix checks the new address. An address on your site is checked with the save, and any other address straight after it, so the message says "The new address works" or that it does not, and a mistyped address is listed at once instead of after the next scan.
